@@ -21,6 +21,7 @@ from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,7 @@ from .config import AppConfig, ModuleConfig, load_config
 from .hub import Hub
 from .joplin import JoplinError
 from .modules.base import SettingField, get_registry
+from .modules.weather import search_places
 from .notes import MAX_BODY_LEN, MAX_TITLE_LEN, NotesStore, public_view
 from .shortcuts import PageShortcuts
 from .tray import SystemTray
@@ -975,6 +977,20 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 raise HTTPException(status_code=404, detail="unknown theme")
             path = css
         return FileResponse(path, media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/weather/places")
+    async def weather_places(q: str = "", lang: str = "en") -> JSONResponse:
+        """Places for the weather location search: a postal code, a name, or
+        "City, ST". Works whether the weather module runs or not, so a place
+        can be chosen before switching it on. See `weather.search_places`.
+        """
+        query = q.strip()[:120]
+        language = lang if re.fullmatch(r"[a-z]{2}", lang or "") else "en"
+        try:
+            results = await search_places(query, language=language)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"place search failed: {exc}") from exc
+        return JSONResponse({"results": results}, headers=_NO_STORE)
 
     @app.get("/api/widgets")
     async def get_widgets() -> JSONResponse:

@@ -28,6 +28,7 @@ import type {
   StoreUploadResult,
   StoreUser,
   ThemesResponse,
+  WeatherPlace,
   WidgetsResponse,
 } from "../types";
 
@@ -103,6 +104,11 @@ export const api = {
     ),
   themes: () => request<ThemesResponse>("/api/themes"),
   widgets: () => request<WidgetsResponse>("/api/widgets"),
+  /** Places for the weather location: a postal code, a name, or "City, ST". */
+  weatherPlaces: (query: string, language: string) =>
+    request<{ results: WeatherPlace[] }>(
+      `/api/weather/places?q=${encodeURIComponent(query)}&lang=${encodeURIComponent(language)}`,
+    ),
 
   /**
    * Write a *partial* settings object. Unspecified keys keep their value, so

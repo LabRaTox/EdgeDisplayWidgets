@@ -16,7 +16,6 @@ const DISCORD_URL = "https://discord.gg/2ckNnCZ4wq";
 const VIEWS: { id: View; labelKey: string }[] = [
   { id: "theme", labelKey: "nav.theme" },
   { id: "widgets", labelKey: "nav.widgets" },
-  { id: "weather", labelKey: "nav.weather" },
   { id: "youtube", labelKey: "nav.youtube" },
   { id: "actions", labelKey: "nav.actions" },
   { id: "layout", labelKey: "nav.layout" },

@@ -43,8 +43,9 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 - **Themes**: cyberpunk, clean, steampunk, light, toxic, nightclub and
   industrial built in, more from the store, wallpapers included.
 - **A settings window** in the tray and the application menu: themes, plugins,
-  layout, quick actions, weather. Changes reach the display at once, without a
-  restart.
+  layout with a visual designer, quick actions; a widget's settings (the
+  weather's place included) sit with the widget. Changes reach the display
+  at once, without a restart.
 - **English and German.**
 
 ![The EDGE//DASH settings window showing the theme picker](docs/screenshots/settings-theme.png)

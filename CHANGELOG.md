@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Weather place search**: type a ZIP or postal code, a town, or
+  "City, ST", and pick the place; that sets the name and the coordinates
+  together. The weather settings moved from their own tab to the widget,
+  like every other widget's (Plugins, or Configure on a weather tile)
+
+### Fixed
+
+- Typing a town into the weather's place name only renamed the tile: the
+  weather stayed for the old coordinates, by default somewhere in Germany
+
 ## 1.8.0 · 5 December 2026
 
 ### New

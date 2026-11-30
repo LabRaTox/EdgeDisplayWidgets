@@ -365,10 +365,24 @@ export interface StoreMine {
   }[];
 }
 
+/** One answer of the weather location search, see backend/modules/weather.py. */
+export interface WeatherPlace {
+  /** How it reads on the tile: "Bloomington, IL". */
+  label: string;
+  name: string;
+  admin1: string;
+  admin2: string;
+  country: string;
+  country_code: string;
+  lat: number;
+  lon: number;
+  timezone: string;
+  population: number | null;
+}
+
 export type View =
   | "theme"
   | "widgets"
-  | "weather"
   | "youtube"
   | "actions"
   | "layout"

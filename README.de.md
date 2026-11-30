@@ -47,8 +47,9 @@ Einzelheiten je Desktop stehen in [Einrichtung und Entwicklung](docs/setup.de.md
   industrial sind eingebaut, weitere kommen aus dem Store, auch mit
   Hintergrundbildern.
 - **Ein Einstellungsfenster** in der Leiste und im Anwendungsmenü: Designs,
-  Plugins, Layout, Quick Actions, Wetter. Änderungen stehen sofort auf der
-  Anzeige, ohne Neustart.
+  Plugins, Layout mit grafischem Entwurf, Quick Actions; die Einstellungen
+  eines Widgets (auch der Ort fürs Wetter) liegen beim Widget. Änderungen
+  stehen sofort auf der Anzeige, ohne Neustart.
 - **Deutsch und Englisch.**
 
 ![Das Einstellungsfenster EDGE//DASH mit der Designauswahl](docs/screenshots/settings-theme.png)
