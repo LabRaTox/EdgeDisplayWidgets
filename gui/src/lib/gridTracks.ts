@@ -1,0 +1,272 @@
+/**
+ * The page grid as the layout designer edits it.
+ *
+ * The config keeps a page's tracks as a CSS template (`0.2fr 3fr 2fr`), and
+ * the kiosk turns that into pixels with its own arithmetic
+ * (`shell/qml_kiosk/grid.py`). The designer draws with the same arithmetic,
+ * so a space shown here has the size it gets on the panel. A template is only
+ * written back when a track was actually changed, so one typed by hand stays
+ * as it was until then.
+ *
+ * Pure functions, no React: the tests run them directly under Node.
+ */
+
+import type { Page, WidgetPlacement } from "../types";
+
+export type Track =
+  /** `2fr`, or `minmax(<min>, 2fr)` when `min` is set. */
+  | { kind: "fr"; value: number; min?: string }
+  | { kind: "px"; value: number }
+  /** Anything else, kept verbatim. The kiosk gives it one equal share. */
+  | { kind: "raw"; text: string };
+
+export type Axis = "columns" | "rows";
+
+/** A placement's position, 1-based as in the config. */
+export interface Rect {
+  col: number;
+  row: number;
+  colspan: number;
+  rowspan: number;
+}
+
+/** The Xeneon Edge, in pixels. */
+export const PANEL = { width: 2560, height: 720 } as const;
+
+/** No track is dragged smaller than this, in panel pixels. */
+export const MIN_TRACK = 24;
+
+/** A dragged line within this many panel pixels of the middle snaps to it. */
+const SNAP_EQUAL = 12;
+
+const NUM = String.raw`(\d*\.?\d+)`;
+const PX = new RegExp(`^${NUM}px$`);
+const FR = new RegExp(`^${NUM}fr$`);
+const MINMAX = new RegExp(String.raw`^minmax\(\s*([^,]+?)\s*,\s*${NUM}fr\s*\)$`);
+/** One track: a whole `minmax(...)`, spaces inside included, or a run of non-space. */
+const TOKEN = /minmax\([^)]*\)|\S+/g;
+const REPEAT = /repeat\(\s*(\d+)\s*,\s*((?:[^()]|\([^()]*\))*)\)/g;
+
+export function parseTracks(template: string): Track[] {
+  const expanded = template.replace(REPEAT, (_, count: string, body: string) =>
+    Array<string>(Number(count)).fill(body.trim()).join(" "),
+  );
+  const out: Track[] = [];
+  for (const token of expanded.match(TOKEN) ?? []) {
+    let match: RegExpExecArray | null;
+    if ((match = PX.exec(token))) out.push({ kind: "px", value: Number(match[1]) });
+    else if ((match = FR.exec(token))) out.push({ kind: "fr", value: Number(match[1]) });
+    else if ((match = MINMAX.exec(token)))
+      out.push({ kind: "fr", value: Number(match[2]), min: match[1] });
+    else out.push({ kind: "raw", text: token });
+  }
+  return out.length > 0 ? out : [{ kind: "fr", value: 1 }];
+}
+
+/** Two decimals at most, always with a leading digit: the kiosk once read `.5fr` as `1fr`. */
+function num(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+export function formatTrack(track: Track): string {
+  switch (track.kind) {
+    case "fr":
+      return track.min !== undefined
+        ? `minmax(${track.min}, ${num(track.value)}fr)`
+        : `${num(track.value)}fr`;
+    case "px":
+      return `${num(track.value)}px`;
+    case "raw":
+      return track.text;
+  }
+}
+
+export function formatTracks(tracks: Track[]): string {
+  return tracks.map(formatTrack).join(" ");
+}
+
+const fixedOf = (t: Track) => (t.kind === "px" ? t.value : 0);
+const stretchOf = (t: Track) => (t.kind === "fr" ? t.value : t.kind === "raw" ? 1 : 0);
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+/**
+ * Start and size of every track along one axis, in panel pixels.
+ *
+ * `grid.spans` in the kiosk, line for line: fixed tracks first, then the
+ * gaps, and the rest shared by the stretch factors.
+ */
+export function trackSpans(tracks: Track[], total: number, gap: number): [number, number][] {
+  const fixed = sum(tracks.map(fixedOf));
+  const stretch = sum(tracks.map(stretchOf));
+  const free = Math.max(0, total - gap * (tracks.length - 1) - fixed);
+  let start = 0;
+  return tracks.map((track) => {
+    const size = fixedOf(track) + (stretch > 0 ? (free * stretchOf(track)) / stretch : 0);
+    const span: [number, number] = [start, size];
+    start += size + gap;
+    return span;
+  });
+}
+
+/** The page's inner size along one axis: the panel less the page margin. */
+export function innerSize(axis: Axis, gap: number): number {
+  return (axis === "columns" ? PANEL.width : PANEL.height) - 2 * gap;
+}
+
+/**
+ * Move the line between track `line - 1` and track `line` (0-based tracks, so
+ * `line` runs from 1 to `tracks.length - 1`) by `delta` panel pixels.
+ *
+ * Only the two tracks beside the line change size; every other track keeps
+ * its pixels and its value. A `px` track stays in pixels, anything else
+ * becomes an `fr` share. The outer edges of the page are not lines that move.
+ */
+export function moveLine(
+  tracks: Track[],
+  line: number,
+  delta: number,
+  total: number,
+  gap: number,
+): Track[] {
+  if (line <= 0 || line >= tracks.length) return tracks;
+  const sizes = trackSpans(tracks, total, gap).map(([, size]) => size);
+  const a = line - 1;
+  const b = line;
+  const pair = sizes[a] + sizes[b];
+  const low = Math.min(MIN_TRACK, sizes[a]);
+  const high = Math.max(low, pair - Math.min(MIN_TRACK, sizes[b]));
+  let nextA = Math.min(high, Math.max(low, sizes[a] + delta));
+  if (Math.abs(nextA - pair / 2) < SNAP_EQUAL) nextA = pair / 2;
+  const target = [...sizes];
+  target[a] = nextA;
+  target[b] = pair - nextA;
+
+  // Stretch per pixel as it is now. Converting the two new sizes with it is
+  // what leaves the other stretch tracks exactly where they were, also when
+  // one of the pair is in pixels and the free space changes.
+  const stretch = sum(tracks.map(stretchOf));
+  const free = Math.max(0, total - gap * (tracks.length - 1) - sum(tracks.map(fixedOf)));
+  const perPixel = free > 0 && stretch > 0 ? stretch / free : 0.01;
+
+  return tracks.map((track, index): Track => {
+    if (index !== a && index !== b) return track;
+    if (track.kind === "px") return { kind: "px", value: target[index] };
+    if (track.kind === "fr") return { ...track, value: target[index] * perPixel };
+    return { kind: "fr", value: target[index] * perPixel };
+  });
+}
+
+/**
+ * A new track at `at` (0-based), sized like the average of the `fr` tracks so
+ * it does not come out as a sliver next to `3fr` neighbours.
+ */
+export function insertTrack(tracks: Track[], at: number): Track[] {
+  const shares = tracks.flatMap((t) => (t.kind === "fr" ? [t.value] : []));
+  const value = shares.length > 0 ? Math.round((sum(shares) / shares.length) * 100) / 100 : 1;
+  const like = tracks[at - 1] ?? tracks[at];
+  const added: Track =
+    like?.kind === "fr" && like.min !== undefined
+      ? { kind: "fr", value, min: like.min }
+      : { kind: "fr", value };
+  return [...tracks.slice(0, at), added, ...tracks.slice(at)];
+}
+
+const startOf = (w: Rect, axis: Axis) => (axis === "columns" ? w.col : w.row);
+const spanOf = (w: Rect, axis: Axis) => (axis === "columns" ? w.colspan : w.rowspan);
+const place = <T extends Rect>(w: T, axis: Axis, start: number, span: number): T =>
+  axis === "columns" ? { ...w, col: start, colspan: span } : { ...w, row: start, rowspan: span };
+
+/**
+ * Insert a track at `at` (0-based) and keep every space on the cells it had:
+ * spaces after it move along, spaces across it grow by one.
+ */
+export function insertTrackInPage(page: Page, axis: Axis, at: number): Page {
+  const tracks = insertTrack(parseTracks(page.grid[axis]), at);
+  const position = at + 1;
+  return {
+    ...page,
+    grid: { ...page.grid, [axis]: formatTracks(tracks) },
+    widgets: page.widgets.map((w) => {
+      const start = startOf(w, axis);
+      const span = spanOf(w, axis);
+      if (start >= position) return place(w, axis, start + 1, span);
+      if (start + span - 1 >= position) return place(w, axis, start, span + 1);
+      return w;
+    }),
+  };
+}
+
+export type RemoveResult =
+  | { ok: true; page: Page }
+  | { ok: false; reason: "last" }
+  | { ok: false; reason: "occupied"; widget: WidgetPlacement };
+
+/**
+ * Remove track `index` (0-based). Spaces across it shrink by one, empty
+ * spaces that only sat in it go with it. A widget that only sits in it would
+ * be lost, so that is refused and the widget named instead.
+ */
+export function removeTrackFromPage(page: Page, axis: Axis, index: number): RemoveResult {
+  const tracks = parseTracks(page.grid[axis]);
+  if (tracks.length <= 1) return { ok: false, reason: "last" };
+  const position = index + 1;
+  const widgets: WidgetPlacement[] = [];
+  for (const w of page.widgets) {
+    const start = startOf(w, axis);
+    const span = spanOf(w, axis);
+    if (start + span - 1 < position) widgets.push(w);
+    else if (start > position) widgets.push(place(w, axis, start - 1, span));
+    else if (span > 1) widgets.push(place(w, axis, start, span - 1));
+    else if (w.id !== "") return { ok: false, reason: "occupied", widget: w };
+  }
+  return {
+    ok: true,
+    page: {
+      ...page,
+      grid: { ...page.grid, [axis]: formatTracks(tracks.filter((_, i) => i !== index)) },
+      widgets,
+    },
+  };
+}
+
+export function overlaps(a: Rect, b: Rect): boolean {
+  return (
+    a.col < b.col + b.colspan &&
+    b.col < a.col + a.colspan &&
+    a.row < b.row + b.rowspan &&
+    b.row < a.row + a.rowspan
+  );
+}
+
+/** Whether `rect` runs into any placement but the one at `except`. */
+export function collides(rect: Rect, widgets: Rect[], except: number | null = null): boolean {
+  return widgets.some((w, i) => i !== except && overlaps(rect, w));
+}
+
+export function insideGrid(rect: Rect, columns: number, rows: number): boolean {
+  return (
+    rect.col >= 1 &&
+    rect.row >= 1 &&
+    rect.col + rect.colspan - 1 <= columns &&
+    rect.row + rect.rowspan - 1 <= rows
+  );
+}
+
+/** The first cell no space covers, row by row, or null on a full page. */
+export function firstFreeCell(widgets: Rect[], columns: number, rows: number): Rect | null {
+  for (let row = 1; row <= rows; row += 1)
+    for (let col = 1; col <= columns; col += 1) {
+      const cell = { col, row, colspan: 1, rowspan: 1 };
+      if (!collides(cell, widgets)) return cell;
+    }
+  return null;
+}
+
+/** The track (0-based) a position along the axis falls into; gaps split down the middle. */
+export function trackAt(spans: [number, number][], position: number): number {
+  for (let i = 0; i < spans.length - 1; i += 1) {
+    const end = spans[i][0] + spans[i][1];
+    if (position < (end + spans[i + 1][0]) / 2) return i;
+  }
+  return Math.max(0, spans.length - 1);
+}

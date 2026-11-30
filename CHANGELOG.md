@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Layout designer**: the preview under `Layout` is now a design of the page
+  drawn to the panel's scale. Drag a space's edge or a ruler line to resize a
+  column or row, its corner to change how many cells it covers, its middle to
+  move it; click or drag across empty cells to add a space and pick its widget
+  in the list. Buttons add columns, rows and spaces, a picked column or row
+  can be inserted beside or removed, and changes can be undone (Ctrl+Z)
+- **Empty spaces**: a placement without a widget stays blank on the display
+  instead of showing a warning
+
+### Fixed
+
+- The kiosk reads `.5fr` as half a share and writes out `repeat(3, 1fr)`, as
+  the settings window always did; before, both came out as equal shares
+
 ## 1.7.4 · 8 November 2026
 
 ### New

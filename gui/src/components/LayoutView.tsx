@@ -1,47 +1,50 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { API_BASE } from "../api/client";
+import { firstFreeCell, parseTracks } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { Page, WidgetPlacement } from "../types";
 import { Field, applies } from "./Field";
 import { Icon } from "./Icon";
+import { LayoutDesigner } from "./LayoutDesigner";
 import { SaveBar } from "./SaveBar";
 
-/** How many columns/rows a CSS grid template describes. */
-function countTracks(template: string): number {
-  const trimmed = template.trim();
-  if (!trimmed) return 1;
-  // `repeat(4, 1fr)` is the one function that changes the count.
-  const repeat = /repeat\(\s*(\d+)\s*,/.exec(trimmed);
-  if (repeat) return Number(repeat[1]);
-  // Otherwise: top-level tokens, with the contents of any minmax(...) ignored.
-  let depth = 0;
-  let tokens = 0;
-  let inToken = false;
-  for (const char of trimmed) {
-    if (char === "(") depth += 1;
-    else if (char === ")") depth -= 1;
-    else if (depth === 0 && /\s/.test(char)) {
-      inToken = false;
-      continue;
-    }
-    if (depth === 0 && !inToken) {
-      inToken = true;
-      tokens += 1;
-    }
-  }
-  return Math.max(1, tokens);
+/** The kiosk's default page gap, used until the theme says otherwise. */
+const DEFAULT_GAP = 8;
+
+/**
+ * The theme's `--gap`, which the kiosk uses as the page margin and the space
+ * between tiles. Read from the theme's stylesheet, as the kiosk does, so the
+ * designer draws the spaces at the size the panel shows them.
+ */
+function useThemeGap(theme: string | undefined): number {
+  const [gap, setGap] = useState(DEFAULT_GAP);
+  useEffect(() => {
+    if (!theme) return;
+    let live = true;
+    fetch(`${API_BASE}/css/themes/${encodeURIComponent(theme)}.css`)
+      .then((response) => (response.ok ? response.text() : ""))
+      .then((css) => {
+        const match = /--gap:\s*(\d+(?:\.\d+)?)px/.exec(css);
+        if (live) setGap(match ? Number(match[1]) : DEFAULT_GAP);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [theme]);
+  return gap;
 }
 
 /**
  * Pages and their widget placement.
  *
- * The grid here is a placeholder, not a live preview: it shows the
- * *structure*, with no data competing for attention, and it is locked to the
- * display's 32:9 proportion so a layout that looks balanced here is balanced
- * on the panel.
+ * The designer is a placeholder, not a live preview: it shows the
+ * *structure*, with no data competing for attention, drawn to the panel's own
+ * scale so a layout that looks balanced here is balanced on the panel.
  */
 export function LayoutView() {
   const { t } = useTranslation();
@@ -67,6 +70,69 @@ export function LayoutView() {
   );
   const [pageIndex, setPageIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const gap = useThemeGap(settings?.default_theme);
+
+  /*
+   * Undo and redo, over all pages at once. Every change goes through
+   * `change`, which keeps the draft as it was. Typing in one field is one
+   * step, not one per key: a change with the same `key` within a second of
+   * the last one is folded into it.
+   */
+  const past = useRef<Page[][]>([]);
+  const future = useRef<Page[][]>([]);
+  const lastKey = useRef<{ key: string; at: number } | null>(null);
+
+  const change = (update: (pages: Page[]) => Page[], key?: string) => {
+    const now = Date.now();
+    const folded =
+      key !== undefined && lastKey.current?.key === key && now - lastKey.current.at < 1000;
+    lastKey.current = key === undefined ? null : { key, at: now };
+    if (!folded && draft) {
+      past.current = [...past.current.slice(-99), draft];
+      future.current = [];
+    }
+    edit(update);
+  };
+
+  const travel = (from: typeof past, to: typeof past) => {
+    const target = from.current.at(-1);
+    if (!target || !draft) return;
+    from.current = from.current.slice(0, -1);
+    to.current = [...to.current, draft];
+    lastKey.current = null;
+    edit(() => target);
+    setPageIndex((index) => Math.min(index, target.length - 1));
+    setSelected((index) =>
+      index !== null && index < (target[Math.min(pageIndex, target.length - 1)]?.widgets.length ?? 0)
+        ? index
+        : null,
+    );
+  };
+  const undo = () => travel(past, future);
+  const redo = () => travel(future, past);
+
+  // Ctrl+Z and Ctrl+Shift+Z / Ctrl+Y, except in a text field, which keeps
+  // its own undo for what is being typed.
+  const keys = useRef({ undo, redo });
+  keys.current = { undo, redo };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable))
+        return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        keys.current.undo();
+      } else if ((key === "z" && event.shiftKey) || key === "y") {
+        event.preventDefault();
+        keys.current.redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // The selected tile's id, and whether one of its lists still waits for its
   // module. Right after installing, the module has not answered yet; asking
@@ -96,17 +162,26 @@ export function LayoutView() {
   const page = draft[Math.min(pageIndex, draft.length - 1)];
   if (!page) return null;
 
-  const columns = countTracks(page.grid.columns);
-  const rows = countTracks(page.grid.rows);
+  const columns = parseTracks(page.grid.columns).length;
+  const rows = parseTracks(page.grid.rows).length;
 
-  const editPage = (update: (current: Page) => Page) =>
-    edit((pages) => pages.map((p, i) => (i === pageIndex ? update(p) : p)));
+  const editPage = (update: (current: Page) => Page, key?: string) =>
+    change((pages) => pages.map((p, i) => (i === pageIndex ? update(p) : p)), key);
 
-  const editWidget = (index: number, update: (w: WidgetPlacement) => WidgetPlacement) =>
-    editPage((p) => ({
-      ...p,
-      widgets: p.widgets.map((w, i) => (i === index ? update(w) : w)),
-    }));
+  const editWidget = (
+    index: number,
+    update: (w: WidgetPlacement) => WidgetPlacement,
+    key?: string,
+  ) =>
+    editPage(
+      (p) => ({
+        ...p,
+        widgets: p.widgets.map((w, i) => (i === index ? update(w) : w)),
+      }),
+      key,
+    );
+
+  const sortedWidgets = [...widgets].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 
   return (
     <div className="view">
@@ -136,7 +211,7 @@ export function LayoutView() {
           type="button"
           onClick={() => {
             const id = uniqueId(draft, "page");
-            edit((pages) => [
+            change((pages) => [
               ...pages,
               {
                 id,
@@ -165,7 +240,7 @@ export function LayoutView() {
             onClick={() => {
               if (!confirm(t("layout.delete_page_confirm", { name: page.title || page.id })))
                 return;
-              edit((pages) => pages.filter((_, i) => i !== pageIndex));
+              change((pages) => pages.filter((_, i) => i !== pageIndex));
               setPageIndex(Math.max(0, pageIndex - 1));
               setSelected(null);
             }}
@@ -181,7 +256,7 @@ export function LayoutView() {
               <input
                 id="page-id"
                 value={page.id}
-                onChange={(e) => editPage((p) => ({ ...p, id: e.target.value }))}
+                onChange={(e) => editPage((p) => ({ ...p, id: e.target.value }), "page-id")}
               />
               {draft.filter((p) => p.id === page.id).length > 1 && (
                 <div className="hint" style={{ color: "var(--danger)" }}>
@@ -197,7 +272,7 @@ export function LayoutView() {
               <input
                 id="page-title"
                 value={page.title}
-                onChange={(e) => editPage((p) => ({ ...p, title: e.target.value }))}
+                onChange={(e) => editPage((p) => ({ ...p, title: e.target.value }), "page-title")}
               />
             </div>
           </div>
@@ -209,7 +284,10 @@ export function LayoutView() {
                 id="page-cols"
                 value={page.grid.columns}
                 onChange={(e) =>
-                  editPage((p) => ({ ...p, grid: { ...p.grid, columns: e.target.value } }))
+                  editPage(
+                    (p) => ({ ...p, grid: { ...p.grid, columns: e.target.value } }),
+                    "page-columns",
+                  )
                 }
               />
             </div>
@@ -222,7 +300,10 @@ export function LayoutView() {
                 id="page-rows"
                 value={page.grid.rows}
                 onChange={(e) =>
-                  editPage((p) => ({ ...p, grid: { ...p.grid, rows: e.target.value } }))
+                  editPage(
+                    (p) => ({ ...p, grid: { ...p.grid, rows: e.target.value } }),
+                    "page-rows",
+                  )
                 }
               />
             </div>
@@ -230,45 +311,18 @@ export function LayoutView() {
         </div>
       </div>
 
-      <div className="card">
-        <header>
-          <h3>{t("layout.preview")}</h3>
-          <div className="spacer" />
-          <span className="muted">
-            {columns} × {rows}
-          </span>
-        </header>
-        <div
-          className="page-preview"
-          style={{
-            gridTemplateColumns: page.grid.columns,
-            gridTemplateRows: page.grid.rows,
-          }}
-        >
-          {page.widgets.map((widget, index) => {
-            const outside =
-              widget.col + widget.colspan - 1 > columns ||
-              widget.row + widget.rowspan - 1 > rows;
-            return (
-              <div
-                key={index}
-                className={`page-cell ${selected === index ? "selected" : ""} ${
-                  outside ? "invalid" : ""
-                }`}
-                style={{
-                  gridColumn: `${widget.col} / span ${widget.colspan}`,
-                  gridRow: `${widget.row} / span ${widget.rowspan}`,
-                }}
-                onClick={() => setSelected(index)}
-                title={outside ? t("layout.out_of_grid") : undefined}
-              >
-                {nameOf(widget.id)}
-                {widget.variant ? ` · ${widget.variant}` : ""}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <LayoutDesigner
+        page={page}
+        gap={gap}
+        selected={selected}
+        onSelect={setSelected}
+        onChange={(next) => editPage(() => next)}
+        nameOf={nameOf}
+        canUndo={past.current.length > 0}
+        canRedo={future.current.length > 0}
+        onUndo={undo}
+        onRedo={redo}
+      />
 
       <div className="card">
         <header>
@@ -287,42 +341,66 @@ export function LayoutView() {
                */
               const id = e.target.value;
               if (!id) return;
+              // The first free cell, so a new widget does not land on top of
+              // the one already in the corner.
+              const cell = firstFreeCell(page.widgets, columns, rows) ?? {
+                col: 1,
+                row: 1,
+                colspan: 1,
+                rowspan: 1,
+              };
               editPage((p) => ({
                 ...p,
-                widgets: [
-                  ...p.widgets,
-                  { id, col: 1, row: 1, colspan: 1, rowspan: 1 },
-                ],
+                widgets: [...p.widgets, { id, ...cell }],
               }));
               setSelected(page.widgets.length);
             }}
             style={{ width: 220 }}
           >
             <option value="">+ {t("layout.add_widget")}</option>
-            {[...widgets]
-              .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
-              .map((id) => (
-                <option key={id} value={id}>
-                  {nameOf(id)}
-                </option>
-              ))}
+            {sortedWidgets.map((id) => (
+              <option key={id} value={id}>
+                {nameOf(id)}
+              </option>
+            ))}
           </select>
         </header>
 
         <div className="card-body">
           {page.widgets.length === 0 && <div className="hint">{t("modules.list_empty")}</div>}
+          {page.widgets.some((w) => w.id === "") && (
+            <div className="hint">{t("layout.empty_space_help")}</div>
+          )}
           {page.widgets.map((widget, index) => (
             <Fragment key={index}>
-            <div className="row">
+            <div className={`row ${index === selected ? "row-selected" : ""}`}>
               <label className="inline">
-                <button
-                  className="btn small ghost"
-                  type="button"
-                  onClick={() => setSelected(index)}
-                  title={widget.id}
+                {/* Which widget fills this space. A new space starts empty,
+                    and changing the widget drops the old one's variant and
+                    options, which belonged to it. */}
+                <select
+                  value={widget.id}
+                  title={t("layout.widget_pick")}
+                  style={{ width: 190 }}
+                  onFocus={() => setSelected(index)}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    editWidget(index, (w) => ({ ...w, id, variant: null, options: {} }));
+                    setSelected(index);
+                  }}
                 >
-                  {nameOf(widget.id)}
-                </button>
+                  <option value="">{t("layout.empty_space")}</option>
+                  {sortedWidgets.map((id) => (
+                    <option key={id} value={id}>
+                      {nameOf(id)}
+                    </option>
+                  ))}
+                  {widget.id !== "" && !widgets.includes(widget.id) && (
+                    <option value={widget.id}>
+                      {t("layout.not_installed", { name: widget.id })}
+                    </option>
+                  )}
+                </select>
                 {/* Only tiles whose widget has options get the arrow; it says
                     that there is more, and opens or closes it. */}
                 {(widgetOptions[widget.id] ?? []).length > 0 && (
@@ -343,14 +421,14 @@ export function LayoutView() {
                   value={widget.col}
                   min={1}
                   max={columns}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, col: v }))}
+                  onChange={(v) => editWidget(index, (w) => ({ ...w, col: v }), `${index}-col`)}
                 />
                 <NumberBox
                   label={t("layout.row")}
                   value={widget.row}
                   min={1}
                   max={rows}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, row: v }))}
+                  onChange={(v) => editWidget(index, (w) => ({ ...w, row: v }), `${index}-row`)}
                 />
                 {/* Arrows rather than words: five labelled fields and the
                     variant only fit on one line this way. The meaning is in
@@ -361,7 +439,7 @@ export function LayoutView() {
                   value={widget.colspan}
                   min={1}
                   max={columns}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, colspan: v }))}
+                  onChange={(v) => editWidget(index, (w) => ({ ...w, colspan: v }), `${index}-colspan`)}
                 />
                 <NumberBox
                   label="↕"
@@ -369,7 +447,7 @@ export function LayoutView() {
                   value={widget.rowspan}
                   min={1}
                   max={rows}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, rowspan: v }))}
+                  onChange={(v) => editWidget(index, (w) => ({ ...w, rowspan: v }), `${index}-rowspan`)}
                 />
                 <VariantPicker
                   value={widget.variant ?? ""}
@@ -411,10 +489,14 @@ export function LayoutView() {
                       field={field}
                       value={widget.options?.[field.key] ?? field.default}
                       onChange={(value) =>
-                        editWidget(index, (w) => ({
-                          ...w,
-                          options: { ...(w.options ?? {}), [field.key]: value },
-                        }))
+                        editWidget(
+                          index,
+                          (w) => ({
+                            ...w,
+                            options: { ...(w.options ?? {}), [field.key]: value },
+                          }),
+                          `${index}-option-${field.key}`,
+                        )
                       }
                     />
                   ))}
@@ -428,7 +510,11 @@ export function LayoutView() {
       <SaveBar
         dirty={dirty}
         state={state}
-        onReset={reset}
+        onReset={() => {
+          past.current = [];
+          future.current = [];
+          reset();
+        }}
         onSave={() =>
           void save((pages: Page[]) =>
             // `area` is the legacy placement format; the backend resolves it
