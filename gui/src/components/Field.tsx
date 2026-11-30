@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { listText } from "../lib/listFields";
 import type { SettingField } from "../types";
 
 /**
@@ -153,7 +154,10 @@ export function Field({
     case "list":
       control = (
         <ListField
-          values={Array.isArray(value) ? (value as string[]) : []}
+          values={Array.isArray(value) ? value.map(listText) : []}
+          placeholder={
+            field.placeholder_key ? t(field.placeholder_key, { defaultValue: "" }) : undefined
+          }
           onChange={onChange}
         />
       );
@@ -194,14 +198,26 @@ export function Field({
   );
 }
 
+/**
+ * One line per entry, in order: the order can matter (the YouTube tiles follow
+ * it), so entries move up and down. Blank lines stay while editing and are
+ * dropped when the settings are saved (see `withoutBlankEntries`).
+ */
 function ListField({
   values,
+  placeholder,
   onChange,
 }: {
   values: string[];
+  placeholder?: string;
   onChange: (value: string[]) => void;
 }) {
   const { t } = useTranslation();
+  const swap = (a: number, b: number) => {
+    const next = [...values];
+    [next[a], next[b]] = [next[b]!, next[a]!];
+    onChange(next);
+  };
   return (
     <div>
       {values.length === 0 && <div className="hint">{t("modules.list_empty")}</div>}
@@ -209,10 +225,33 @@ function ListField({
         <div className="list-row" key={index}>
           <input
             value={entry}
+            placeholder={placeholder}
             onChange={(e) =>
               onChange(values.map((v, i) => (i === index ? e.target.value : v)))
             }
           />
+          {values.length > 1 && (
+            <>
+              <button
+                className="btn small ghost"
+                type="button"
+                title={t("common.up")}
+                disabled={index === 0}
+                onClick={() => swap(index - 1, index)}
+              >
+                ↑
+              </button>
+              <button
+                className="btn small ghost"
+                type="button"
+                title={t("common.down")}
+                disabled={index === values.length - 1}
+                onClick={() => swap(index, index + 1)}
+              >
+                ↓
+              </button>
+            </>
+          )}
           <button
             className="btn small ghost"
             type="button"

@@ -25,13 +25,13 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import quote
 
 import httpx
 from loguru import logger
 
-from .base import Module, register_module
+from .base import Module, SettingField, register_module
 
 VIDEO_OEMBED = (
     "https://www.youtube.com/oembed?format=json"
@@ -132,6 +132,19 @@ class YoutubeModule(Module):
     name = "youtube"
     default_interval = 3600.0  # re-check metadata hourly; rarely changes
 
+    # Edited with the widget's settings (Plugins, or Configure on a YouTube
+    # tile) like every other module, rather than on a tab of its own.
+    settings_schema: ClassVar[list[SettingField]] = [
+        SettingField(
+            key="entries",
+            type="list",
+            label_key="settings.mod.youtube.entries",
+            help_key="settings.mod.youtube.entries_help",
+            placeholder_key="settings.mod.youtube.entries_placeholder",
+            default=[],
+        ),
+    ]
+
     def __init__(self, config: dict[str, Any]) -> None:
         super().__init__(config)
         self.raw_entries: list[Any] = list(config.get("entries", []) or [])
@@ -177,6 +190,8 @@ class YoutubeModule(Module):
 
         async with httpx.AsyncClient(timeout=10.0) as client:
             for raw in self.raw_entries:
+                if isinstance(raw, str) and not raw.strip():
+                    continue                    # a blank line, not a mistake
                 pair = _parse_entry(raw)
                 if pair is None:
                     logger.warning(f"youtube: unparseable entry: {raw!r}")

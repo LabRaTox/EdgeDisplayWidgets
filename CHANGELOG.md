@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The YouTube list moved from its own tab to the widget's settings
+  (Plugins, or Configure on a YouTube tile). Entries in any list setting
+  move up and down there, and blank lines are dropped on save
+
 ## 1.8.0 · 5 December 2026
 
 ### New
