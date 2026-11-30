@@ -270,3 +270,68 @@ export function trackAt(spans: [number, number][], position: number): number {
   }
   return Math.max(0, spans.length - 1);
 }
+
+/** The placement covering a cell, or null. `except` is left out of the search. */
+export function spaceAt(
+  widgets: Rect[],
+  cell: { col: number; row: number },
+  except: number | null = null,
+): number | null {
+  const index = widgets.findIndex(
+    (w, i) =>
+      i !== except &&
+      cell.col >= w.col &&
+      cell.col < w.col + w.colspan &&
+      cell.row >= w.row &&
+      cell.row < w.row + w.rowspan,
+  );
+  return index < 0 ? null : index;
+}
+
+/** Everything a placement says about its widget, without where it sits. */
+function contentOf(w: WidgetPlacement): Omit<WidgetPlacement, keyof Rect | "area"> {
+  const { col: _col, row: _row, colspan: _colspan, rowspan: _rowspan, area: _area, ...content } = w;
+  return content;
+}
+
+/**
+ * Trade the widgets of two spaces, with their variant and options. The spaces
+ * stay where they are: this is a widget dropped onto another space.
+ */
+export function swapContents(page: Page, a: number, b: number): Page {
+  const first = page.widgets[a];
+  const second = page.widgets[b];
+  if (!first || !second || a === b) return page;
+  const place = (w: WidgetPlacement): Rect => ({
+    col: w.col,
+    row: w.row,
+    colspan: w.colspan,
+    rowspan: w.rowspan,
+  });
+  return {
+    ...page,
+    widgets: page.widgets.map((w, i) =>
+      i === a ? { ...contentOf(second), ...place(first) } : i === b ? { ...contentOf(first), ...place(second) } : w,
+    ),
+  };
+}
+
+export type WidgetSlot = { index: number } | { cell: Rect };
+
+/**
+ * Where a widget added without a target goes: the selected space if it is
+ * empty, else the first empty space, else a new one-cell space on the first
+ * free cell. Null when the page has neither.
+ */
+export function slotForNewWidget(
+  widgets: WidgetPlacement[],
+  selected: number | null,
+  columns: number,
+  rows: number,
+): WidgetSlot | null {
+  if (selected !== null && widgets[selected]?.id === "") return { index: selected };
+  const empty = widgets.findIndex((w) => w.id === "");
+  if (empty >= 0) return { index: empty };
+  const cell = firstFreeCell(widgets, columns, rows);
+  return cell ? { cell } : null;
+}

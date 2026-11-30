@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import {
   type Axis,
   type Rect,
   type Track,
+  type WidgetSlot,
   PANEL,
   collides,
   firstFreeCell,
@@ -16,10 +17,14 @@ import {
   moveLine,
   parseTracks,
   removeTrackFromPage,
+  slotForNewWidget,
+  spaceAt,
+  swapContents,
   trackAt,
   trackSpans,
 } from "../lib/gridTracks";
 import type { Page } from "../types";
+import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { Icon } from "./Icon";
 
 /**
@@ -33,8 +38,13 @@ import { Icon } from "./Icon";
  *   - a space's inner edge, or a line on a ruler: the line between two
  *     columns or rows, which resizes both of them for every space on it
  *   - a space's bottom-right corner: how many cells it covers
- *   - a space's middle: which cells it sits on
+ *   - a space's middle: onto empty cells it moves the space; onto another
+ *     space it trades widgets with it, the spaces staying where they are
  *   - across empty cells: a new, empty space
+ *
+ * A right click opens a menu for the space or cell under it, and a double
+ * click (or Enter) configures the widget in a space, or picks one for an
+ * empty space.
  *
  * A drag is shown as a preview and handed up as one change when it ends, so
  * one drag is one undo step.
@@ -48,6 +58,10 @@ interface Props {
   onSelect: (index: number | null) => void;
   onChange: (page: Page) => void;
   nameOf: (id: string) => string;
+  /** Open the Configure dialog for the widget in a space. */
+  onConfigure: (index: number) => void;
+  /** Pick a widget for a space, or for a new one-cell space on a cell. */
+  onRequestWidget: (slot: WidgetSlot) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -98,6 +112,8 @@ export function LayoutDesigner({
   onSelect,
   onChange,
   nameOf,
+  onConfigure,
+  onRequestWidget,
   canUndo,
   canRedo,
   onUndo,
@@ -112,6 +128,13 @@ export function LayoutDesigner({
   const bandRef = useRef<Band | null>(null);
   const [active, setActive] = useState<Drag | null>(null);
   const [track, setTrack] = useState<{ axis: Axis; index: number } | null>(null);
+  // While a space is carried over another one: that one, and where the
+  // pointer is (canvas pixels) for the label that follows it.
+  const [drop, setDrop] = useState<number | null>(null);
+  const dropRef = useRef<number | null>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   useLayoutEffect(() => {
     const element = canvasRef.current;
@@ -168,6 +191,10 @@ export function LayoutDesigner({
     bandRef.current = next;
     setBand(next);
   };
+  const showDrop = (next: number | null) => {
+    dropRef.current = next;
+    setDrop(next);
+  };
 
   /**
    * Follow one drag to its end. Everything it needs is taken from this
@@ -211,6 +238,21 @@ export function LayoutDesigner({
         }
         case "move": {
           const cell = cellAt(point);
+          // Over another space: the widget goes there, the spaces stay.
+          const inside =
+            point.x >= 0 &&
+            point.y >= 0 &&
+            point.x <= innerSize("columns", gap) &&
+            point.y <= innerSize("rows", gap);
+          const target = inside ? spaceAt(origin.widgets, cell, drag.index) : null;
+          showDrop(target);
+          if (target !== null) {
+            const s = canvasRef.current!.clientWidth / PANEL.width;
+            setGhost({ x: (point.x + gap) * s, y: (point.y + gap) * s });
+            showPreview(null);
+            break;
+          }
+          setGhost(null);
           const { origin: o } = drag;
           const rect = {
             ...o,
@@ -254,6 +296,18 @@ export function LayoutDesigner({
       window.removeEventListener("pointercancel", onUp);
       document.body.style.cursor = "";
       setActive(null);
+      const target = dropRef.current;
+      showDrop(null);
+      setGhost(null);
+      if (drag.kind === "move" && target !== null) {
+        showPreview(null);
+        const swapped = swapContents(origin, drag.index, target);
+        if (JSON.stringify(swapped) !== JSON.stringify(origin)) {
+          onChange(swapped);
+          onSelect(target);
+        }
+        return;
+      }
       if (drag.kind === "draw") {
         const drawn = bandRef.current;
         showBand(null);
@@ -281,6 +335,83 @@ export function LayoutDesigner({
     onSelect(page.widgets.length);
   };
 
+  /** Configure the widget in a space, or pick one when it has none. */
+  const open = (index: number) => {
+    if (page.widgets[index]?.id) onConfigure(index);
+    else onRequestWidget({ index });
+  };
+
+  const deleteSpace = (index: number) => {
+    onChange({ ...page, widgets: page.widgets.filter((_, i) => i !== index) });
+    onSelect(null);
+  };
+
+  const spaceMenu = (index: number): MenuItem[] => {
+    const widget = page.widgets[index];
+    const remove: MenuItem = {
+      label: t("layout.menu_delete_space"),
+      icon: "ti:trash",
+      danger: true,
+      onSelect: () => deleteSpace(index),
+    };
+    if (!widget?.id)
+      return [
+        {
+          label: t("layout.menu_add_widget"),
+          icon: "ti:plus",
+          onSelect: () => onRequestWidget({ index }),
+        },
+        "separator",
+        remove,
+      ];
+    return [
+      {
+        label: t("layout.menu_configure", { name: nameOf(widget.id) }),
+        icon: "ti:settings",
+        onSelect: () => onConfigure(index),
+      },
+      {
+        label: t("layout.menu_change_widget"),
+        icon: "ti:replace",
+        onSelect: () => onRequestWidget({ index }),
+      },
+      {
+        label: t("layout.menu_clear_widget"),
+        icon: "ti:eraser",
+        onSelect: () =>
+          onChange(
+            {
+              ...page,
+              widgets: page.widgets.map((w, i) =>
+                i === index ? { ...w, id: "", variant: null, options: {} } : w,
+              ),
+            },
+          ),
+      },
+      "separator",
+      remove,
+    ];
+  };
+
+  const cellMenu = (cell: Cell): MenuItem[] => {
+    const rect = { ...cell, colspan: 1, rowspan: 1 };
+    return [
+      {
+        label: t("layout.menu_add_widget_here"),
+        icon: "ti:plus",
+        onSelect: () => onRequestWidget({ cell: rect }),
+      },
+      {
+        label: t("layout.menu_add_space_here"),
+        icon: "ti:square-plus",
+        onSelect: () => {
+          onChange({ ...page, widgets: [...page.widgets, { id: "", ...rect }] });
+          onSelect(page.widgets.length);
+        },
+      },
+    ];
+  };
+
   const onKey = (event: ReactKeyboardEvent) => {
     if (event.key === "Escape") {
       onSelect(null);
@@ -289,6 +420,11 @@ export function LayoutDesigner({
     }
     const widget = selected === null ? undefined : page.widgets[selected];
     if (selected === null || !widget) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      open(selected);
+      return;
+    }
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       onChange({ ...page, widgets: page.widgets.filter((_, i) => i !== selected) });
@@ -381,6 +517,7 @@ export function LayoutDesigner({
   })();
 
   const freeCell = firstFreeCell(page.widgets, columns, rows);
+  const widgetSlot = slotForNewWidget(page.widgets, selected, columns, rows);
 
   /** One ruler: a segment per track, and a handle on every inner line. */
   const ruler = (axis: Axis) => {
@@ -479,6 +616,15 @@ export function LayoutDesigner({
           >
             <Icon icon="ti:square-plus" /> {t("layout.add_space")}
           </button>
+          <button
+            className="btn small"
+            type="button"
+            disabled={!widgetSlot}
+            title={widgetSlot ? t("layout.add_widget_help") : t("layout.no_free_cell")}
+            onClick={() => widgetSlot && onRequestWidget(widgetSlot)}
+          >
+            <Icon icon="ti:layout-grid-add" /> {t("layout.add_widget_button")}
+          </button>
           <span className="sep" />
           <button
             className="btn small ghost icon-only"
@@ -549,6 +695,11 @@ export function LayoutDesigner({
                 onSelect(null);
                 begin(e, { kind: "draw", from: cell }, "crosshair");
               }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setTrack(null);
+                setMenu({ x: e.clientX, y: e.clientY, items: cellMenu(cell) });
+              }}
             >
               <Icon icon="ti:plus" />
             </div>
@@ -586,6 +737,7 @@ export function LayoutDesigner({
                   invalid ? "invalid" : "",
                   narrow ? "narrow" : "",
                   active && "index" in active && active.index === index ? "dragging" : "",
+                  drop === index ? "drop-target" : "",
                 ].join(" ")}
                 style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
                 title={invalid ? t("layout.out_of_grid") : undefined}
@@ -594,12 +746,24 @@ export function LayoutDesigner({
                   setTrack(null);
                   begin(e, { kind: "move", index, from: cellAt(panelPoint(e)), origin: widget }, "grabbing");
                 }}
+                onDoubleClick={() => open(index)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  onSelect(index);
+                  setTrack(null);
+                  setMenu({ x: e.clientX, y: e.clientY, items: spaceMenu(index) });
+                }}
               >
                 <span className="space-name">
                   {empty ? t("layout.empty_space") : nameOf(widget.id)}
                   {widget.variant ? ` · ${widget.variant}` : ""}
                 </span>
                 {!narrow && <span className="space-size">{place.pixels}</span>}
+                {drop === index && (
+                  <span className="drop-label">
+                    {t(empty ? "layout.drop_move" : "layout.drop_swap")}
+                  </span>
+                )}
                 {edge("left", "columns", widget.col - 1, columns)}
                 {edge("right", "columns", right, columns)}
                 {edge("top", "rows", widget.row - 1, rows)}
@@ -619,9 +783,18 @@ export function LayoutDesigner({
           {band && (
             <div className={`band ${band.valid ? "" : "invalid"}`} style={box(band.rect)} />
           )}
+
+          {ghost && active?.kind === "move" && (
+            <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
+              {page.widgets[active.index]?.id
+                ? nameOf(page.widgets[active.index].id)
+                : t("layout.empty_space")}
+            </div>
+          )}
         </div>
       </div>
       <div className="hint">{t("layout.preview_help")}</div>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={closeMenu} />}
     </div>
   );
 }

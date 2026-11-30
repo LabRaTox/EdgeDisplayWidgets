@@ -6,7 +6,6 @@ import i18n, { loadDashboardStrings } from "../i18n";
 import { useStore } from "../store";
 import type {
   DeviceStart,
-  ModuleSettings,
   StoreEntry,
   StorePending,
   StoreUser,
@@ -14,10 +13,9 @@ import type {
   WidgetMeta,
 } from "../types";
 import { pick } from "../lib/localized";
-import { PluginSettingsFrame } from "./PluginSettingsFrame";
-import { Field, applies, readPath, writePath } from "./Field";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { ModuleSettingsFields, useModuleSettingsDraft } from "./ModuleSettings";
 import { ByAuthor, InstalledDetail, StoreDetail, Warnings } from "./PluginDetail";
 import { StoreSubmit } from "./StoreSubmit";
 import { ThemeSwatch, themeLabel } from "./ThemeView";
@@ -571,7 +569,7 @@ function CategoryButton({
   );
 }
 
-function CardIcon({
+export function CardIcon({
   name,
   accent,
   symbol,
@@ -739,7 +737,8 @@ function WidgetCard({
 /**
  * The settings of a widget's modules: interval and whatever each module
  * declares in its `settings_schema`. This is what the Modules tab used to
- * show, now reached from the widget that needs it.
+ * show, now reached from the widget that needs it. The form itself lives in
+ * ModuleSettings.tsx, shared with the layout designer's Configure dialog.
  */
 function ModuleSettingsDialog({
   title,
@@ -754,38 +753,8 @@ function ModuleSettingsDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const settings = useStore((s) => s.settings);
-  const schemas = useStore((s) => s.schemas);
-  const saveSettings = useStore((s) => s.saveSettings);
-  const [draft, setDraft] = useState<Record<string, ModuleSettings>>(() =>
-    Object.fromEntries(
-      modules.map((m) => [m, settings?.modules[m] ?? { enabled: true, interval: null }]),
-    ),
-  );
-  const [dirty, setDirty] = useState(false);
-  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = useState("");
-
-  const edit = (name: string, next: ModuleSettings) => {
-    setDraft((current) => ({ ...current, [name]: next }));
-    setDirty(true);
-    setState("idle");
-  };
-
-  const save = async (): Promise<boolean> => {
-    setState("saving");
-    setError("");
-    try {
-      await saveSettings({ modules: draft });
-      setDirty(false);
-      setState("saved");
-      return true;
-    } catch (exc) {
-      setError(message(exc));
-      setState("idle");
-      return false;
-    }
-  };
+  const form = useModuleSettingsDraft(modules);
+  const { dirty, state, error, save } = form;
 
   const close = async () => {
     if (dirty && window.confirm(t("widgets.save_on_close"))) {
@@ -814,72 +783,7 @@ function ModuleSettingsDialog({
         </>
       }
     >
-      {modules.length > 1 && <p className="hint">{t("widgets.shared_module_hint")}</p>}
-      {modules.map((name) => {
-        const current = draft[name]!;
-        const schema = schemas[name] ?? [];
-        return (
-          <section key={name} className="module-block">
-            {modules.length > 1 && (
-              <header className="module-block-head">
-                <h3>
-                  {t("widgets.module_named", { name })}
-                </h3>
-                <label className="switch" title={t("widgets.enabled")}>
-                  <input
-                    type="checkbox"
-                    checked={current.enabled}
-                    onChange={(e) => edit(name, { ...current, enabled: e.target.checked })}
-                  />
-                  <span />
-                </label>
-              </header>
-            )}
-            <div className="row">
-              <label htmlFor={`${name}-interval`}>{t("modules.interval")}</label>
-              <div className="control">
-                <div className="inline">
-                  <input
-                    id={`${name}-interval`}
-                    type="number"
-                    min={0.05}
-                    step={0.05}
-                    value={current.interval ?? ""}
-                    placeholder={t("modules.interval_default")}
-                    onChange={(e) =>
-                      edit(name, {
-                        ...current,
-                        interval: e.target.value === "" ? null : Number(e.target.value),
-                      })
-                    }
-                  />
-                  <span className="muted">{t("modules.interval_seconds")}</span>
-                </div>
-                <div className="hint">{t("modules.interval_help")}</div>
-              </div>
-            </div>
-            {schema
-              .filter((field) => applies(field, schema, (key) => readPath(current, key)))
-              .map((field) => (
-                <Field
-                  key={field.key}
-                  field={field}
-                  value={readPath(current, field.key)}
-                  onChange={(value) => edit(name, writePath(current, field.key, value) as ModuleSettings)}
-                />
-              ))}
-            {page && name === modules[0] && (
-              <PluginSettingsFrame
-                plugin={page.plugin}
-                version={page.version}
-                module={name}
-                value={current}
-                onChange={(next) => edit(name, next)}
-              />
-            )}
-          </section>
-        );
-      })}
+      <ModuleSettingsFields modules={modules} page={page} form={form} />
     </Modal>
   );
 }

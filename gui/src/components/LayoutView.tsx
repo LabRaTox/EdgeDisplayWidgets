@@ -2,15 +2,16 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE } from "../api/client";
-import { firstFreeCell, parseTracks } from "../lib/gridTracks";
+import { type WidgetSlot, parseTracks, slotForNewWidget } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { Page, WidgetPlacement } from "../types";
-import { Field, applies } from "./Field";
 import { Icon } from "./Icon";
 import { LayoutDesigner } from "./LayoutDesigner";
 import { SaveBar } from "./SaveBar";
+import { VariantPicker, WidgetConfigDialog } from "./WidgetConfigDialog";
+import { WidgetPicker } from "./WidgetPicker";
 
 /** The kiosk's default page gap, used until the theme says otherwise. */
 const DEFAULT_GAP = 8;
@@ -37,6 +38,25 @@ function useThemeGap(theme: string | undefined): number {
     };
   }, [theme]);
   return gap;
+}
+
+/** Whether the widgets list is open, remembered per window between visits. */
+const LIST_OPEN_KEY = "edgedash.layout.widgetsListOpen";
+
+function readListOpen(): boolean {
+  try {
+    return window.localStorage.getItem(LIST_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeListOpen(open: boolean): void {
+  try {
+    window.localStorage.setItem(LIST_OPEN_KEY, open ? "1" : "0");
+  } catch {
+    // Storage can be off; the list then just starts closed next time.
+  }
 }
 
 /**
@@ -71,6 +91,12 @@ export function LayoutView() {
   const [pageIndex, setPageIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const gap = useThemeGap(settings?.default_theme);
+  // The list under the design: closed by default, the design does most of it.
+  const [listOpen, setListOpen] = useState(readListOpen);
+  // A widget being picked for a slot; `configure` reopens that space's
+  // dialog afterwards when the pick was asked for from inside it.
+  const [picker, setPicker] = useState<{ slot: WidgetSlot; configure: boolean } | null>(null);
+  const [configure, setConfigure] = useState<number | null>(null);
 
   /*
    * Undo and redo, over all pages at once. Every change goes through
@@ -183,6 +209,21 @@ export function LayoutView() {
 
   const sortedWidgets = [...widgets].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 
+  /** Put a picked widget into its slot. A new widget starts with its defaults. */
+  const placeWidget = (slot: WidgetSlot, id: string): number => {
+    if ("index" in slot) {
+      editWidget(slot.index, (w) => (w.id === id ? w : { ...w, id, variant: null, options: {} }));
+      return slot.index;
+    }
+    editPage((p) => ({ ...p, widgets: [...p.widgets, { id, ...slot.cell }] }));
+    return page.widgets.length;
+  };
+
+  const newWidgetSlot = slotForNewWidget(page.widgets, selected, columns, rows);
+  const pickerTarget =
+    picker && "index" in picker.slot ? page.widgets[picker.slot.index] : undefined;
+  const configured = configure !== null ? page.widgets[configure] : undefined;
+
   return (
     <div className="view">
       <div className="view-head">
@@ -201,6 +242,8 @@ export function LayoutView() {
             onClick={() => {
               setPageIndex(index);
               setSelected(null);
+              setConfigure(null);
+              setPicker(null);
             }}
           >
             {entry.title || entry.id}
@@ -318,52 +361,48 @@ export function LayoutView() {
         onSelect={setSelected}
         onChange={(next) => editPage(() => next)}
         nameOf={nameOf}
+        onConfigure={(index) => {
+          setSelected(index);
+          setConfigure(index);
+        }}
+        onRequestWidget={(slot) => setPicker({ slot, configure: false })}
         canUndo={past.current.length > 0}
         canRedo={future.current.length > 0}
         onUndo={undo}
         onRedo={redo}
       />
 
-      <div className="card">
+      <div className={`card ${listOpen ? "" : "collapsed"}`}>
         <header>
-          <h3>{t("layout.widgets")}</h3>
-          <div className="spacer" />
-          <select
-            value=""
-            onChange={(e) => {
-              /*
-               * Read the value out of the event *here*. `edit` hands the
-               * function below to React as a state updater, which runs on the
-               * next render, and by then a `select` reset to "" would have
-               * taken the id with it: every widget added this way landed in
-               * the config with an empty id. No reset is needed either, since
-               * the element is controlled on `value=""` above.
-               */
-              const id = e.target.value;
-              if (!id) return;
-              // The first free cell, so a new widget does not land on top of
-              // the one already in the corner.
-              const cell = firstFreeCell(page.widgets, columns, rows) ?? {
-                col: 1,
-                row: 1,
-                colspan: 1,
-                rowspan: 1,
-              };
-              editPage((p) => ({
-                ...p,
-                widgets: [...p.widgets, { id, ...cell }],
-              }));
-              setSelected(page.widgets.length);
+          <button
+            type="button"
+            className="card-toggle"
+            aria-expanded={listOpen}
+            onClick={() => {
+              writeListOpen(!listOpen);
+              setListOpen(!listOpen);
             }}
-            style={{ width: 220 }}
           >
-            <option value="">+ {t("layout.add_widget")}</option>
-            {sortedWidgets.map((id) => (
-              <option key={id} value={id}>
-                {nameOf(id)}
-              </option>
-            ))}
-          </select>
+            <Icon icon={listOpen ? "ti:chevron-down" : "ti:chevron-right"} />
+            <h3>{t("layout.widgets")}</h3>
+            <span className="muted">
+              {t("layout.space_count", { count: page.widgets.length })}
+            </span>
+          </button>
+          <div className="spacer" />
+          {listOpen && (
+            <button
+              type="button"
+              className="btn small"
+              disabled={!newWidgetSlot}
+              title={newWidgetSlot ? t("layout.add_widget_help") : t("layout.no_free_cell")}
+              onClick={() =>
+                newWidgetSlot && setPicker({ slot: newWidgetSlot, configure: false })
+              }
+            >
+              <Icon icon="ti:layout-grid-add" /> {t("layout.add_widget")}
+            </button>
+          )}
         </header>
 
         <div className="card-body">
@@ -401,17 +440,19 @@ export function LayoutView() {
                     </option>
                   )}
                 </select>
-                {/* Only tiles whose widget has options get the arrow; it says
-                    that there is more, and opens or closes it. */}
-                {(widgetOptions[widget.id] ?? []).length > 0 && (
+                {/* The tile's options and its plugin's settings live in the
+                    Configure dialog, the same one the design opens. */}
+                {widget.id !== "" && (
                   <button
                     className="btn small ghost icon-only"
                     type="button"
-                    aria-expanded={index === selected}
-                    title={t(index === selected ? "layout.options_hide" : "layout.options_show")}
-                    onClick={() => setSelected(index === selected ? null : index)}
+                    title={t("layout.menu_configure", { name: nameOf(widget.id) })}
+                    onClick={() => {
+                      setSelected(index);
+                      setConfigure(index);
+                    }}
                   >
-                    <Icon icon={index === selected ? "ti:chevron-down" : "ti:chevron-right"} />
+                    <Icon icon="ti:settings" />
                   </button>
                 )}
               </label>
@@ -472,40 +513,44 @@ export function LayoutView() {
                 </button>
               </div>
             </div>
-            {/*
-              * The options the widget itself declares, rendered by the same
-              * component the module settings use. A widget gains an option by
-              * shipping a schema next to it; nothing here has to know about it.
-              * Only shown for the selected tile, because several tiles with
-              * options open at once buries the layout fields they belong to.
-              */}
-            {index === selected && (widgetOptions[widget.id] ?? []).length > 0 && (
-              <div className="tile-options">
-                {(widgetOptions[widget.id] ?? [])
-                  .filter((field, _, all) => applies(field, all, (key) => widget.options?.[key]))
-                  .map((field) => (
-                    <Field
-                      key={field.key}
-                      field={field}
-                      value={widget.options?.[field.key] ?? field.default}
-                      onChange={(value) =>
-                        editWidget(
-                          index,
-                          (w) => ({
-                            ...w,
-                            options: { ...(w.options ?? {}), [field.key]: value },
-                          }),
-                          `${index}-option-${field.key}`,
-                        )
-                      }
-                    />
-                  ))}
-              </div>
-            )}
             </Fragment>
           ))}
         </div>
       </div>
+
+      {configured && configure !== null && (
+        <WidgetConfigDialog
+          key={`${pageIndex}-${configure}-${configured.id}`}
+          placement={configured}
+          onEdit={(update, key) =>
+            editWidget(configure, update, key === undefined ? undefined : `${configure}-${key}`)
+          }
+          onChangeWidget={() => {
+            setPicker({ slot: { index: configure }, configure: true });
+            setConfigure(null);
+          }}
+          onClose={() => setConfigure(null)}
+        />
+      )}
+
+      {picker && (
+        <WidgetPicker
+          title={t(pickerTarget?.id ? "layout.change_widget" : "layout.add_widget")}
+          current={pickerTarget?.id || undefined}
+          onPage={new Set(page.widgets.map((w) => w.id).filter(Boolean))}
+          onPick={(id) => {
+            const index = placeWidget(picker.slot, id);
+            setSelected(index);
+            if (picker.configure) setConfigure(index);
+            setPicker(null);
+          }}
+          onClose={() => {
+            // Backing out of a change asked for inside the dialog returns to it.
+            if (picker.configure && "index" in picker.slot) setConfigure(picker.slot.index);
+            setPicker(null);
+          }}
+        />
+      )}
 
       <SaveBar
         dirty={dirty}
@@ -531,50 +576,6 @@ export function LayoutView() {
         }
       />
     </div>
-  );
-}
-
-/**
- * The display variant of one widget.
- *
- * The options come from the widget's own manifest (`variants` in
- * `widgets/<id>.json`), read by the backend, so this offers exactly what the
- * widget can do rather than a name that has to be remembered correctly.
- *
- * A value that is not on the list is kept as an option regardless. Widgets
- * lose and gain variants as they are edited, and dropping an unknown one
- * silently would rewrite a layout on the next save without anyone asking for
- * it.
- */
-function VariantPicker({
-  value,
-  options,
-  onChange,
-}: {
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation();
-  const known = value === "" || options.includes(value);
-  return (
-    <select
-      value={value}
-      title={t("layout.variant_help")}
-      style={{ width: 130 }}
-      disabled={options.length === 0 && known}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">{t("layout.variant_none")}</option>
-      {options.map((name) => (
-        <option key={name} value={name}>
-          {t([`layout.variant_${name}`, name])}
-        </option>
-      ))}
-      {!known && (
-        <option value={value}>{t("layout.variant_unknown", { name: value })}</option>
-      )}
-    </select>
   );
 }
 

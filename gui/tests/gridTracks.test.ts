@@ -17,6 +17,9 @@ import {
   moveLine,
   parseTracks,
   removeTrackFromPage,
+  slotForNewWidget,
+  spaceAt,
+  swapContents,
   trackAt,
   trackSpans,
 } from "../src/lib/gridTracks.ts";
@@ -166,4 +169,40 @@ test("positions fall into the nearest track", () => {
   assert.equal(trackAt(spans, 104), 0);
   assert.equal(trackAt(spans, 106), 1);
   assert.equal(trackAt(spans, 500), 1);
+});
+
+test("the space under a cell", () => {
+  const widgets = [at("a", 1, 1, 2, 1), at("b", 1, 2)];
+  assert.equal(spaceAt(widgets, { col: 2, row: 1 }), 0);
+  assert.equal(spaceAt(widgets, { col: 2, row: 1 }, 0), null);
+  assert.equal(spaceAt(widgets, { col: 2, row: 2 }), null);
+});
+
+test("swapping trades widgets and options, not places", () => {
+  const before = page("1fr 1fr", "1fr", [
+    { ...at("gpu", 1, 1), variant: "compact", options: { card: "card1" } },
+    at("", 2, 1),
+  ]);
+  const after = swapContents(before, 0, 1);
+  assert.deepEqual(after.widgets[0], { id: "", col: 1, row: 1, colspan: 1, rowspan: 1 });
+  assert.deepEqual(after.widgets[1], {
+    id: "gpu",
+    variant: "compact",
+    options: { card: "card1" },
+    col: 2,
+    row: 1,
+    colspan: 1,
+    rowspan: 1,
+  });
+  assert.equal(swapContents(before, 0, 0), before);
+});
+
+test("a new widget goes to the selected empty space, an empty one, or a free cell", () => {
+  const widgets = [at("cpu", 1, 1), at("", 2, 1), at("", 1, 2)];
+  assert.deepEqual(slotForNewWidget(widgets, 2, 2, 2), { index: 2 });
+  assert.deepEqual(slotForNewWidget(widgets, 0, 2, 2), { index: 1 });
+  assert.deepEqual(slotForNewWidget([at("cpu", 1, 1)], null, 2, 1), {
+    cell: { col: 2, row: 1, colspan: 1, rowspan: 1 },
+  });
+  assert.equal(slotForNewWidget([at("cpu", 1, 1, 2, 1)], null, 2, 1), null);
 });

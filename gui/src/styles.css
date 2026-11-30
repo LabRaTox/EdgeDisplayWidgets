@@ -965,6 +965,194 @@ textarea:disabled {
   background: #ef444422;
 }
 
+/* A widget carried over another space: that space, and the label at the pointer. */
+.space.drop-target {
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop-label {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  pointer-events: none;
+}
+
+.drag-ghost {
+  position: absolute;
+  z-index: 5;
+  transform: translate(10px, 10px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px #0008;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 210px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px #000a;
+}
+
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.context-menu button:hover:not(:disabled),
+.context-menu button:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.context-menu button.danger {
+  color: var(--danger);
+}
+
+.context-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.context-icon {
+  width: 16px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-dim);
+}
+
+.context-icon .ti-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.context-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
+.widget-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.widget-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.widget-pick:hover,
+.widget-pick:focus-visible {
+  background: var(--bg-sunken);
+  border-color: var(--border-strong);
+  outline: none;
+}
+
+.widget-pick.current {
+  border-color: var(--accent);
+}
+
+.widget-pick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.widget-pick-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.config-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.config-section > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.config-section > header h3 {
+  font-size: 14px;
+}
+
+.config-section > .hint {
+  margin-top: -4px;
+}
+
+.config-section .control.inline .spacer {
+  flex: 1;
+}
+
+.config-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* A card whose body folds away under its header. */
+.card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.card-toggle .ti-svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-dim);
+}
+
+.card.collapsed > header {
+  margin-bottom: 0;
+}
+
 /* The widgets list: the row of the space selected in the design. */
 .row.row-selected > label select {
   border-color: var(--accent);
