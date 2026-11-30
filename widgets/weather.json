@@ -12,5 +12,24 @@
   "symbol": "ti:cloud",
   "modules": [
     "weather"
+  ],
+  "options": [
+    {
+      "key": "forecast",
+      "type": "select",
+      "label_key": "settings.widget.weather.forecast",
+      "help_key": "settings.widget.weather.forecast_help",
+      "default": "hours",
+      "options": [
+        "hours",
+        "days",
+        "both"
+      ],
+      "option_label_keys": [
+        "settings.widget.weather.forecast.hours",
+        "settings.widget.weather.forecast.days",
+        "settings.widget.weather.forecast.both"
+      ]
+    }
   ]
 }

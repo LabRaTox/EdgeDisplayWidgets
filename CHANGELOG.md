@@ -8,11 +8,19 @@
   "City, ST", and pick the place; that sets the name and the coordinates
   together. The weather settings moved from their own tab to the widget,
   like every other widget's (Plugins, or Configure on a weather tile)
+- **Daily forecast on the weather tile**: a per-tile Forecast option (by
+  the hour, by the day, or both) in Configure. A day shows its weekday,
+  condition, high over low and chance of rain
+- The weather tile's strips use the tile: a few boxes share its width
+  instead of huddling on the left, they grow with a tall tile, and they
+  shrink a little to fit before they scroll
 
 ### Fixed
 
 - Typing a town into the weather's place name only renamed the tile: the
   weather stayed for the old coordinates, by default somewhere in Germany
+- The hourly strip stopped at 24 hours whatever the "hours ahead" setting,
+  and the daily forecast was fetched but never shown
 
 ## 1.8.0 · 5 December 2026
 

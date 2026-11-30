@@ -64,7 +64,7 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 | `sensor_history` | none | Any reading over five minutes to a day: load, temperature, power, network |
 | `disk_usage` | `disk_usage` | Fill level per mount point |
 | `top_processes` | `top_processes` | The busiest processes |
-| `weather` | `weather` | Current weather and hourly forecast (Open-Meteo) |
+| `weather` | `weather` | Current weather, hourly and daily forecast (Open-Meteo) |
 | `media` | `media` | Player controls and album art (MPRIS) |
 | `youtube` | `youtube` | Video tiles, a tap opens the video window |
 | `quick_actions` | `quick_actions` | The tile grid: shell, HTTP and app tiles, folders, live status |

@@ -4,7 +4,12 @@ import ".."
 
 /*
  * Weather: the current reading on the left, condition and range beside it,
- * the next 24 hours as a strip along the bottom.
+ * and a forecast along the bottom: by the hour, by the day, or both, as the
+ * tile's `forecast` option says.
+ *
+ * The strips use the tile. Each grows with the room it has, but never wider
+ * than the tile, and shrinks a little before it scrolls; boxes that end up
+ * narrower than the tile share its width rather than huddling on the left.
  *
  * The glyph table follows open-meteo's WMO code list, with a night variant
  * for the codes where it matters. The labels come from the locale file, so
@@ -16,6 +21,11 @@ Item {
     readonly property var moduleNames: ["weather"]
     property var payload: null
     property bool compact: false
+    property var options: ({})
+    /** "hours", "days" or "both", from the tile's options. */
+    readonly property string forecast: options && (options.forecast === "days" || options.forecast === "both")
+                                       ? options.forecast : "hours"
+    readonly property var locale: Qt.locale(bridge.tr("widget.clock.locale"))
     // Its own inset: 16 by 18
     readonly property int padH: 18
     readonly property int padV: 16
@@ -89,6 +99,10 @@ Item {
     function receive(module, data) {
         payload = data
         hourModel.clear()
+        dayModel.clear()
+        var widestTemp = "00°"
+        var widestDay = "Mon"
+        var widestDayTemp = "00°"
         if (!data || data.available !== true) return
         refreshAge()
 
@@ -107,7 +121,8 @@ Item {
             var ts = Date.parse(times[i])
             if (!isNaN(ts) && ts >= now - 30 * 60000) { start = i; break }
         }
-        for (var j = start; j < Math.min(start + 24, times.length); j++) {
+        // As many hours as the module fetches (its "hours ahead" setting).
+        for (var j = start; j < times.length; j++) {
             hourModel.append({
                 "time": hourOf(times[j]),
                 "icon": glyph(codes[j], true),
@@ -116,9 +131,47 @@ Item {
                         ? Math.round(probs[j]) + "%" : ""
             })
             if (probs[j] > 0) anyRain = true
+            var shown = hourModel.get(hourModel.count - 1).temp
+            if (shown.length > widestTemp.length) widestTemp = shown
         }
+
+        // The days, from today on.
+        var daily = data.daily || {}
+        var dates = daily.time || []
+        var highs = daily.temperature_max || []
+        var lows = daily.temperature_min || []
+        var dayCodes = daily.weather_code || []
+        var dayRain = daily.precipitation_probability_max || []
+        var today = new Date()
+        today.setHours(0, 0, 0, 0)
+        anyDayRain = false
+        for (var d = 0; d < dates.length; d++) {
+            var parts = String(dates[d]).split("-")
+            var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+            if (isNaN(date.getTime()) || date.getTime() < today.getTime()) continue
+            dayModel.append({
+                "day": date.getTime() === today.getTime()
+                       ? bridge.tr("widget.weather.today")
+                       : date.toLocaleDateString(root.locale, "ddd"),
+                "icon": glyph(dayCodes[d], true),
+                "high": temp(highs[d], unit),
+                "low": temp(lows[d], unit),
+                "rain": dayRain[d] !== undefined && dayRain[d] !== null && dayRain[d] > 0
+                        ? Math.round(dayRain[d]) + "%" : ""
+            })
+            if (dayRain[d] > 0) anyDayRain = true
+            var row = dayModel.get(dayModel.count - 1)
+            if (row.day.length > widestDay.length) widestDay = row.day
+            if (row.high.length > widestDayTemp.length) widestDayTemp = row.high
+            if (row.low.length > widestDayTemp.length) widestDayTemp = row.low
+        }
+        sizeHourTemp.text = widestTemp
+        sizeDayName.text = widestDay
+        sizeDayTemp.text = widestDayTemp
+
         // A model that was cleared can leave the view scrolled where it was.
         hours.positionViewAtBeginning()
+        dayStrip.positionViewAtBeginning()
     }
 
     function refreshAge() {
@@ -127,9 +180,11 @@ Item {
     }
 
     ListModel { id: hourModel }
+    ListModel { id: dayModel }
     /** True as soon as one hour carries a chance of rain: the extra line
         makes every box taller, because they all share one height. */
     property bool anyRain: false
+    property bool anyDayRain: false
 
     /*
      * The strip is as tall as one box needs, measured on real text rather than
@@ -151,11 +206,58 @@ Item {
                font.family: root.theme ? root.theme["font-mono"] : "monospace" }
         Text { id: sizeRain; text: "00%"; font.pixelSize: 13
                font.family: root.theme ? root.theme["font-mono"] : "monospace" }
+        Text { id: sizeDay; text: "Mon"; font.pixelSize: 14
+               font.family: root.theme ? root.theme["font-ui"] : "sans-serif" }
+        // The widest texts the strips hold right now, for their boxes' width.
+        Text { id: sizeHourTemp; text: "00°"; font.pixelSize: 16
+               font.family: root.theme ? root.theme["font-mono"] : "monospace" }
+        Text { id: sizeDayName; text: "Mon"; font.pixelSize: 14
+               font.family: root.theme ? root.theme["font-ui"] : "sans-serif" }
+        Text { id: sizeDayTemp; text: "00°"; font.pixelSize: 16
+               font.family: root.theme ? root.theme["font-mono"] : "monospace" }
     }
     // hour, icon row (24), temperature, the rain line when any hour has one,
     // 2 pixels between them and 6 above and below.
     readonly property int rowHeight: Math.ceil(sizeHour.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
                                                + (anyRain ? 2 + sizeRain.implicitHeight : 0)) + 12
+    // weekday, icon row, the high over the low, the rain line when any day has one.
+    readonly property int dayRowHeight: Math.ceil(sizeDay.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
+                                                  + 2 + sizeTemp.implicitHeight
+                                                  + (anyDayRain ? 2 + sizeRain.implicitHeight : 0)) + 12
+    // One box's width at scale 1: its widest text and 8 pixels either side.
+    readonly property real hourNatural: Math.max(48, Math.max(sizeHour.implicitWidth, sizeHourTemp.implicitWidth,
+                                                              anyRain ? sizeRain.implicitWidth : 0) + 16)
+    readonly property real dayNatural: Math.max(56, Math.max(sizeDayName.implicitWidth, sizeDayTemp.implicitWidth,
+                                                             anyDayRain ? sizeRain.implicitWidth : 0) + 16)
+
+    /*
+     * Which strips show, and at what scale. The room for them is what the
+     * tile has below the current reading (less the layout's two gaps around
+     * the spacer). Each strip grows to use that room, up to 1.8 times, but
+     * no wider than the tile holds all its boxes; to fit, it may also shrink
+     * to 0.8 before it scrolls instead. "Both" needs room for two strips at
+     * that smallest size; a tile too short for it shows the hours.
+     */
+    readonly property int gap: 10
+    readonly property int boxGap: 6
+    readonly property real minScale: 0.8
+    readonly property real maxScale: 1.8
+    readonly property real stripSpace: Math.max(0, height - head.implicitHeight - 2 * gap)
+    readonly property bool bothFit: stripSpace >= minScale * (rowHeight + dayRowHeight) + gap
+    readonly property bool showHours: !compact && forecast !== "days"
+    readonly property bool showDays: !compact && (forecast === "days" || (forecast === "both" && bothFit))
+    readonly property real stripBase: (showHours ? rowHeight : 0) + (showDays ? dayRowHeight : 0)
+    readonly property real heightScale: stripBase > 0
+        ? (stripSpace - (showHours && showDays ? gap : 0)) / stripBase : 1
+    function fitScale(count, natural) {
+        if (count <= 0 || natural <= 0) return maxScale
+        return (width - boxGap * (count - 1)) / (count * natural)
+    }
+    function bounded(value) { return Math.min(maxScale, Math.max(minScale, value)) }
+    readonly property real hourScale: bounded(Math.min(heightScale, fitScale(hourModel.count, hourNatural)))
+    readonly property real dayScale: bounded(Math.min(heightScale, fitScale(dayModel.count, dayNatural)))
+    function hourPx(size) { return Math.round(size * hourScale) }
+    function dayPx(size) { return Math.round(size * dayScale) }
 
     Timer {
         interval: 30000
@@ -169,153 +271,160 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 10
+        spacing: root.gap
 
-        // The location
-        Text {
-            visible: text.length > 0
-            text: root.ok && root.payload.location && root.payload.location.name
-                  ? String(root.payload.location.name).toUpperCase() : ""
-            color: root.theme ? root.theme["fg-muted"] : "#888888"
-            font.pixelSize: 15                     // 0.75rem
-            font.letterSpacing: 1.8                // 0.12em
-            font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
-            elide: Text.ElideRight
+        ColumnLayout {
+            id: head
             Layout.fillWidth: true
-            Layout.bottomMargin: 2                 // under the location
-        }
+            spacing: root.gap
 
-        // The current reading
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 16
-
-            RowLayout {                            // glyph and temperature
-                spacing: 12
-                Text {
-                    text: root.ok ? root.glyph(root.payload.current.weather_code,
-                                               root.payload.current.is_day !== false) : "·"
-                    color: root.theme ? root.theme["fg"] : "#e0e0e0"
-                    font.pixelSize: 64             // 3.2rem
-                    lineHeight: 1
-                }
-                Text {
-                    text: root.ok ? root.temp(root.payload.current.temperature,
-                                              root.payload.units.temperature) : "–"
-                    color: root.theme ? root.theme["accent"] : "#00e0ff"
-                    font.pixelSize: 56             // 2.8rem
-                    font.weight: Font.Light
-                    lineHeight: 1
-                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
-                }
-            }
-
-            ColumnLayout {                         // condition, felt temperature, range
-                spacing: 2
+            // The location
+            Text {
+                visible: text.length > 0
+                text: root.ok && root.payload.location && root.payload.location.name
+                      ? String(root.payload.location.name).toUpperCase() : ""
+                color: root.theme ? root.theme["fg-muted"] : "#888888"
+                font.pixelSize: 15                     // 0.75rem
+                font.letterSpacing: 1.8                // 0.12em
+                font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+                elide: Text.ElideRight
                 Layout.fillWidth: true
-                Text {
-                    text: root.ok ? root.label(root.payload.current.weather_code)
-                                  : (root.payload && root.payload.error
-                                     ? root.payload.error : bridge.tr("common.unavailable"))
-                    color: root.theme ? root.theme["fg"] : "#e0e0e0"
-                    font.pixelSize: 20             // 1rem
-                    font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: {
-                        if (!root.ok || root.payload.current.apparent_temperature === null
-                            || root.payload.current.apparent_temperature === undefined) return ""
-                        return bridge.tr("widget.weather.feels_like").replace(
-                            "{temp}", root.temp(root.payload.current.apparent_temperature,
-                                                root.payload.units.temperature))
-                    }
-                    color: root.theme ? root.theme["fg-muted"] : "#888888"
-                    font.pixelSize: 16             // 0.8rem
-                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
-                }
-                RowLayout {                        // the day's range
+                Layout.bottomMargin: 2                 // under the location
+            }
+
+            // The current reading
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                RowLayout {                            // glyph and temperature
                     spacing: 12
-                    Layout.topMargin: 4
                     Text {
-                        text: "↑ " + (root.ok && root.payload.daily
-                                      ? root.temp(root.payload.daily.temperature_max[0],
-                                                  root.payload.units.temperature) : "–")
-                        color: root.theme ? root.theme["accent"] : "#00e0ff"
-                        font.pixelSize: 17         // 0.85rem
-                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        text: root.ok ? root.glyph(root.payload.current.weather_code,
+                                                   root.payload.current.is_day !== false) : "·"
+                        color: root.theme ? root.theme["fg"] : "#e0e0e0"
+                        font.pixelSize: 64             // 3.2rem
+                        lineHeight: 1
                     }
                     Text {
-                        text: "↓ " + (root.ok && root.payload.daily
-                                      ? root.temp(root.payload.daily.temperature_min[0],
-                                                  root.payload.units.temperature) : "–")
-                        color: root.theme ? root.theme["fg-muted"] : "#888888"
-                        font.pixelSize: 17
+                        text: root.ok ? root.temp(root.payload.current.temperature,
+                                                  root.payload.units.temperature) : "–"
+                        color: root.theme ? root.theme["accent"] : "#00e0ff"
+                        font.pixelSize: 56             // 2.8rem
+                        font.weight: Font.Light
+                        lineHeight: 1
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                    }
+                }
+
+                ColumnLayout {                         // condition, felt temperature, range
+                    spacing: 2
+                    Layout.fillWidth: true
+                    Text {
+                        text: root.ok ? root.label(root.payload.current.weather_code)
+                                      : (root.payload && root.payload.error
+                                         ? root.payload.error : bridge.tr("common.unavailable"))
+                        color: root.theme ? root.theme["fg"] : "#e0e0e0"
+                        font.pixelSize: 20             // 1rem
+                        font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        text: {
+                            if (!root.ok || root.payload.current.apparent_temperature === null
+                                || root.payload.current.apparent_temperature === undefined) return ""
+                            return bridge.tr("widget.weather.feels_like").replace(
+                                "{temp}", root.temp(root.payload.current.apparent_temperature,
+                                                    root.payload.units.temperature))
+                        }
+                        color: root.theme ? root.theme["fg-muted"] : "#888888"
+                        font.pixelSize: 16             // 0.8rem
+                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                    }
+                    RowLayout {                        // the day's range
+                        spacing: 12
+                        Layout.topMargin: 4
+                        Text {
+                            text: "↑ " + (root.ok && root.payload.daily
+                                          ? root.temp(root.payload.daily.temperature_max[0],
+                                                      root.payload.units.temperature) : "–")
+                            color: root.theme ? root.theme["accent"] : "#00e0ff"
+                            font.pixelSize: 17         // 0.85rem
+                            font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        }
+                        Text {
+                            text: "↓ " + (root.ok && root.payload.daily
+                                          ? root.temp(root.payload.daily.temperature_min[0],
+                                                      root.payload.units.temperature) : "–")
+                            color: root.theme ? root.theme["fg-muted"] : "#888888"
+                            font.pixelSize: 17
+                            font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        }
                     }
                 }
             }
+
+            // Shown when the forecast is old
+            Text {
+                visible: root.ok && root.payload.stale === true
+                text: bridge.tr("widget.weather.stale") + " " + root.ageText(root.staleAge)
+                color: root.theme ? root.theme["warn"] : "#ffaa00"
+                font.pixelSize: 14                     // 0.7rem
+                font.letterSpacing: 0.7                // 0.05em
+                font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+            }
         }
 
-        // Shown when the forecast is old
-        Text {
-            visible: root.ok && root.payload.stale === true
-            text: bridge.tr("widget.weather.stale") + " " + root.ageText(root.staleAge)
-            color: root.theme ? root.theme["warn"] : "#ffaa00"
-            font.pixelSize: 14                     // 0.7rem
-            font.letterSpacing: 0.7                // 0.05em
-            font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
-        }
-
-        Item { Layout.fillHeight: true }           // margin-top: auto on the strip
+        Item { Layout.fillHeight: true }           // margin-top: auto on the strips
 
         // The hourly strip, flickable because the panel is a touchscreen
         ListView {
             id: hours
-            visible: !root.compact
+            visible: root.showHours
             model: hourModel
             orientation: ListView.Horizontal
-            spacing: 6
+            spacing: root.boxGap
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Layout.fillWidth: true
-            Layout.preferredHeight: root.rowHeight
+            Layout.preferredHeight: Math.ceil(root.rowHeight * root.hourScale)
+            /** Each box's width when they all fit: few hours spread over the tile. */
+            readonly property real share: count > 0 ? (width - spacing * (count - 1)) / count : 0
 
             delegate: Rectangle {                  // one hour
-                width: Math.max(48, col.implicitWidth + 16)
-                height: root.rowHeight
+                width: Math.max(root.hourNatural * root.hourScale, hours.share)
+                height: ListView.view.height
                 radius: 6
                 color: Qt.rgba(1, 1, 1, 0.025)
 
                 ColumnLayout {
                     id: col
-                    anchors.top: parent.top
-                    anchors.topMargin: 6
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.centerIn: parent
                     spacing: 2
                     Text {
                         text: model.time
                         color: root.theme ? root.theme["fg-muted"] : "#888888"
-                        font.pixelSize: 14         // 0.7rem
+                        font.pixelSize: root.hourPx(14)  // 0.7rem
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Text {
                         text: model.icon
                         color: root.theme ? root.theme["fg"] : "#e0e0e0"
-                        font.pixelSize: 24         // 1.2rem
-                        // line-height 1: the row is 24 pixels whatever the
-                        // glyph brings with it, so the temperatures line up.
+                        font.pixelSize: root.hourPx(24)  // 1.2rem
+                        // line-height 1: the row is as tall as the font
+                        // whatever the glyph brings with it, so the
+                        // temperatures line up.
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
-                        Layout.preferredHeight: 24
+                        Layout.preferredHeight: root.hourPx(24)
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Text {
                         text: model.temp
                         color: root.theme ? root.theme["fg"] : "#e0e0e0"
-                        font.pixelSize: 16         // 0.8rem
+                        font.pixelSize: root.hourPx(16)  // 0.8rem
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
                         Layout.alignment: Qt.AlignHCenter
                     }
@@ -323,7 +432,72 @@ Item {
                         visible: model.rain.length > 0
                         text: model.rain
                         color: root.theme ? root.theme["accent"] : "#00e0ff"
-                        font.pixelSize: 13         // 0.65rem
+                        font.pixelSize: root.hourPx(13)  // 0.65rem
+                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                }
+            }
+        }
+
+        // The daily strip: today first, then the weekdays
+        ListView {
+            id: dayStrip
+            visible: root.showDays
+            model: dayModel
+            orientation: ListView.Horizontal
+            spacing: root.boxGap
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.ceil(root.dayRowHeight * root.dayScale)
+            readonly property real share: count > 0 ? (width - spacing * (count - 1)) / count : 0
+
+            delegate: Rectangle {                  // one day
+                width: Math.max(root.dayNatural * root.dayScale, dayStrip.share)
+                height: ListView.view.height
+                radius: 6
+                color: Qt.rgba(1, 1, 1, 0.025)
+
+                ColumnLayout {
+                    id: dayCol
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Text {
+                        text: model.day
+                        color: root.theme ? root.theme["fg-muted"] : "#888888"
+                        font.pixelSize: root.dayPx(14)
+                        font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Text {
+                        text: model.icon
+                        color: root.theme ? root.theme["fg"] : "#e0e0e0"
+                        font.pixelSize: root.dayPx(24)
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        Layout.preferredHeight: root.dayPx(24)
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Text {                         // the high over the low
+                        text: model.high
+                        color: root.theme ? root.theme["accent"] : "#00e0ff"
+                        font.pixelSize: root.dayPx(16)
+                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Text {
+                        text: model.low
+                        color: root.theme ? root.theme["fg-muted"] : "#888888"
+                        font.pixelSize: root.dayPx(16)
+                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Text {
+                        visible: model.rain.length > 0
+                        text: model.rain
+                        color: root.theme ? root.theme["accent"] : "#00e0ff"
+                        font.pixelSize: root.dayPx(13)
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
                         Layout.alignment: Qt.AlignHCenter
                     }

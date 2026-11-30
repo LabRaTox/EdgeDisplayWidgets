@@ -41,6 +41,7 @@ _FAKE_RESPONSE = {
         "temperature_2m_min": [11.2],
         "temperature_2m_max": [19.5],
         "weather_code": [3],
+        "precipitation_probability_max": [40],
         "sunrise": ["2026-05-10T06:11"],
         "sunset": ["2026-05-10T20:42"],
     },
@@ -83,6 +84,9 @@ async def test_poll_returns_normalised_payload(monkeypatch):
     assert data["location"]["lat"] == pytest.approx(49.9667)
     assert data["current"]["temperature"] == 18.4
     assert data["daily"]["temperature_max"] == [19.5]
+    # The day strip's chance of rain is asked for and passed on.
+    assert data["daily"]["precipitation_probability_max"] == [40]
+    assert "precipitation_probability_max" in captured["url"]
     assert data["units"]["temperature"] == "°C"
     assert OPEN_METEO_URL in captured["url"]
 
