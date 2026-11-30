@@ -13,7 +13,9 @@
   condition, high over low and chance of rain
 - The weather tile's strips use the tile: a few boxes share its width
   instead of huddling on the left, they grow with a tall tile, and they
-  shrink a little to fit before they scroll
+  shrink a little to fit before they scroll. On a wide tile a day's high
+  and low sit side by side, and with both strips on a tight tile the
+  location line makes room for them
 
 ### Fixed
 

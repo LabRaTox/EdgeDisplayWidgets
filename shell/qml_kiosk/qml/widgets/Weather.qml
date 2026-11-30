@@ -220,32 +220,58 @@ Item {
     // 2 pixels between them and 6 above and below.
     readonly property int rowHeight: Math.ceil(sizeHour.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
                                                + (anyRain ? 2 + sizeRain.implicitHeight : 0)) + 12
-    // weekday, icon row, the high over the low, the rain line when any day has one.
+    /*
+     * A day's high and low sit side by side when the tile is wide enough for
+     * every day that way at full size, and one over the other when it is not:
+     * side by side saves a whole line of height, which is what lets a wide,
+     * medium-height tile hold both strips.
+     */
+    readonly property real dayInlineNatural: Math.max(56, Math.max(sizeDayName.implicitWidth,
+                                                                   2 * sizeDayTemp.implicitWidth + 8,
+                                                                   anyDayRain ? sizeRain.implicitWidth : 0) + 16)
+    readonly property bool dayInline: dayModel.count > 0
+                                      && dayModel.count * dayInlineNatural + boxGap * (dayModel.count - 1) <= width
+    // weekday, icon row, the high and low (one line or two), the rain line
+    // when any day has one.
     readonly property int dayRowHeight: Math.ceil(sizeDay.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
-                                                  + 2 + sizeTemp.implicitHeight
+                                                  + (dayInline ? 0 : 2 + sizeTemp.implicitHeight)
                                                   + (anyDayRain ? 2 + sizeRain.implicitHeight : 0)) + 12
     // One box's width at scale 1: its widest text and 8 pixels either side.
     readonly property real hourNatural: Math.max(48, Math.max(sizeHour.implicitWidth, sizeHourTemp.implicitWidth,
                                                               anyRain ? sizeRain.implicitWidth : 0) + 16)
-    readonly property real dayNatural: Math.max(56, Math.max(sizeDayName.implicitWidth, sizeDayTemp.implicitWidth,
-                                                             anyDayRain ? sizeRain.implicitWidth : 0) + 16)
+    readonly property real dayNatural: dayInline
+        ? dayInlineNatural
+        : Math.max(56, Math.max(sizeDayName.implicitWidth, sizeDayTemp.implicitWidth,
+                                anyDayRain ? sizeRain.implicitWidth : 0) + 16)
 
     /*
      * Which strips show, and at what scale. The room for them is what the
      * tile has below the current reading (less the layout's two gaps around
      * the spacer). Each strip grows to use that room, up to 1.8 times, but
      * no wider than the tile holds all its boxes; to fit, it may also shrink
-     * to 0.8 before it scrolls instead. "Both" needs room for two strips at
-     * that smallest size; a tile too short for it shows the hours.
+     * to 0.8 before it scrolls instead.
+     *
+     * "Both" needs room for two strips. When they do not fit at full size,
+     * the location line gives its room to them; if they still do not fit at
+     * the smallest size, the tile shows the hours. The sums are made from
+     * the parts of the header, not from its height, which depends on
+     * whether the location shows.
      */
     readonly property int gap: 10
     readonly property int boxGap: 6
     readonly property real minScale: 0.8
     readonly property real maxScale: 1.8
-    readonly property real stripSpace: Math.max(0, height - head.implicitHeight - 2 * gap)
+    readonly property real placeRoom: place.text.length > 0 ? place.implicitHeight + 2 + gap : 0
+    readonly property real readingRoom: reading.implicitHeight
+                                        + (staleNote.visible ? gap + staleNote.implicitHeight : 0)
+    readonly property real roomWithPlace: Math.max(0, height - placeRoom - readingRoom - 2 * gap)
+    readonly property real roomWithoutPlace: Math.max(0, height - readingRoom - 2 * gap)
+    readonly property bool wantsBoth: !compact && forecast === "both"
+    readonly property bool dropPlace: wantsBoth && roomWithPlace < rowHeight + dayRowHeight + gap
+    readonly property real stripSpace: dropPlace ? roomWithoutPlace : roomWithPlace
     readonly property bool bothFit: stripSpace >= minScale * (rowHeight + dayRowHeight) + gap
     readonly property bool showHours: !compact && forecast !== "days"
-    readonly property bool showDays: !compact && (forecast === "days" || (forecast === "both" && bothFit))
+    readonly property bool showDays: !compact && (forecast === "days" || (wantsBoth && bothFit))
     readonly property real stripBase: (showHours ? rowHeight : 0) + (showDays ? dayRowHeight : 0)
     readonly property real heightScale: stripBase > 0
         ? (stripSpace - (showHours && showDays ? gap : 0)) / stripBase : 1
@@ -278,9 +304,10 @@ Item {
             Layout.fillWidth: true
             spacing: root.gap
 
-            // The location
+            // The location; it gives its line to the strips when "both" needs it
             Text {
-                visible: text.length > 0
+                id: place
+                visible: text.length > 0 && !root.dropPlace
                 text: root.ok && root.payload.location && root.payload.location.name
                       ? String(root.payload.location.name).toUpperCase() : ""
                 color: root.theme ? root.theme["fg-muted"] : "#888888"
@@ -294,6 +321,7 @@ Item {
 
             // The current reading
             RowLayout {
+                id: reading
                 Layout.fillWidth: true
                 spacing: 16
 
@@ -367,6 +395,7 @@ Item {
 
             // Shown when the forecast is old
             Text {
+                id: staleNote
                 visible: root.ok && root.payload.stale === true
                 text: bridge.tr("widget.weather.stale") + " " + root.ageText(root.staleAge)
                 color: root.theme ? root.theme["warn"] : "#ffaa00"
@@ -429,8 +458,10 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Text {
-                        visible: model.rain.length > 0
-                        text: model.rain
+                        // Kept, blank, in every box once one hour has rain,
+                        // so the hours and temperatures stay in one line.
+                        visible: root.anyRain
+                        text: model.rain.length > 0 ? model.rain : " "
                         color: root.theme ? root.theme["accent"] : "#00e0ff"
                         font.pixelSize: root.hourPx(13)  // 0.65rem
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
@@ -479,23 +510,29 @@ Item {
                         Layout.preferredHeight: root.dayPx(24)
                         Layout.alignment: Qt.AlignHCenter
                     }
-                    Text {                         // the high over the low
-                        text: model.high
-                        color: root.theme ? root.theme["accent"] : "#00e0ff"
-                        font.pixelSize: root.dayPx(16)
-                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                    GridLayout {                   // the high and low: beside or over each other
+                        columns: root.dayInline ? 2 : 1
+                        columnSpacing: root.dayPx(8)
+                        rowSpacing: 2
                         Layout.alignment: Qt.AlignHCenter
+                        Text {
+                            text: model.high
+                            color: root.theme ? root.theme["accent"] : "#00e0ff"
+                            font.pixelSize: root.dayPx(16)
+                            font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                            Layout.alignment: Qt.AlignHCenter
+                        }
+                        Text {
+                            text: model.low
+                            color: root.theme ? root.theme["fg-muted"] : "#888888"
+                            font.pixelSize: root.dayPx(16)
+                            font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                            Layout.alignment: Qt.AlignHCenter
+                        }
                     }
                     Text {
-                        text: model.low
-                        color: root.theme ? root.theme["fg-muted"] : "#888888"
-                        font.pixelSize: root.dayPx(16)
-                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-                    Text {
-                        visible: model.rain.length > 0
-                        text: model.rain
+                        visible: root.anyDayRain     // blank where a day has none, as above
+                        text: model.rain.length > 0 ? model.rain : " "
                         color: root.theme ? root.theme["accent"] : "#00e0ff"
                         font.pixelSize: root.dayPx(13)
                         font.family: root.theme ? root.theme["font-mono"] : "monospace"
