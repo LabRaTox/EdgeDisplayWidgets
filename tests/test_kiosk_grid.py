@@ -62,3 +62,21 @@ def test_overfull_fixed_tracks_leave_nothing_negative():
     result = spans(tracks("600px 1fr 600px"), 1000, 0)
     assert result[1] == [600.0, 0.0]
     assert all(size >= 0 for _, size in result)
+
+
+def test_fraction_without_leading_zero():
+    # CSS reads `.5fr` as half a share. The kiosk used to miss it and fall
+    # back to a whole one, so the display and the settings window disagreed.
+    assert tracks(".5fr 1fr minmax(0, .25fr) .5px") == [
+        {"fixed": 0.0, "stretch": 0.5},
+        {"fixed": 0.0, "stretch": 1.0},
+        {"fixed": 0.0, "stretch": 0.25},
+        {"fixed": 0.5, "stretch": 0.0},
+    ]
+
+
+def test_repeat_is_written_out():
+    assert tracks("repeat(3, 1fr)") == [{"fixed": 0.0, "stretch": 1.0}] * 3
+    assert [t["stretch"] for t in tracks("32px repeat(2, minmax(0, 2fr)) 1fr")] == [
+        0.0, 2.0, 2.0, 1.0,
+    ]
