@@ -121,8 +121,10 @@ Item {
             var ts = Date.parse(times[i])
             if (!isNaN(ts) && ts >= now - 30 * 60000) { start = i; break }
         }
-        // As many hours as the module fetches (its "hours ahead" setting).
-        for (var j = start; j < times.length; j++) {
+        // As many hours as the "hours ahead" setting asks for. The module
+        // fetches a couple more, so the hour dropped above does not cost one.
+        var ahead = Number(data.hours_ahead) > 0 ? Number(data.hours_ahead) : times.length
+        for (var j = start; j < times.length && hourModel.count < ahead; j++) {
             hourModel.append({
                 "time": hourOf(times[j]),
                 "icon": glyph(codes[j], true),

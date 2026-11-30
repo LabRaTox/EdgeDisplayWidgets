@@ -272,3 +272,16 @@ def test_places_route(monkeypatch, tmp_path):
         assert r.status_code == 200
         assert r.json()["results"][0]["label"] == "Bloomington, IL"
     assert seen == {"query": "Bloomington, IL", "language": "en"}
+
+
+# ------------------------------------------------------------ hours ahead
+
+
+def test_two_spare_hours_are_fetched_and_the_count_asked_for_is_passed_on():
+    # Open-Meteo starts at the current hour, which the tile drops once it is
+    # half gone; with exactly the hours asked for the tile showed one short.
+    mod = WeatherModule({"forecast_hours": 8})
+    assert mod._params["forecast_hours"] == 10
+    assert mod._normalize(_FAKE_RESPONSE)["hours_ahead"] == 8
+    # 0 still asks Open-Meteo for its own default, as before.
+    assert WeatherModule({"forecast_hours": 0})._params["forecast_hours"] == 0

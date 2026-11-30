@@ -19,6 +19,9 @@ OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 #: Open-Meteo's place search: names and postal codes, no key either.
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 
+# Hours fetched beyond "hours ahead" (see `_params`).
+HOUR_HEADROOM = 2
+
 #: US states and territories by their postal abbreviation, so that
 #: "Bloomington, IL" can be told apart from Bloomington, Indiana.
 US_STATES = {
@@ -204,7 +207,10 @@ class WeatherModule(Module):
                 "sunrise",
                 "sunset",
             ]),
-            "forecast_hours": self.forecast_hours,
+            # Open-Meteo's hours start at the current one, which the tile
+            # drops once it is half gone, and the fetch then ages until the
+            # next poll: two more than asked keep the tile at its full count.
+            "forecast_hours": self.forecast_hours + HOUR_HEADROOM if self.forecast_hours > 0 else 0,
             "forecast_days": self.forecast_days,
             "timezone": self.timezone,
             "temperature_unit": "celsius" if is_metric else "fahrenheit",
@@ -271,6 +277,8 @@ class WeatherModule(Module):
                 "is_day": bool(cur.get("is_day")),
                 "time": cur.get("time"),
             },
+            # How many hours the tile shows: what was asked for, not fetched.
+            "hours_ahead": self.forecast_hours,
             "hourly": {
                 "time": hourly.get("time", []),
                 "temperature": hourly.get("temperature_2m", []),
