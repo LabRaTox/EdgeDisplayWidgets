@@ -86,7 +86,7 @@
   "actions.empty": "No tiles yet.",
   "actions.secret_hidden": "Hidden for safety and kept unchanged when you save.",
   "weather.place": "Location",
-  "weather.place_help": "Search by ZIP or postal code, or a city with its state or country, such as “Bloomington, IL”. Weather comes from Open-Meteo, without an account or a key.",
+  "weather.place_help": "Search by ZIP or postal code, or a city with its state or country, such as “Los Angeles, CA”. Weather comes from Open-Meteo, without an account or a key.",
   "weather.search_placeholder": "ZIP code, or city, state",
   "weather.searching": "Searching …",
   "weather.no_results": "No place found. Try the ZIP code, or add the state or country.",
