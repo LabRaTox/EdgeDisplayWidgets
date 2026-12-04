@@ -134,8 +134,9 @@ das Einstellungsfenster im Anwendungsmenü. Logs:
   Actions, smarte Lampen, Seiten
 - [Ein Widget schreiben](docs/widgets.de.md) und [Ein Theme schreiben](docs/themes.de.md)
 
-Fragen, Ideen und Layouts zum Herzeigen gehören auf den
+Fragen, Ideen und eigene Layouts gehören auf den
 [Discord-Server](https://discord.gg/2ckNnCZ4wq), Fehler und Wünsche in die
 [GitHub-Issues](https://github.com/LabRaTox/EdgeDisplayWidgets/issues).
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, siehe [LICENSE](LICENSE). Dieses Projekt hat nichts mit Corsair oder
+Elgato zu tun. „Xeneon“ und „Stream Deck“ sind Marken der Corsair Memory, Inc.
