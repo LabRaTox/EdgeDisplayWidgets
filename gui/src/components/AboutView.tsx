@@ -50,7 +50,7 @@ function Wordmark({ name, accent }: { name: string; accent: string }) {
 const CREDITS = [
   { name: "Open-Meteo", what: "Wetterdaten / weather data", url: "https://open-meteo.com" },
   { name: "Tabler Icons", what: "MIT", url: "https://tabler.io/icons" },
-  { name: "Qt WebEngine", what: "Kiosk-Fenster / kiosk window", url: "https://www.qt.io" },
+  { name: "Qt Quick, PySide6", what: "Kiosk-Fenster / kiosk window", url: "https://www.qt.io" },
   { name: "Tauri", what: "Fensterrahmen / window frame", url: "https://tauri.app" },
 ];
 
@@ -67,10 +67,15 @@ export function AboutView() {
 
       <div className="card">
         <dl className="about-list">
-          <dt>{t("about.backend")}</dt>
-          <dd>{version || t("common.none")}</dd>
-          <dt>{t("about.window")}</dt>
-          <dd>{__APP_VERSION__}</dd>
+          <dt>{t("about.version")}</dt>
+          <dd>
+            {__APP_VERSION__}
+            {/* Backend and window ship together. They differ only while the
+                backend still runs the old code after an update. */}
+            {version && version !== __APP_VERSION__ && (
+              <span className="hint warn"> {t("about.version_mismatch", { version })}</span>
+            )}
+          </dd>
           <dt>API</dt>
           <dd>{API_BASE}</dd>
         </dl>

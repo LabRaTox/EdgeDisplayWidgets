@@ -59,6 +59,8 @@
 
 - The settings window runs on Tauri 2.13; the Python, Rust and npm
   dependencies are at their current compatible versions
+- `About` shows one version for the whole app. The backend's appears next to
+  it only when it differs, which means the backend still runs the old code
 
 ## 1.7.4 · 8 November 2026
 
