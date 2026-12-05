@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import type { Edge } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useStore } from "../store";
 import type { WidgetPlacement } from "../types";
@@ -22,13 +23,23 @@ import { CardIcon } from "./WidgetsView";
  * Keyed by widget id where it is used: choosing another widget opens a fresh
  * dialog with that widget's plugin settings.
  */
+/** What the pin switch needs to know about this space and the others. */
+export interface PinState {
+  /** The edge this space runs along in full on its page, or null. */
+  edge: Edge | null;
+  /** Another space that is pinned already: one strip at a time. */
+  elsewhere: { name: string; page: string } | null;
+}
+
 export function WidgetConfigDialog({
   placement,
+  pin,
   onEdit,
   onChangeWidget,
   onClose,
 }: {
   placement: WidgetPlacement;
+  pin: PinState;
   onEdit: (update: (w: WidgetPlacement) => WidgetPlacement, key?: string) => void;
   onChangeWidget: () => void;
   onClose: () => void;
@@ -128,7 +139,9 @@ export function WidgetConfigDialog({
             />
           ))}
 
-        {id && variants.length === 0 && options.length === 0 && (
+        {meta?.pinnable && <PinSwitch placement={placement} pin={pin} onEdit={onEdit} />}
+
+        {id && variants.length === 0 && options.length === 0 && !meta?.pinnable && (
           <p className="hint">{t("layout.no_tile_options")}</p>
         )}
       </section>
@@ -175,6 +188,53 @@ export function WidgetConfigDialog({
         </section>
       )}
     </Modal>
+  );
+}
+
+/**
+ * Pin to every page: the tile stays put while the pages swipe.
+ *
+ * Only a space along a whole edge of its page can pin, and only one tile at
+ * a time, so the switch is greyed out otherwise and says why. A space marked
+ * as pinned that no longer qualifies (moved off the edge, say) keeps its
+ * switch, so the mark can still be taken off.
+ */
+function PinSwitch({
+  placement,
+  pin,
+  onEdit,
+}: {
+  placement: WidgetPlacement;
+  pin: PinState;
+  onEdit: (update: (w: WidgetPlacement) => WidgetPlacement, key?: string) => void;
+}) {
+  const { t } = useTranslation();
+  const on = placement.pinned === true;
+  const blocked = !pin.edge || pin.elsewhere !== null;
+  const hint = !pin.edge
+    ? t(on ? "layout.pin_off_edge" : "layout.pin_needs_edge")
+    : pin.elsewhere
+      ? t("layout.pin_taken", pin.elsewhere)
+      : t("layout.pin_help", { edge: t(`layout.edge_${pin.edge}`) });
+  return (
+    <div className="row">
+      <label htmlFor="space-pin">{t("layout.pin")}</label>
+      <div className="control">
+        <input
+          id="space-pin"
+          type="checkbox"
+          checked={on}
+          disabled={blocked && !on}
+          onChange={(e) =>
+            onEdit((w) => {
+              const { pinned: _pinned, ...rest } = w;
+              return e.target.checked ? { ...rest, pinned: true } : rest;
+            })
+          }
+        />
+        <div className={`hint${blocked && on ? " warn" : ""}`}>{hint}</div>
+      </div>
+    </div>
   );
 }
 

@@ -400,6 +400,14 @@ Build the other look, do not hide it. On the metric widgets `compact` leaves
 the chart out entirely through a `Loader` rather than setting
 `visible: false`, because a hidden chart still holds its texture.
 
+### Pinning
+
+`"pinnable": true` offers **Pin to every page** in Configure for the widget:
+its tile may stay on every page, along an edge, while the pages swipe (see
+pinning a strip in configuration.md). Meant for strips such as the
+heartbeat; the view needs nothing extra, it is the same tile drawn outside
+the pages.
+
 ### Options
 
 `options` describes fields the layout editor shows underneath the tile, in
@@ -494,6 +502,7 @@ The building blocks already take care of colours, corners and sizes for fingers.
 | `SectionHeader` | a heading inside a tile | `text`, `alert` |
 | `Slider` | a value, in either direction | `value`, `maximum`, `vertical`, `dimmed`, `shown`, `moved()`, `finished()` |
 | `Glyph` | an icon in a colour | `name`, `tint`, `size` |
+| `QuickActionsButton` | a button that opens the quick action deck over the page | `confirm`, `vertical`, `glyphRotation`, `size`, `open` |
 
 ```qml
 import QtQuick
