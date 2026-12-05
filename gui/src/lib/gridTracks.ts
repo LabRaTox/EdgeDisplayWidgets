@@ -316,6 +316,48 @@ export function swapContents(page: Page, a: number, b: number): Page {
   };
 }
 
+/**
+ * One arrow key on the selected space: the page after it and the space that
+ * is selected then, or null when the step is not possible.
+ *
+ * A move goes into free cells. When the space next to it is in the way, the
+ * two trade their widgets instead, as dragging one onto the other does, and
+ * the selection follows the widget. A full page has no free cells, and the
+ * arrows would otherwise do nothing on it. A resize (`resize`) only grows into
+ * free cells and never below one cell.
+ */
+export function stepSpace(
+  page: Page,
+  index: number,
+  dx: number,
+  dy: number,
+  resize: boolean,
+  columns: number,
+  rows: number,
+): { page: Page; selected: number } | null {
+  const w = page.widgets[index];
+  if (!w) return null;
+  const rect = resize
+    ? { col: w.col, row: w.row, colspan: w.colspan + dx, rowspan: w.rowspan + dy }
+    : { col: w.col + dx, row: w.row + dy, colspan: w.colspan, rowspan: w.rowspan };
+  if (rect.colspan < 1 || rect.rowspan < 1 || !insideGrid(rect, columns, rows)) return null;
+  if (!collides(rect, page.widgets, index)) {
+    return {
+      page: { ...page, widgets: page.widgets.map((p, i) => (i === index ? { ...p, ...rect } : p)) },
+      selected: index,
+    };
+  }
+  if (resize) return null;
+  // The cell just past the edge the step goes over.
+  const probe = {
+    col: dx > 0 ? w.col + w.colspan : dx < 0 ? w.col - 1 : w.col,
+    row: dy > 0 ? w.row + w.rowspan : dy < 0 ? w.row - 1 : w.row,
+  };
+  const neighbour = spaceAt(page.widgets, probe, index);
+  if (neighbour === null) return null;
+  return { page: swapContents(page, index, neighbour), selected: neighbour };
+}
+
 export type WidgetSlot = { index: number } | { cell: Rect };
 
 /**

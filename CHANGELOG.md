@@ -9,7 +9,9 @@
   column or row, its corner to change how many cells it covers, its middle to
   move it; click or drag across empty cells to add a space and pick its widget
   in the list. Buttons add columns, rows and spaces, a picked column or row
-  can be inserted beside or removed, and changes can be undone (Ctrl+Z)
+  can be inserted beside or removed, and changes can be undone (Ctrl+Z).
+  Arrow keys move the selected space, or swap its widget with the space next
+  to it when no cell is free; a step that is not possible shakes the space
 - **Widgets in the designer**: a Widget button and a picker with icons and a
   filter; drag a space onto another to swap their widgets; a right-click menu
   per space (configure, change, remove the widget, delete the space) and per
@@ -19,7 +21,8 @@
   options (the GPU's card, a clock's zone), saved with the layout, and the
   plugin's settings from the Plugins page, saved on their own since every
   space with that widget shares them
-- The widgets list under the design folds away, and starts folded
+- The old widgets list under the design is gone: the design and the Configure
+  dialog do everything it did
 - **Empty spaces**: a placement without a widget stays blank on the display
   instead of showing a warning
 

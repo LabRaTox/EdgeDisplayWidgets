@@ -19,6 +19,7 @@ import {
   removeTrackFromPage,
   slotForNewWidget,
   spaceAt,
+  stepSpace,
   swapContents,
   trackAt,
   trackSpans,
@@ -135,6 +136,8 @@ export function LayoutDesigner({
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  // The space an arrow key could not move, shaken once.
+  const [blocked, setBlocked] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     const element = canvasRef.current;
@@ -440,13 +443,17 @@ export function LayoutDesigner({
     if (!step) return;
     event.preventDefault();
     const [dx, dy] = step;
-    // Arrows move the space by a cell, Shift + arrows change its size.
-    const rect = event.shiftKey
-      ? { ...widget, colspan: widget.colspan + dx, rowspan: widget.rowspan + dy }
-      : { ...widget, col: widget.col + dx, row: widget.row + dy };
-    if (rect.colspan < 1 || rect.rowspan < 1) return;
-    if (!insideGrid(rect, columns, rows) || collides(rect, page.widgets, selected)) return;
-    onChange(withRect(page, selected, rect));
+    // Arrows move the space by a cell, or swap widgets with the space in the
+    // way; Shift + arrows change its size. A step that cannot be taken shakes
+    // the space, so a full page does not look like a dead keyboard.
+    const next = stepSpace(page, selected, dx, dy, event.shiftKey, columns, rows);
+    if (!next) {
+      setBlocked(null);
+      requestAnimationFrame(() => setBlocked(selected));
+      return;
+    }
+    onChange(next.page);
+    if (next.selected !== selected) onSelect(next.selected);
   };
 
   const covered = (cell: Cell) =>
@@ -738,7 +745,9 @@ export function LayoutDesigner({
                   narrow ? "narrow" : "",
                   active && "index" in active && active.index === index ? "dragging" : "",
                   drop === index ? "drop-target" : "",
+                  blocked === index ? "blocked" : "",
                 ].join(" ")}
+                onAnimationEnd={() => setBlocked(null)}
                 style={{ left: place.left, top: place.top, width: place.width, height: place.height }}
                 title={invalid ? t("layout.out_of_grid") : undefined}
                 onPointerDown={(e) => {

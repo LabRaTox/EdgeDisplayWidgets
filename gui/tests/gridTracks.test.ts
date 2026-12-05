@@ -19,6 +19,7 @@ import {
   removeTrackFromPage,
   slotForNewWidget,
   spaceAt,
+  stepSpace,
   swapContents,
   trackAt,
   trackSpans,
@@ -205,4 +206,31 @@ test("a new widget goes to the selected empty space, an empty one, or a free cel
     cell: { col: 2, row: 1, colspan: 1, rowspan: 1 },
   });
   assert.equal(slotForNewWidget([at("cpu", 1, 1, 2, 1)], null, 2, 1), null);
+});
+
+test("arrow keys move into free cells, swap on a full page, and refuse the rest", () => {
+  const full = page("1fr 1fr 1fr", "1fr 1fr", [
+    at("cpu", 1, 1),
+    at("gpu", 2, 1),
+    at("clock", 3, 1, 1, 2),
+    at("ram", 1, 2, 2, 1),
+  ]);
+  // A neighbour in the way: the widgets trade places, the selection follows.
+  const swapped = stepSpace(full, 0, 1, 0, false, 3, 2)!;
+  assert.equal(swapped.selected, 1);
+  assert.deepEqual(swapped.page.widgets.map((w) => w.id), ["gpu", "cpu", "clock", "ram"]);
+  // Downwards from cpu is ram, which spans two columns.
+  assert.equal(stepSpace(full, 0, 0, 1, false, 3, 2)!.selected, 3);
+  // Off the grid, and growing into a taken cell, are refused.
+  assert.equal(stepSpace(full, 0, -1, 0, false, 3, 2), null);
+  assert.equal(stepSpace(full, 0, 1, 0, true, 3, 2), null);
+  // Shrinking still works, and never below one cell.
+  assert.equal(stepSpace(full, 2, 0, -1, true, 3, 2)!.page.widgets[2].rowspan, 1);
+  assert.equal(stepSpace(full, 0, -1, 0, true, 3, 2), null);
+
+  // With a free cell the space moves and keeps its widget.
+  const gap = page("1fr 1fr", "1fr", [at("cpu", 1, 1)]);
+  const moved = stepSpace(gap, 0, 1, 0, false, 2, 1)!;
+  assert.equal(moved.selected, 0);
+  assert.deepEqual(moved.page.widgets[0], at("cpu", 2, 1));
 });

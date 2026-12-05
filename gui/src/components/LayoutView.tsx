@@ -1,16 +1,15 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE } from "../api/client";
-import { type WidgetSlot, parseTracks, slotForNewWidget } from "../lib/gridTracks";
+import type { WidgetSlot } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { Page, WidgetPlacement } from "../types";
-import { Icon } from "./Icon";
 import { LayoutDesigner } from "./LayoutDesigner";
 import { SaveBar } from "./SaveBar";
-import { VariantPicker, WidgetConfigDialog } from "./WidgetConfigDialog";
+import { WidgetConfigDialog } from "./WidgetConfigDialog";
 import { WidgetPicker } from "./WidgetPicker";
 
 /** The kiosk's default page gap, used until the theme says otherwise. */
@@ -40,25 +39,6 @@ function useThemeGap(theme: string | undefined): number {
   return gap;
 }
 
-/** Whether the widgets list is open, remembered per window between visits. */
-const LIST_OPEN_KEY = "edgedash.layout.widgetsListOpen";
-
-function readListOpen(): boolean {
-  try {
-    return window.localStorage.getItem(LIST_OPEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeListOpen(open: boolean): void {
-  try {
-    window.localStorage.setItem(LIST_OPEN_KEY, open ? "1" : "0");
-  } catch {
-    // Storage can be off; the list then just starts closed next time.
-  }
-}
-
 /**
  * Pages and their widget placement.
  *
@@ -69,12 +49,10 @@ function writeListOpen(open: boolean): void {
 export function LayoutView() {
   const { t } = useTranslation();
   const settings = useStore((s) => s.settings);
-  const widgets = useStore((s) => s.widgets);
   const widgetMeta = useStore((s) => s.widgetMeta);
   // The name a person knows the widget by; the id stays in the config. A
   // widget that is not installed (any more) has no name and shows its id.
   const nameOf = (id: string) => pick(widgetMeta[id]?.name, id);
-  const widgetVariants = useStore((s) => s.widgetVariants);
   const widgetOptions = useStore((s) => s.widgetOptions);
   const saveSettings = useStore((s) => s.saveSettings);
   const refreshWidgets = useStore((s) => s.refreshWidgets);
@@ -91,8 +69,6 @@ export function LayoutView() {
   const [pageIndex, setPageIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const gap = useThemeGap(settings?.default_theme);
-  // The list under the design: closed by default, the design does most of it.
-  const [listOpen, setListOpen] = useState(readListOpen);
   // A widget being picked for a slot; `configure` reopens that space's
   // dialog afterwards when the pick was asked for from inside it.
   const [picker, setPicker] = useState<{ slot: WidgetSlot; configure: boolean } | null>(null);
@@ -188,9 +164,6 @@ export function LayoutView() {
   const page = draft[Math.min(pageIndex, draft.length - 1)];
   if (!page) return null;
 
-  const columns = parseTracks(page.grid.columns).length;
-  const rows = parseTracks(page.grid.rows).length;
-
   const editPage = (update: (current: Page) => Page, key?: string) =>
     change((pages) => pages.map((p, i) => (i === pageIndex ? update(p) : p)), key);
 
@@ -207,8 +180,6 @@ export function LayoutView() {
       key,
     );
 
-  const sortedWidgets = [...widgets].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-
   /** Put a picked widget into its slot. A new widget starts with its defaults. */
   const placeWidget = (slot: WidgetSlot, id: string): number => {
     if ("index" in slot) {
@@ -219,7 +190,6 @@ export function LayoutView() {
     return page.widgets.length;
   };
 
-  const newWidgetSlot = slotForNewWidget(page.widgets, selected, columns, rows);
   const pickerTarget =
     picker && "index" in picker.slot ? page.widgets[picker.slot.index] : undefined;
   const configured = configure !== null ? page.widgets[configure] : undefined;
@@ -372,152 +342,6 @@ export function LayoutView() {
         onRedo={redo}
       />
 
-      <div className={`card ${listOpen ? "" : "collapsed"}`}>
-        <header>
-          <button
-            type="button"
-            className="card-toggle"
-            aria-expanded={listOpen}
-            onClick={() => {
-              writeListOpen(!listOpen);
-              setListOpen(!listOpen);
-            }}
-          >
-            <Icon icon={listOpen ? "ti:chevron-down" : "ti:chevron-right"} />
-            <h3>{t("layout.widgets")}</h3>
-            <span className="muted">
-              {t("layout.space_count", { count: page.widgets.length })}
-            </span>
-          </button>
-          <div className="spacer" />
-          {listOpen && (
-            <button
-              type="button"
-              className="btn small"
-              disabled={!newWidgetSlot}
-              title={newWidgetSlot ? t("layout.add_widget_help") : t("layout.no_free_cell")}
-              onClick={() =>
-                newWidgetSlot && setPicker({ slot: newWidgetSlot, configure: false })
-              }
-            >
-              <Icon icon="ti:layout-grid-add" /> {t("layout.add_widget")}
-            </button>
-          )}
-        </header>
-
-        <div className="card-body">
-          {page.widgets.length === 0 && <div className="hint">{t("modules.list_empty")}</div>}
-          {page.widgets.some((w) => w.id === "") && (
-            <div className="hint">{t("layout.empty_space_help")}</div>
-          )}
-          {page.widgets.map((widget, index) => (
-            <Fragment key={index}>
-            <div className={`row ${index === selected ? "row-selected" : ""}`}>
-              <label className="inline">
-                {/* Which widget fills this space. A new space starts empty,
-                    and changing the widget drops the old one's variant and
-                    options, which belonged to it. */}
-                <select
-                  value={widget.id}
-                  title={t("layout.widget_pick")}
-                  style={{ width: 190 }}
-                  onFocus={() => setSelected(index)}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    editWidget(index, (w) => ({ ...w, id, variant: null, options: {} }));
-                    setSelected(index);
-                  }}
-                >
-                  <option value="">{t("layout.empty_space")}</option>
-                  {sortedWidgets.map((id) => (
-                    <option key={id} value={id}>
-                      {nameOf(id)}
-                    </option>
-                  ))}
-                  {widget.id !== "" && !widgets.includes(widget.id) && (
-                    <option value={widget.id}>
-                      {t("layout.not_installed", { name: widget.id })}
-                    </option>
-                  )}
-                </select>
-                {/* The tile's options and its plugin's settings live in the
-                    Configure dialog, the same one the design opens. */}
-                {widget.id !== "" && (
-                  <button
-                    className="btn small ghost icon-only"
-                    type="button"
-                    title={t("layout.menu_configure", { name: nameOf(widget.id) })}
-                    onClick={() => {
-                      setSelected(index);
-                      setConfigure(index);
-                    }}
-                  >
-                    <Icon icon="ti:settings" />
-                  </button>
-                )}
-              </label>
-              <div className="control inline" style={{ flexWrap: "wrap" }}>
-                <NumberBox
-                  label={t("layout.col")}
-                  value={widget.col}
-                  min={1}
-                  max={columns}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, col: v }), `${index}-col`)}
-                />
-                <NumberBox
-                  label={t("layout.row")}
-                  value={widget.row}
-                  min={1}
-                  max={rows}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, row: v }), `${index}-row`)}
-                />
-                {/* Arrows rather than words: five labelled fields and the
-                    variant only fit on one line this way. The meaning is in
-                    the tooltip. */}
-                <NumberBox
-                  label="↔"
-                  title={t("layout.colspan")}
-                  value={widget.colspan}
-                  min={1}
-                  max={columns}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, colspan: v }), `${index}-colspan`)}
-                />
-                <NumberBox
-                  label="↕"
-                  title={t("layout.rowspan")}
-                  value={widget.rowspan}
-                  min={1}
-                  max={rows}
-                  onChange={(v) => editWidget(index, (w) => ({ ...w, rowspan: v }), `${index}-rowspan`)}
-                />
-                <VariantPicker
-                  value={widget.variant ?? ""}
-                  options={widgetVariants[widget.id] ?? []}
-                  onChange={(value) =>
-                    editWidget(index, (w) => ({ ...w, variant: value || null }))
-                  }
-                />
-                <button
-                  className="btn small ghost"
-                  type="button"
-                  title={t("common.remove")}
-                  onClick={() => {
-                    editPage((p) => ({
-                      ...p,
-                      widgets: p.widgets.filter((_, i) => i !== index),
-                    }));
-                    setSelected(null);
-                  }}
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-            </Fragment>
-          ))}
-        </div>
-      </div>
-
       {configured && configure !== null && (
         <WidgetConfigDialog
           key={`${pageIndex}-${configure}-${configured.id}`}
@@ -576,37 +400,6 @@ export function LayoutView() {
         }
       />
     </div>
-  );
-}
-
-function NumberBox({
-  label,
-  title,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  /** Spelt-out meaning, for the labels that are only an arrow. */
-  title?: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="inline" style={{ gap: 4 }} title={title}>
-      <span className="muted">{label}</span>
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        style={{ width: 68 }}
-        onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))}
-      />
-    </label>
   );
 }
 

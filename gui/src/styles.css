@@ -389,10 +389,6 @@ textarea:disabled {
   flex: 1;
 }
 
-.card.collapsed > .card-body {
-  display: none;
-}
-
 .muted {
   color: var(--text-dim);
 }
@@ -834,6 +830,24 @@ textarea:disabled {
   background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-raised);
 }
 
+/* An arrow key the space could not follow. */
+.space.blocked {
+  animation: space-blocked 0.25s ease-in-out;
+}
+
+@keyframes space-blocked {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -3px;
+  }
+  75% {
+    translate: 3px;
+  }
+}
+
 .space.empty.selected {
   background: var(--accent-soft);
 }
@@ -1131,31 +1145,6 @@ textarea:disabled {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-}
-
-/* A card whose body folds away under its header. */
-.card-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  background: transparent;
-  border: none;
-}
-
-.card-toggle .ti-svg {
-  width: 16px;
-  height: 16px;
-  color: var(--text-dim);
-}
-
-.card.collapsed > header {
-  margin-bottom: 0;
-}
-
-/* The widgets list: the row of the space selected in the design. */
-.row.row-selected > label select {
-  border-color: var(--accent);
 }
 
 .tabs {
