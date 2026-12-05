@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 · 5 December 2026
 
 ### New
 
@@ -54,6 +54,11 @@
 
 - The kiosk reads `.5fr` as half a share and writes out `repeat(3, 1fr)`, as
   the settings window always did; before, both came out as equal shares
+
+### Changed
+
+- The settings window runs on Tauri 2.13; the Python, Rust and npm
+  dependencies are at their current compatible versions
 
 ## 1.7.4 · 8 November 2026
 
