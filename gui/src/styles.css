@@ -1147,6 +1147,76 @@ textarea:disabled {
   gap: 10px;
 }
 
+/* The weather's place: what is set now, a search, and what it found. */
+.weather-place {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weather-now {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weather-now .muted {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.place-results {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.place-result {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--bg-sunken);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.place-result:last-child {
+  border-bottom: none;
+}
+
+.place-result:hover,
+.place-result:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.place-result .muted {
+  font-size: 12px;
+}
+
+.hint.ok {
+  color: var(--ok);
+}
+
+.weather-manual {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.weather-manual summary {
+  cursor: pointer;
+}
+
+.weather-manual .grid-2 {
+  margin-top: 6px;
+}
+
 .tabs {
   display: flex;
   gap: 6px;

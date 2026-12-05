@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../api/client";
@@ -7,6 +7,19 @@ import type { ModuleSettings } from "../types";
 import { withoutBlankEntries } from "../lib/listFields";
 import { Field, applies, readPath, writePath } from "./Field";
 import { PluginSettingsFrame } from "./PluginSettingsFrame";
+import { WeatherPlaceField } from "./WeatherPlace";
+
+/**
+ * Settings a list of independent fields cannot express, shown above a
+ * module's fields: the weather's place is one search that writes a name and
+ * two coordinates together.
+ */
+const MODULE_EXTRAS: Record<
+  string,
+  ComponentType<{ value: ModuleSettings; onChange: (next: ModuleSettings) => void }>
+> = {
+  weather: WeatherPlaceField,
+};
 
 /**
  * The settings of a widget's modules, as a draft with its own save.
@@ -86,6 +99,7 @@ export function ModuleSettingsFields({
       {modules.map((name) => {
         const current = draft[name]!;
         const schema = schemas[name] ?? [];
+        const Extra = MODULE_EXTRAS[name];
         return (
           <section key={name} className="module-block">
             {modules.length > 1 && (
@@ -101,6 +115,7 @@ export function ModuleSettingsFields({
                 </label>
               </header>
             )}
+            {Extra && <Extra value={current} onChange={(next) => edit(name, next)} />}
             <div className="row">
               <label htmlFor={`${name}-interval`}>{t("modules.interval")}</label>
               <div className="control">
@@ -130,7 +145,8 @@ export function ModuleSettingsFields({
                 <Field
                   key={field.key}
                   field={field}
-                  value={readPath(current, field.key)}
+                  // Unset in the config: the module uses its default, so show that.
+                  value={readPath(current, field.key) ?? field.default}
                   onChange={(value) =>
                     edit(name, writePath(current, field.key, value) as ModuleSettings)
                   }

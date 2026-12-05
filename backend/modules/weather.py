@@ -6,21 +6,164 @@ with ``stale: true``, so a transient outage doesn't blank the widget.
 
 from __future__ import annotations
 
+import re
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import httpx
 from loguru import logger
 
-from .base import Module, register_module
+from .base import Module, SettingField, register_module
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+#: Open-Meteo's place search: names and postal codes, no key either.
+GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
+# Hours fetched beyond "hours ahead" (see `_params`).
+HOUR_HEADROOM = 2
+
+#: US states and territories by their postal abbreviation, so that
+#: "Bloomington, IL" can be told apart from Bloomington, Indiana.
+US_STATES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas",
+    "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
+    "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia", "HI": "Hawaii",
+    "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland",
+    "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi",
+    "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York",
+    "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
+    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina",
+    "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah",
+    "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia",
+    "WI": "Wisconsin", "WY": "Wyoming", "PR": "Puerto Rico", "GU": "Guam",
+    "VI": "U.S. Virgin Islands", "AS": "American Samoa", "MP": "Northern Mariana Islands",
+}
+_STATE_ABBREVIATION = {name.lower(): code for code, name in US_STATES.items()}
+#: Other ways people write a country than its name and ISO code.
+_COUNTRY_ALIASES = {"usa": "us", "u.s.": "us", "u.s.a.": "us", "america": "us", "uk": "gb"}
+
+_POSTCODE = re.compile(r"\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d|\d{4,6}")
+
+
+def _place_label(place: dict[str, Any]) -> str:
+    """How a place reads on the tile: "Bloomington, IL", "Mainz, Rhineland-Palatinate"."""
+    name = place.get("name") or ""
+    region = place.get("admin1") or ""
+    if place.get("country_code") == "US":
+        region = _STATE_ABBREVIATION.get(region.lower(), region)
+    return ", ".join(part for part in (name, region) if part)
+
+
+def _matches(token: str, place: dict[str, Any]) -> bool:
+    """Whether one qualifier ("IL", "Illinois", "McLean", "US") fits a place."""
+    token = token.strip().lower().rstrip(".")
+    if not token:
+        return True
+    token = _COUNTRY_ALIASES.get(token, token)
+    region = str(place.get("admin1") or "")
+    fields = [
+        place.get("name"),
+        region,
+        place.get("admin2"),
+        place.get("admin3"),
+        place.get("country"),
+        place.get("country_code"),
+        _STATE_ABBREVIATION.get(region.lower()) if place.get("country_code") == "US" else None,
+    ]
+    if any(str(f).lower() == token for f in fields if f):
+        return True
+    # Prefixes only from three letters on: "IN" is Indiana, not every "Indian...".
+    return len(token) >= 3 and any(str(f).lower().startswith(token) for f in fields if f)
+
+
+async def search_places(query: str, language: str = "en", limit: int = 8) -> list[dict[str, Any]]:
+    """Places for a postal code or a name, the most likely first.
+
+    Open-Meteo searches one name at a time, so "Bloomington, IL, 61701" is
+    taken apart here: a postal code among the parts is the most precise thing
+    to search for, otherwise the first part is. Every other part has to fit
+    the place (a state, its abbreviation, a county, a country), which is what
+    tells the Bloomingtons apart. When nothing fits, the unfiltered results
+    come back rather than none, and towns come before parks and airports.
+    """
+    parts = [part.strip() for part in query.split(",") if part.strip()]
+    if not parts or len(" ".join(parts)) < 2:
+        return []
+    postcodes = [part for part in parts if _POSTCODE.fullmatch(part)]
+    search = postcodes[0] if postcodes else parts[0]
+    qualifiers = [part for part in parts if part != search]
+    if postcodes:
+        search = search.split("-")[0]
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.get(
+            GEOCODING_URL,
+            params={"name": search, "count": 30, "language": language, "format": "json"},
+        )
+        r.raise_for_status()
+        found = r.json().get("results") or []
+
+    fitting = [p for p in found if all(_matches(q, p) for q in qualifiers)]
+    places = fitting or found
+    # Stable: Open-Meteo's own order (by size) stays within each group.
+    places.sort(key=lambda p: 0 if str(p.get("feature_code", "")).startswith("PPL") else 1)
+    return [
+        {
+            "label": _place_label(p),
+            "name": p.get("name") or "",
+            "admin1": p.get("admin1") or "",
+            "admin2": p.get("admin2") or "",
+            "country": p.get("country") or "",
+            "country_code": p.get("country_code") or "",
+            "lat": round(float(p["latitude"]), 4),
+            "lon": round(float(p["longitude"]), 4),
+            "timezone": p.get("timezone") or "",
+            "population": p.get("population"),
+        }
+        for p in places[:limit]
+        if p.get("latitude") is not None and p.get("longitude") is not None
+    ]
 
 
 @register_module
 class WeatherModule(Module):
     name = "weather"
     default_interval = 600  # 10 minutes
+    # The place itself (name, lat, lon) is chosen with a search in the
+    # settings window, which writes all three at once; see WeatherPlace.tsx.
+    settings_schema: ClassVar[list[SettingField]] = [
+        SettingField(
+            key="units",
+            type="select",
+            label_key="settings.mod.weather.units",
+            default="metric",
+            options=["metric", "imperial"],
+            option_label_keys=[
+                "settings.mod.weather.units_metric",
+                "settings.mod.weather.units_imperial",
+            ],
+        ),
+        SettingField(
+            key="forecast_hours",
+            type="int",
+            label_key="settings.mod.weather.forecast_hours",
+            default=24,
+            min=0,
+            max=48,
+            step=1,
+        ),
+        SettingField(
+            key="forecast_days",
+            type="int",
+            label_key="settings.mod.weather.forecast_days",
+            default=7,
+            min=1,
+            max=16,
+            step=1,
+        ),
+    ]
 
     def __init__(self, config: dict[str, Any]) -> None:
         super().__init__(config)
@@ -60,10 +203,14 @@ class WeatherModule(Module):
                 "temperature_2m_min",
                 "temperature_2m_max",
                 "weather_code",
+                "precipitation_probability_max",
                 "sunrise",
                 "sunset",
             ]),
-            "forecast_hours": self.forecast_hours,
+            # Open-Meteo's hours start at the current one, which the tile
+            # drops once it is half gone, and the fetch then ages until the
+            # next poll: two more than asked keep the tile at its full count.
+            "forecast_hours": self.forecast_hours + HOUR_HEADROOM if self.forecast_hours > 0 else 0,
             "forecast_days": self.forecast_days,
             "timezone": self.timezone,
             "temperature_unit": "celsius" if is_metric else "fahrenheit",
@@ -130,6 +277,8 @@ class WeatherModule(Module):
                 "is_day": bool(cur.get("is_day")),
                 "time": cur.get("time"),
             },
+            # How many hours the tile shows: what was asked for, not fetched.
+            "hours_ahead": self.forecast_hours,
             "hourly": {
                 "time": hourly.get("time", []),
                 "temperature": hourly.get("temperature_2m", []),
@@ -141,6 +290,7 @@ class WeatherModule(Module):
                 "temperature_min": daily.get("temperature_2m_min", []),
                 "temperature_max": daily.get("temperature_2m_max", []),
                 "weather_code": daily.get("weather_code", []),
+                "precipitation_probability_max": daily.get("precipitation_probability_max", []),
                 "sunrise": daily.get("sunrise", []),
                 "sunset": daily.get("sunset", []),
             },

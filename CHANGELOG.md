@@ -23,6 +23,18 @@
   a Twitch stream in a tile went from about 30 % of a core to 10 %.
   **System**, **Display** in the settings window has the choice of graphics
   card (`display.gpu`); saving it restarts the display window
+- **Weather place search**: type a ZIP or postal code, a town, or
+  "City, ST", and pick the place; that sets the name and the coordinates
+  together. The weather settings moved from their own tab to the widget,
+  like every other widget's (Plugins, or Configure on a weather tile)
+- **Daily forecast on the weather tile**: a per-tile Forecast option (by
+  the hour, by the day, or both) in Configure. A day shows its weekday,
+  condition, high over low and chance of rain
+- The weather tile's strips use the tile: a few boxes share its width
+  instead of huddling on the left, they grow with a tall tile, and they
+  shrink a little to fit before they scroll. On a wide tile a day's high
+  and low sit side by side, and with both strips on a tight tile the
+  location line makes room for them
 
 ### Changed
 
@@ -32,6 +44,16 @@
 - The video window keeps its cookies in a profile of its own under
   `~/.local/share/edge-dashboard/QtWebEngine/player`, so a cookie notice
   answered once stays answered
+
+### Fixed
+
+- Typing a town into the weather's place name only renamed the tile: the
+  weather stayed for the old coordinates, by default somewhere in Germany
+- The hourly strip stopped at 24 hours whatever the "hours ahead" setting,
+  and the daily forecast was fetched but never shown
+- The hourly strip showed one hour less than "hours ahead" from half past
+  the hour on: the forecast starts at the current hour, which the tile drops
+  by then. Two spare hours are fetched now, and the tile shows the count set
 
 ## 1.8.0 · 5 December 2026
 

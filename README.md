@@ -43,8 +43,9 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 - **Themes**: cyberpunk, clean, steampunk, light, toxic, nightclub and
   industrial built in, more from the store, wallpapers included.
 - **A settings window** in the tray and the application menu: themes, plugins,
-  layout, quick actions, weather. Changes reach the display at once, without a
-  restart.
+  layout with a visual designer, quick actions; a widget's settings (the
+  weather's place included) sit with the widget. Changes reach the display
+  at once, without a restart.
 - **English and German.**
 
 ![The EDGE//DASH settings window showing the theme picker](docs/screenshots/settings-theme.png)
@@ -63,7 +64,7 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 | `sensor_history` | none | Any reading over five minutes to a day: load, temperature, power, network |
 | `disk_usage` | `disk_usage` | Fill level per mount point |
 | `top_processes` | `top_processes` | The busiest processes |
-| `weather` | `weather` | Current weather and hourly forecast (Open-Meteo) |
+| `weather` | `weather` | Current weather, hourly and daily forecast (Open-Meteo) |
 | `media` | `media` | Player controls and album art (MPRIS) |
 | `youtube` | `youtube` | Video tiles, a tap opens the video window |
 | `quick_actions` | `quick_actions` | The tile grid: shell, HTTP and app tiles, folders, live status |

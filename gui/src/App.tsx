@@ -8,7 +8,6 @@ import { LayoutView } from "./components/LayoutView";
 import { SystemView } from "./components/SystemView";
 import { ThemeView } from "./components/ThemeView";
 import { TopBar } from "./components/TopBar";
-import { WeatherView } from "./components/WeatherView";
 import { WidgetsView } from "./components/WidgetsView";
 import { useStore } from "./store";
 
@@ -37,7 +36,6 @@ export default function App() {
           <>
             {view === "theme" && <ThemeView />}
             {view === "widgets" && <WidgetsView />}
-            {view === "weather" && <WeatherView />}
             {view === "actions" && <ActionsView />}
             {view === "layout" && <LayoutView />}
             {view === "system" && <SystemView />}
