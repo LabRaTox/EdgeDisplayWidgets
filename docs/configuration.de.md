@@ -328,8 +328,19 @@ pages:
 ```
 
 Bequemer geht das unter `Layout` im Einstellungsfenster: Seiten als Reiter,
-eine Vorschau im Seitenverhältnis der Anzeige, und daneben Spalte, Zeile und
-Ausdehnung für jedes Widget.
+und ein Entwurf jeder Seite im Maßstab der Anzeige. Eine Kante eines Feldes
+(oder eine Linie auf den Linealen) ziehen ändert diese Spalte oder Zeile, die
+Ecke, wie viele Zellen das Feld belegt, die Mitte verschiebt es; Klicken oder
+Ziehen über leere Zellen legt ein Feld an. Die Schaltfläche Widget, ein
+Rechtsklick oder ein Doppelklick wählt ein Widget für ein Feld; ein Feld auf
+ein anderes ziehen tauscht ihre Widgets. Per Rechtsklick lässt sich das Widget
+eines Feldes auch einstellen: die Variante und die eigenen Einstellungen des
+Widgets für dieses Feld, dazu die Einstellungen des Plugins, die sich alle
+Felder mit diesem Widget teilen. Die Lineale zeigen für jede Spur ihren Anteil
+und ihre Breite auf der Anzeige in Pixeln.
+
+Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
+es taugt also auch als gewollte Lücke.
 
 ![Pomodoro, Datenträger und Sensoren auf der zweiten Seite](screenshots/kiosk-tools.png)
 

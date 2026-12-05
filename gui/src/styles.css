@@ -640,40 +640,522 @@ textarea:disabled {
 
 /* ---------------------------------------------------------------- Layout */
 
-.page-preview {
+/* ------------------------------------------------------- Layout designer */
+
+/* Rulers along the top and the left, the page to scale beside them. */
+.designer-frame {
   display: grid;
-  gap: 6px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px;
-  /* The kiosk is 2560x720 — keep the preview in that proportion so what you
-     see here is what ends up on the display. */
-  aspect-ratio: 32 / 9;
+  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-rows: 26px auto;
+  gap: 4px;
 }
 
-.page-cell {
+.designer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.designer-tools .sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+
+.designer-tools .btn .ti-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ruler {
+  position: relative;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ruler-seg {
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  font-size: 11px;
-  text-align: center;
+  gap: 4px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  font-size: inherit;
+}
+
+.ruler-x .ruler-seg {
+  top: 2px;
+  bottom: 2px;
+}
+
+.ruler-y .ruler-seg {
+  left: 2px;
+  right: 2px;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ruler-seg:hover {
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.ruler-seg.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+/* The line between two tracks: a wide grip around a thin mark. */
+.ruler-line {
+  position: absolute;
+  z-index: 2;
+}
+
+.ruler-x .ruler-line {
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  cursor: col-resize;
+}
+
+.ruler-y .ruler-line {
+  left: 0;
+  right: 0;
+  height: 12px;
+  margin-top: -6px;
+  cursor: row-resize;
+}
+
+.ruler-line::after {
+  content: "";
+  position: absolute;
+  background: var(--border-strong);
+  border-radius: 2px;
+}
+
+.ruler-x .ruler-line::after {
+  left: 5px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+}
+
+.ruler-y .ruler-line::after {
+  top: 5px;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+}
+
+.ruler-line:hover::after,
+.ruler-line.active::after {
+  background: var(--accent);
+}
+
+/* The panel itself, 2560 x 720, page margin included. */
+.designer-canvas {
+  position: relative;
+  aspect-ratio: 32 / 9;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+.designer-canvas:focus-visible {
+  border-color: var(--accent);
+}
+
+.track-band {
+  position: absolute;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.cell-free {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  color: transparent;
+  cursor: crosshair;
+}
+
+.cell-free:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.space {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
   background: var(--bg-raised);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
   overflow: hidden;
-  cursor: pointer;
+  cursor: grab;
 }
 
-.page-cell.selected {
+.space.empty {
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-dim);
+}
+
+.space.selected {
   border-color: var(--accent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-raised);
+}
+
+.space.empty.selected {
   background: var(--accent-soft);
 }
 
-.page-cell.invalid {
+.space.invalid {
   border-color: var(--danger);
   color: var(--danger);
+}
+
+.space.dragging {
+  cursor: grabbing;
+  box-shadow: 0 6px 18px #0008;
+  z-index: 3;
+}
+
+/* The heartbeat-strip case: a column too thin for a line of text. */
+.space.narrow {
+  padding: 2px;
+}
+
+.space.narrow .space-name {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: none;
+  max-height: 100%;
+  line-height: 1.3;
+}
+
+.space-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.space-size {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The inner edges: dragging one moves the line between two columns or rows. */
+.space-edge {
+  position: absolute;
+  z-index: 1;
+}
+
+.space-edge.left,
+.space-edge.right {
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  cursor: col-resize;
+}
+
+.space-edge.top,
+.space-edge.bottom {
+  left: 0;
+  right: 0;
+  height: 9px;
+  cursor: row-resize;
+}
+
+.space-edge.left { left: 0; }
+.space-edge.right { right: 0; }
+.space-edge.top { top: 0; }
+.space-edge.bottom { bottom: 0; }
+
+.space-edge::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  border-radius: 2px;
+}
+
+.space-edge.left::after,
+.space-edge.right::after {
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+}
+
+.space-edge.top::after,
+.space-edge.bottom::after {
+  left: 20%;
+  right: 20%;
+  height: 3px;
+}
+
+.space-edge.left::after { left: 2px; }
+.space-edge.right::after { right: 2px; }
+.space-edge.top::after { top: 2px; }
+.space-edge.bottom::after { bottom: 2px; }
+
+.space-edge:hover::after,
+.space-edge.active::after {
+  background: var(--accent);
+}
+
+/* Bottom-right corner: how many cells the space covers. */
+.space-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  z-index: 2;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 55%, var(--border-strong) 55%);
+  border-bottom-right-radius: 5px;
+}
+
+.space-corner:hover,
+.space.selected .space-corner {
+  background: linear-gradient(135deg, transparent 55%, var(--accent) 55%);
+}
+
+.band {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.band.invalid {
+  border-color: var(--danger);
+  background: #ef444422;
+}
+
+/* A widget carried over another space: that space, and the label at the pointer. */
+.space.drop-target {
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop-label {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  pointer-events: none;
+}
+
+.drag-ghost {
+  position: absolute;
+  z-index: 5;
+  transform: translate(10px, 10px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px #0008;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 210px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px #000a;
+}
+
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.context-menu button:hover:not(:disabled),
+.context-menu button:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.context-menu button.danger {
+  color: var(--danger);
+}
+
+.context-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.context-icon {
+  width: 16px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-dim);
+}
+
+.context-icon .ti-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.context-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
+.widget-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.widget-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.widget-pick:hover,
+.widget-pick:focus-visible {
+  background: var(--bg-sunken);
+  border-color: var(--border-strong);
+  outline: none;
+}
+
+.widget-pick.current {
+  border-color: var(--accent);
+}
+
+.widget-pick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.widget-pick-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.config-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.config-section > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.config-section > header h3 {
+  font-size: 14px;
+}
+
+.config-section > .hint {
+  margin-top: -4px;
+}
+
+.config-section .control.inline .spacer {
+  flex: 1;
+}
+
+.config-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* A card whose body folds away under its header. */
+.card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.card-toggle .ti-svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-dim);
+}
+
+.card.collapsed > header {
+  margin-bottom: 0;
+}
+
+/* The widgets list: the row of the space selected in the design. */
+.row.row-selected > label select {
+  border-color: var(--accent);
 }
 
 .tabs {

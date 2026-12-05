@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Layout designer**: the preview under `Layout` is now a design of the page
+  drawn to the panel's scale. Drag a space's edge or a ruler line to resize a
+  column or row, its corner to change how many cells it covers, its middle to
+  move it; click or drag across empty cells to add a space and pick its widget
+  in the list. Buttons add columns, rows and spaces, a picked column or row
+  can be inserted beside or removed, and changes can be undone (Ctrl+Z)
+- **Widgets in the designer**: a Widget button and a picker with icons and a
+  filter; drag a space onto another to swap their widgets; a right-click menu
+  per space (configure, change, remove the widget, delete the space) and per
+  empty cell (add a widget or a space there); double-click or Enter
+  configures
+- **Configure dialog** for the widget in a space: its variant and its own
+  options (the GPU's card, a clock's zone), saved with the layout, and the
+  plugin's settings from the Plugins page, saved on their own since every
+  space with that widget shares them
+- The widgets list under the design folds away, and starts folded
+- **Empty spaces**: a placement without a widget stays blank on the display
+  instead of showing a warning
+
+### Fixed
+
+- The kiosk reads `.5fr` as half a share and writes out `repeat(3, 1fr)`, as
+  the settings window always did; before, both came out as equal shares
+
 ## 1.7.4 · 8 November 2026
 
 ### New

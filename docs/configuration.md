@@ -322,8 +322,18 @@ pages:
 ```
 
 In practice it's easier to set this up in the settings window under `Layout`:
-pages as tabs, a preview locked to the display's 32:9 proportion, and the
-column/row/span numbers for every widget beside it.
+pages as tabs, and a design of each page drawn to the panel's scale. Drag a
+space's edge (or a line on the rulers) to resize that column or row, its
+corner to cover more or fewer cells, its middle to move it; click or drag
+across empty cells to add a space. The Widget button, a right click or a
+double click picks a widget for a space; dragging a space onto another swaps
+their widgets. A right click on a space also configures its widget: the
+variant and the widget's own options for that space, and the plugin's
+settings, which every space with that widget shares. The rulers show every
+track's share and its width on the panel in pixels.
+
+A placement with an empty `id` is a space with no widget yet. The kiosk
+leaves it blank, so it also works as a deliberate gap.
 
 ![Pomodoro, disks and sensors on the second page](screenshots/kiosk-tools.png)
 

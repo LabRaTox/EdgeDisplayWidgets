@@ -146,6 +146,9 @@ ApplicationWindow {
                                 readonly property var down: cells.extent(cells.rowSpans, modelData.row, modelData.rowspan)
 
                                 theme: win.theme
+                                // A space with no widget is a gap the layout
+                                // designer left on purpose: nothing is drawn.
+                                visible: modelData.id !== ""
 
                                 x: across[0]
                                 y: down[0]
@@ -185,15 +188,12 @@ ApplicationWindow {
                                     source: bridge.viewUrl(tile.modelData.id)
 
                                     /*
-                                     * No file for this id. It says which of
-                                     * the two cases it is, because they need
-                                     * different fixes and look identical on
-                                     * the display otherwise: a widget that
-                                     * still has to be written, or a tile the
-                                     * layout editor saved without an id,
-                                     * which is broken config and not a layout
-                                     * gap. An empty tile is never intentional,
-                                     * so it is never silently left blank.
+                                     * No file for this id: a widget that
+                                     * still has to be written, or one that is
+                                     * no longer installed. A tile without an
+                                     * id never gets here; it is an empty
+                                     * space from the layout designer and the
+                                     * tile is hidden.
                                      */
                                     Heading {
                                         anchors.left: parent.left
@@ -201,7 +201,7 @@ ApplicationWindow {
                                         anchors.top: parent.top
                                         visible: loader.source == ""
                                         theme: win.theme
-                                        label: tile.modelData.id === "" ? bridge.tr("kiosk.tile_without_widget") : bridge.tr("kiosk.no_widget").replace("{id}", tile.modelData.id)
+                                        label: bridge.tr("kiosk.no_widget").replace("{id}", tile.modelData.id)
                                     }
 
                                     onLoaded: {
