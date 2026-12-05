@@ -14,6 +14,17 @@ const SIBLINGS = [
     descriptionKey: "about.deckswitch",
     url: "https://github.com/LabRaTox/Deck-Switch",
   },
+  {
+    name: "Nephthys",
+    // A plain name without slashes, so the accent never shows; kept for the
+    // shape of the list.
+    accent: "#3b82f6",
+    // The bot's avatar is a picture, not a mark, so it gets rounded corners.
+    logo: "/nephthys.png",
+    rounded: true,
+    descriptionKey: "about.nephthys",
+    url: "https://nephthys.app/",
+  },
 ];
 
 /**
@@ -78,7 +89,11 @@ export function AboutView() {
               onClick={() => void openExternal(project.url)}
               title={project.url}
             >
-              <img className="sibling-logo" src={project.logo} alt="" />
+              <img
+                className={`sibling-logo ${"rounded" in project && project.rounded ? "rounded" : ""}`}
+                src={project.logo}
+                alt=""
+              />
               <span className="sibling-text">
                 <strong>
                   <Wordmark name={project.name} accent={project.accent} />

@@ -1365,6 +1365,11 @@ textarea:disabled {
   width: 44px;
   height: 44px;
   flex: none;
+  object-fit: cover;
+}
+
+.sibling-logo.rounded {
+  border-radius: 10px;
 }
 
 .sibling-text {

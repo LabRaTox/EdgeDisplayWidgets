@@ -213,6 +213,7 @@
   "actions.pick_tile": "Wähle links eine Kachel, um sie zu bearbeiten.",
   "about.siblings": "Auch von mir",
   "about.deckswitch": "Ein Stream-Deck am Rechner: frei belegbare Tasten für Programme, Befehle und Geräte, mit derselben Handschrift wie dieses Projekt.",
+  "about.nephthys": "Ein kostenloser Discord-Bot mit Web-Dashboard: Moderation, Leveling, Musik, Tickets, temporäre Sprachkanäle und rund zwanzig weitere Module, eingestellt im Browser statt über Befehle im Chat.",
   "nav.widgets": "Plugins",
   "widgets.title": "Plugins",
   "widgets.submit": "Plugin einreichen",

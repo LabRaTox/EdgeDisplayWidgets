@@ -213,6 +213,7 @@
   "actions.pick_tile": "Pick a tile on the left to edit it.",
   "about.siblings": "Also from me",
   "about.deckswitch": "A Stream Deck for the desktop: freely assignable keys for programs, commands and devices, built in the same spirit as this project.",
+  "about.nephthys": "A free Discord bot with a web dashboard: moderation, levelling, music, tickets, temporary voice channels and about twenty more modules, set up in the browser instead of through chat commands.",
   "nav.widgets": "Plugins",
   "widgets.title": "Plugins",
   "widgets.submit": "Submit a plugin",
