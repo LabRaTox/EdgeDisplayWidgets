@@ -213,6 +213,8 @@ From the bridge:
 | `bridge.metrics.metric_size` | the large figure size of the current theme |
 | `bridge.cached(module)` | the last payload of a module |
 | `bridge.iconUrl("ti:<name>", colour)` | an icon file, when `Glyph` does not fit |
+| `bridge.pages`, `bridge.currentPage` | the layout's pages (`title`, ...) and the index in view (1.7.5) |
+| `bridge.nextPage()`, `previousPage()`, `firstPage()`, `showPage(i)` | turn the display's page (1.7.5) |
 
 Icons are the Tabler outline set (`frontend/vendor/tabler/tabler-sprite.svg`,
 about 5000 names such as `bluetooth`, `device-gamepad-2`, `battery-3`).

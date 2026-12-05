@@ -373,6 +373,34 @@ und ihre Breite auf der Anzeige in Pixeln.
 Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
 es taugt also auch als gewollte Lücke.
 
+### Seiten wechseln
+
+Außer per Wischen auf dem Display lassen sich die Seiten auf drei Wegen
+umschalten:
+
+* **Globale Tastenkürzel.** Das Backend meldet über das Desktop-Portal drei
+  Tasten an: nächste Seite, vorige Seite und erste Seite, vorgeschlagen als
+  `Strg+Alt+Bild ab`, `Strg+Alt+Bild auf` und `Strg+Alt+Pos1`. Beim ersten
+  Start fragt der Desktop, welche Tasten es sein sollen. Danach stehen sie
+  unter "Edge Dashboard" in seinen Kurzbefehl-Einstellungen (bei Plasma:
+  Systemeinstellungen → Tastatur → Kurzbefehle) und lassen sich dort ändern.
+  Das braucht einen Desktop, dessen Portal GlobalShortcuts anbietet: KDE
+  Plasma 6, GNOME 48 oder Hyprland. `EDGE_SHORTCUTS=0` im Dienst schaltet es
+  ab.
+* **Die Kommandozeile**, für andere Desktops oder eine selbst belegte Taste:
+
+  ```bash
+  edge-dashboard page next        # auch: previous, first oder eine Seitenzahl ab 1
+  ```
+
+  In einem Checkout: `uv run python -m backend.main page next`.
+* **Die API**: `POST /api/kiosk/page` mit `{"action": "next"}`,
+  `"previous"`, `"first"` oder `{"action": "show", "index": 2}` (ab 0 gezählt).
+
+Weiter und zurück fangen nach der letzten Seite wieder vorne an. Ein
+Seitenwechsel im Nachtfenster weckt das Display wie ein Tippen. Für Knöpfe auf
+dem Display selbst gibt es das Seitenmenü im Plugin-Store.
+
 ![Pomodoro, Datenträger und Sensoren auf der zweiten Seite](screenshots/kiosk-tools.png)
 
 ---

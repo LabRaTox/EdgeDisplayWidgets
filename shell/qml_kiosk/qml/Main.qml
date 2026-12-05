@@ -106,6 +106,20 @@ ApplicationWindow {
             deck.sourceComponent = null;
             deck.sourceComponent = pagesComponent;
         }
+        /*
+         * A shortcut, the page menu or the API asked for a page. Someone
+         * wants to look, so a dark night window wakes as it does on a tap.
+         */
+        function onPageRequested(index) {
+            if (win.dark) {
+                win.woken = true;
+                wakeTimer.restart();
+            }
+            if (deck.item)
+                deck.item.currentIndex = index;
+            else
+                deck.wanted = index;
+        }
     }
 
     Component {
@@ -114,6 +128,9 @@ ApplicationWindow {
         SwipeView {
             id: swipe
             anchors.fill: parent
+            // The bridge keeps the page in view for next/previous and for
+            // widgets that show it, such as the page menu.
+            onCurrentIndexChanged: bridge.notePage(currentIndex)
 
             Repeater {
                 model: bridge.pages

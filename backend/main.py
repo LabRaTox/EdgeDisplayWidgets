@@ -35,6 +35,7 @@ from .hub import Hub
 from .joplin import JoplinError
 from .modules.base import SettingField, get_registry
 from .notes import MAX_BODY_LEN, MAX_TITLE_LEN, NotesStore, public_view
+from .shortcuts import PageShortcuts
 from .tray import SystemTray
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -420,6 +421,16 @@ class RatingPayload(BaseModel):
     comment: str = ""
 
 
+class PagePayload(BaseModel):
+    #: next, previous, first, or show with `index` (from 0).
+    action: str
+    index: int | None = None
+
+
+#: What POST /api/kiosk/page and `edge-dashboard page` accept.
+PAGE_ACTIONS = ("next", "previous", "first", "show")
+
+
 class SubmitPayload(BaseModel):
     #: A folder on this machine holding the widget's manifest.json.
     path: str
@@ -668,14 +679,26 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         on_quit=_quit_dashboard,
     )
 
+    async def turn_page(action: str, index: int | None = None) -> None:
+        # The kiosk works out the target itself: only it knows which page
+        # is in view. Read the hub at call time, a reload replaces it.
+        await app.state.hub.publish("page", action=action, index=index)
+
+    # Opt-in like the tray, for the same reason: every create_app() in the
+    # tests would otherwise ask the desktop for keys.
+    shortcuts = PageShortcuts(on_action=turn_page, language=cfg.default_language)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await hub.start()
         if os.environ.get("EDGE_TRAY", "0") == "1":
             await tray.start()
+        if os.environ.get("EDGE_SHORTCUTS", "0") == "1":
+            await shortcuts.start()
         try:
             yield
         finally:
+            await shortcuts.stop()
             await tray.stop()
             await hub.stop()
 
@@ -817,6 +840,16 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     @app.get("/api/snapshot")
     async def get_snapshot() -> JSONResponse:
         return JSONResponse(current_hub().snapshot(), headers=_NO_STORE)
+
+    @app.post("/api/kiosk/page")
+    async def kiosk_page(payload: PagePayload) -> JSONResponse:
+        """Turn the display to another page: next, previous, first or show."""
+        if payload.action not in PAGE_ACTIONS:
+            raise HTTPException(status_code=422, detail=f"action must be one of {', '.join(PAGE_ACTIONS)}")
+        if payload.action == "show" and (payload.index is None or payload.index < 0):
+            raise HTTPException(status_code=422, detail="show needs an index from 0")
+        await turn_page(payload.action, payload.index if payload.action == "show" else None)
+        return JSONResponse({"ok": True}, headers=_NO_STORE)
 
     @app.get("/api/apps")
     async def get_apps() -> JSONResponse:
@@ -1874,12 +1907,44 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 app = create_app()
 
 
+def page_command(args: list[str], port: int) -> int:
+    """`edge-dashboard page next|previous|first|<number>`, for a key binding.
+
+    Pages are counted from 1 here, as people count them. Talks to the
+    running backend and returns the exit code.
+    """
+    import httpx
+
+    word = args[0] if len(args) == 1 else ""
+    if word in ("next", "previous", "first"):
+        body: dict[str, Any] = {"action": word}
+    elif word.isdigit() and int(word) >= 1:
+        body = {"action": "show", "index": int(word) - 1}
+    else:
+        print("usage: edge-dashboard page next|previous|first|<page number>", file=sys.stderr)
+        return 2
+    try:
+        response = httpx.post(f"http://127.0.0.1:{port}/api/kiosk/page", json=body, timeout=5)
+    except httpx.HTTPError as exc:
+        print(f"Edge Dash is not running on port {port}: {exc}", file=sys.stderr)
+        return 1
+    if response.status_code != 200:
+        print(response.text, file=sys.stderr)
+        return 1
+    return 0
+
+
 def main() -> None:
     import uvicorn
 
-    # Only the real server gets a tray icon; see the comment in create_app.
-    # `setdefault` so `EDGE_TRAY=0` in the unit still wins.
+    if sys.argv[1:2] == ["page"]:
+        # The app is already built at import; its config names the port.
+        sys.exit(page_command(sys.argv[2:], app.state.config.server.port))
+
+    # Only the real server gets a tray icon and global shortcuts; see the
+    # comment in create_app. `setdefault` so `EDGE_TRAY=0` in the unit wins.
     os.environ.setdefault("EDGE_TRAY", "1")
+    os.environ.setdefault("EDGE_SHORTCUTS", "1")
 
     cfg: AppConfig = app.state.config
     uvicorn.run(

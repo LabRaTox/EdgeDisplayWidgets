@@ -367,6 +367,32 @@ track's share and its width on the panel in pixels.
 A placement with an empty `id` is a space with no widget yet. The kiosk
 leaves it blank, so it also works as a deliberate gap.
 
+### Switching pages
+
+Besides swiping on the display, three ways turn the pages:
+
+* **Global shortcuts.** The backend registers three keys through the desktop
+  portal: next page, previous page and first page, suggested as
+  `Ctrl+Alt+Page Down`, `Ctrl+Alt+Page Up` and `Ctrl+Alt+Home`. On the first
+  start the desktop asks which keys to use; afterwards they are listed under
+  "Edge Dashboard" in its shortcut settings (on Plasma: System Settings →
+  Keyboard → Shortcuts) and can be changed there. This needs a desktop whose
+  portal offers GlobalShortcuts: KDE Plasma 6, GNOME 48 or Hyprland.
+  `EDGE_SHORTCUTS=0` in the service turns it off.
+* **The command line**, for any other desktop or a key bound by hand:
+
+  ```bash
+  edge-dashboard page next        # also: previous, first, or a page number from 1
+  ```
+
+  In a checkout: `uv run python -m backend.main page next`.
+* **The API**: `POST /api/kiosk/page` with `{"action": "next"}`,
+  `"previous"`, `"first"`, or `{"action": "show", "index": 2}` (counted from 0).
+
+next and previous wrap around after the last page. A page change during the
+night window wakes the display, as a tap does. For buttons on the display
+itself there is the page menu in the plugin store.
+
 ![Pomodoro, disks and sensors on the second page](screenshots/kiosk-tools.png)
 
 ---

@@ -348,6 +348,8 @@ measures and `pageGap`. It is registered in
 | `bridge.api` | the base address of the REST endpoints, for widgets that read or write on their own (notes, quick actions). |
 | `bridge.online` | whether the WebSocket is currently connected; the window binds it into widgets that declare `online`. |
 | `bridge.viewUrl(id)` | the QML file for a widget id; no widget needs it for its own tile, but it shows how the window finds the file. |
+| `bridge.pages`, `bridge.currentPage` | the pages of the layout (`id`, `title`, `widgets`) and the index of the one in view. From Edge Dash 1.7.5. |
+| `bridge.nextPage()`, `previousPage()`, `firstPage()`, `showPage(index)` | turn the display to another page; next and previous wrap around. From 1.7.5; the page menu in the store uses them. |
 
 ### Ready-made pieces
 

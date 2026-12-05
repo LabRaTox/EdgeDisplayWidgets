@@ -17,6 +17,7 @@ from datetime import datetime
 
 import display as display_module
 import grid
+import navigation
 import theme as theme_module
 import yaml
 from PySide6.QtCore import (
@@ -69,10 +70,17 @@ class Bridge(QObject):
     displayChanged = Signal()
     #: The night window opened or closed, or the content moved.
     protectionChanged = Signal()
+    #: The page in view changed (see notePage).
+    currentPageChanged = Signal()
+    #: Something asked for another page: a shortcut, a widget, the API.
+    #: Main.qml turns the view to this index.
+    pageRequested = Signal(int)
 
     def __init__(self, url: str | None = None) -> None:
         super().__init__()
         self._pages: list[dict] = []
+        #: The page in view, as Main.qml last reported it.
+        self._page = 0
         #: Last payload per module, so a widget mounting later is not blank.
         self._cache: dict = {}
         self._strings: dict = {}
@@ -293,6 +301,39 @@ class Bridge(QObject):
     def pages(self):
         return self._pages
 
+    # ------------------------------------------------------------ navigation
+    @Property(int, notify=currentPageChanged)
+    def currentPage(self) -> int:
+        return self._page
+
+    @Slot(int)
+    def notePage(self, index: int) -> None:
+        """Main.qml reports the page in view, after a swipe as well."""
+        if index != self._page:
+            self._page = index
+            self.currentPageChanged.emit()
+
+    def navigate(self, action: str, index: object = None) -> None:
+        page = navigation.target(action, self._page, len(self._pages), index)
+        if page is not None:
+            self.pageRequested.emit(page)
+
+    @Slot()
+    def nextPage(self) -> None:
+        self.navigate("next")
+
+    @Slot()
+    def previousPage(self) -> None:
+        self.navigate("previous")
+
+    @Slot()
+    def firstPage(self) -> None:
+        self.navigate("first")
+
+    @Slot(int)
+    def showPage(self, index: int) -> None:
+        self.navigate("show", index)
+
     @Slot(int, str, float, float, result="QVariant")
     def trackSpans(self, page: int, axis: str, total: float, gap: float):
         """Start and size of each column or row of one page, in pixels.
@@ -488,6 +529,9 @@ class Bridge(QObject):
         if frame.get("event") == "settings":
             # The settings window saved; follow along without a restart.
             self.reload()
+            return
+        if frame.get("event") == "page":
+            self.navigate(str(frame.get("action", "")), frame.get("index"))
             return
         module = frame.get("module")
         if module:

@@ -4,6 +4,14 @@
 
 ### New
 
+- **Switching pages with the keyboard**: the backend registers next page,
+  previous page and first page as global shortcuts through the desktop portal
+  (KDE Plasma 6, GNOME 48, Hyprland), suggested as `Ctrl+Alt+Page Down`,
+  `Ctrl+Alt+Page Up` and `Ctrl+Alt+Home`; the desktop asks once and lists them
+  in its shortcut settings. Elsewhere `edge-dashboard page next|previous|first|<n>`
+  can be bound to a key, and `POST /api/kiosk/page` does the same. Widgets get
+  `bridge.currentPage` and `bridge.nextPage()` and friends, which the new page
+  menu in the store uses
 - **Skill for coding assistants** in `skills/edge-dash-widget/`: the widget
   rules as an Agent Skill, with a template store plugin and checks any plugin
   folder can be run against. `AGENTS.md` points Codex, Cursor and Copilot to

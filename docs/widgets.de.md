@@ -356,6 +356,8 @@ alle gemeinsamen Bausteine zur Verfügung.
 | `bridge.api` | Die Basisadresse der REST-Endpunkte, für Widgets, die selbst lesen oder schreiben (Notizen, Schnellaktionen). |
 | `bridge.online` | Ob der WebSocket gerade verbunden ist; das Fenster bindet es an Widgets, die `online` deklarieren. |
 | `bridge.viewUrl(id)` | Die QML-Datei zu einer Widget-id; für die eigene Kachel braucht das niemand, aber es zeigt, wie das Fenster die Datei findet. |
+| `bridge.pages`, `bridge.currentPage` | Die Seiten des Layouts (`id`, `title`, `widgets`) und der Index der sichtbaren. Ab Edge Dash 1.7.5. |
+| `bridge.nextPage()`, `previousPage()`, `firstPage()`, `showPage(index)` | Blättert das Display um; weiter und zurück fangen nach der letzten Seite wieder vorne an. Ab 1.7.5, das Seitenmenü im Store nutzt sie. |
 
 ### Fertige Bausteine
 
