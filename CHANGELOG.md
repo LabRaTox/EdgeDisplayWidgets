@@ -43,6 +43,9 @@
   has the connection (dot and word, the dot alone, or only when something is
   wrong), the sequence number, the uptime, the clock and its seconds. A strip
   saved before shows everything, as it did
+- **Heartbeat: a vertical strip.** Orientation in Configure stands the
+  strip on its end, for a narrow column at the side of a page, reading from
+  the bottom up or from the top down
 
 ### Changed
 
