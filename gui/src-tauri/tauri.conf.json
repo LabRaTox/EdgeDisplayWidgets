@@ -3,7 +3,7 @@
   "productName": "EdgeDash",
   "mainBinaryName": "edgedash",
   "identifier": "app.labratox.edgedashboard",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
