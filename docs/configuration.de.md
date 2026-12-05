@@ -127,7 +127,8 @@ Backend an das Modul durch.
 modules:
   heartbeat:
     enabled: true
-    interval: 1.0          # die Verbindungsanzeige oben am Dashboard
+    interval: 1.0          # die Verbindungsanzeige oben am Dashboard; drei
+                           # verpasste Schläge, mindestens 5 s, machen ihren Punkt rot
 
   system:                  # CPU, RAM und Netzwerkzähler über psutil
     enabled: true

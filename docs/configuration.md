@@ -126,7 +126,8 @@ specific keys are forwarded to the module.
 modules:
   heartbeat:
     enabled: true
-    interval: 1.0          # connection indicator at the top of the dashboard
+    interval: 1.0          # connection indicator at the top of the dashboard;
+                           # three missed beats, at least 5 s, turn its dot red
 
   system:                  # CPU + RAM + network counters via psutil
     enabled: true

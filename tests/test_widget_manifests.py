@@ -135,6 +135,22 @@ def test_shipped_sensor_focus_schema_is_valid():
     assert by_key["show_unit"]["default"] is True
 
 
+
+def test_heartbeat_options_default_to_the_strip_as_it_was():
+    """A strip saved before these options existed has none of them set, and
+    it has to look as it always did: everything shown, seconds off."""
+    fields = options_of(MANIFESTS / "heartbeat.json")
+    defaults = {f["key"]: f["default"] for f in fields}
+    assert defaults == {
+        "status": "dot_word",
+        "show_sequence": True,
+        "show_uptime": True,
+        "show_clock": True,
+        "show_seconds": False,
+    }
+    status = next(f for f in fields if f["key"] == "status")
+    assert status["options"] == ["dot_word", "dot", "problems"]
+
 def test_color_is_a_known_field_type(tmp_path: Path):
     """The editor has to be handed a type it can render."""
     fields = options_of(write(tmp_path, {"options": [

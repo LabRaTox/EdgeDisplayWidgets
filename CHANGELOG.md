@@ -39,6 +39,10 @@
   under This space. A tile with a list of its own shows only that, a tile
   without one shows the shared list from the plugin settings. Modules see
   the options of their widget's tiles as `tile_options`
+- **Heartbeat: choose what the strip shows.** Configure on a heartbeat strip
+  has the connection (dot and word, the dot alone, or only when something is
+  wrong), the sequence number, the uptime, the clock and its seconds. A strip
+  saved before shows everything, as it did
 
 ### Changed
 
@@ -62,6 +66,9 @@
   found a town in the US or nothing: Open-Meteo knows few of them. Postal
   codes are looked up at Zippopotam now, in the countries of the window's
   language or the one named with the code (`10115, DE`)
+- The heartbeat's dot stayed green while the backend hung with the
+  connection still open. It turns red now when nothing has come through for
+  three beats (at least five seconds), and the word says "no data"
 
 ## 1.8.0 · 5 December 2026
 

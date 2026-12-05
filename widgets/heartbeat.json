@@ -12,5 +12,49 @@
   "symbol": "ti:heartbeat",
   "modules": [
     "heartbeat"
+  ],
+  "options": [
+    {
+      "key": "status",
+      "type": "select",
+      "label_key": "settings.widget.heartbeat.status",
+      "default": "dot_word",
+      "options": [
+        "dot_word",
+        "dot",
+        "problems"
+      ],
+      "option_label_keys": [
+        "settings.widget.heartbeat.status.dot_word",
+        "settings.widget.heartbeat.status.dot",
+        "settings.widget.heartbeat.status.problems"
+      ],
+      "help_key": "settings.widget.heartbeat.status_help"
+    },
+    {
+      "key": "show_sequence",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_sequence",
+      "default": true
+    },
+    {
+      "key": "show_uptime",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_uptime",
+      "default": true
+    },
+    {
+      "key": "show_clock",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_clock",
+      "default": true
+    },
+    {
+      "key": "show_seconds",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_seconds",
+      "default": false,
+      "help_key": "settings.widget.heartbeat.show_seconds_help"
+    }
   ]
 }

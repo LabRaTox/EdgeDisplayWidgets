@@ -4,7 +4,8 @@ import ".."
 
 /*
  * The strip along the top: state dot, state word, sequence number, uptime,
- * then the clock pushed to the right edge by a spacer.
+ * then the clock pushed to the right edge by a spacer. Each part is a tile
+ * option, and a tile saved without them shows them all, as it always did.
  *
  * Its own padding (6 by 16) and font size (0.85rem) differ from every other
  * widget, because at 32 pixels tall the usual 12 pixel inset leaves no room.
@@ -13,11 +14,45 @@ Item {
     id: root
     property var theme
     readonly property var moduleNames: ["heartbeat"]
-    function receive(module, data) { payload = data }
     property var payload: null
     property bool online: false
     property var options: ({})
-    readonly property bool showSeconds: options && options.show_seconds === true
+
+    /** A tile option, or `fallback` for a tile saved without it. */
+    function opt(key, fallback) {
+        return options && options[key] !== undefined ? options[key] : fallback
+    }
+    readonly property bool showSeconds: opt("show_seconds", false) === true
+    /** The connection: "dot_word", "dot", or "problems" (the dot only then). */
+    readonly property string status: opt("status", "dot_word")
+    readonly property bool showSequence: opt("show_sequence", true) !== false
+    readonly property bool showUptime: opt("show_uptime", true) !== false
+    readonly property bool showClock: opt("show_clock", true) !== false
+
+    /*
+     * A connection that stands while nothing comes through it: the backend
+     * hangs. Heartbeats arrive every second (or as the module's interval
+     * says), so a silence of three beats, and at least five seconds, counts
+     * as a problem. One timer, restarted by every beat; nothing is drawn
+     * until the state actually changes.
+     */
+    property bool stalled: false
+    property real lastBeat: 0
+    readonly property bool problem: !online || stalled
+    function receive(module, data) {
+        var now = Date.now()
+        silence.interval = lastBeat > 0 ? Math.max(5000, 3 * (now - lastBeat)) : 5000
+        lastBeat = now
+        payload = data
+        stalled = false
+        silence.restart()
+    }
+    Timer {
+        id: silence
+        interval: 5000
+        running: true
+        onTriggered: root.stalled = true
+    }
 
     property string nowText: ""
     function tick() {
@@ -28,9 +63,9 @@ Item {
     Timer {
         // Fast when seconds show, otherwise twice a minute is plenty.
         interval: root.showSeconds ? 500 : 30000
-        // Only while the page is in view (Main.qml hides the others);
-        // the first tick on return brings it up to date.
-        running: root.visible
+        // Only while the page is in view (Main.qml hides the others) and
+        // the clock shows; the first tick on return brings it up to date.
+        running: root.visible && root.showClock
         triggeredOnStart: true
         repeat: true
         onTriggered: root.tick()
@@ -72,17 +107,21 @@ Item {
         spacing: 16
 
         RowLayout {
+            // Set to show only problems, the dot comes back for one.
+            visible: root.status !== "problems" || root.problem
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
             Rectangle {
                 implicitWidth: 8; implicitHeight: 8; radius: 4
-                color: root.online ? (root.theme ? root.theme["ok"] : "#4ade80")
-                                   : (root.theme ? root.theme["bad"] : "#f87171")
+                color: !root.problem ? (root.theme ? root.theme["ok"] : "#4ade80")
+                                     : (root.theme ? root.theme["bad"] : "#f87171")
             }
             Text {
+                visible: root.status === "dot_word"
                 // The state word: 14px, uppercase, wide spacing
-                text: (root.online ? bridge.tr("widget.heartbeat.status.connected")
-                                   : bridge.tr("widget.heartbeat.status.disconnected")).toUpperCase()
+                text: (!root.online ? bridge.tr("widget.heartbeat.status.disconnected")
+                       : root.stalled ? bridge.tr("widget.heartbeat.status.stalled")
+                       : bridge.tr("widget.heartbeat.status.connected")).toUpperCase()
                 color: root.theme ? root.theme["fg-muted"] : "#888888"
                 font.pixelSize: 14
                 font.letterSpacing: 1.4
@@ -91,6 +130,7 @@ Item {
         }
 
         Row {
+            visible: root.showSequence
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
             Text {
@@ -110,6 +150,7 @@ Item {
         }
 
         Row {
+            visible: root.showUptime
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
             Text {
@@ -130,6 +171,7 @@ Item {
         Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
 
         Text {
+            visible: root.showClock
             Layout.alignment: Qt.AlignVCenter
             text: root.nowText
             color: root.theme ? root.theme["fg"] : "#e0e0e0"
