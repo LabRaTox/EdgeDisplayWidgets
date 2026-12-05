@@ -412,6 +412,30 @@ The first page is the one the kiosk starts on.
 A placement with an empty `id` is a space with no widget yet. The kiosk
 leaves it blank, so it also works as a deliberate gap.
 
+### Pinning a strip
+
+A strip can stay on every page and keep still while the pages swipe: a
+heartbeat strip down the left, say. Mark its placement `pinned: true` (in the
+settings window: **Pin to every page** in Configure on a widget that offers
+it, such as the heartbeat strip). It pins from a space that runs along a
+whole edge of its page: the full left or right column, or the full top or
+bottom row. Anywhere else the mark does nothing, and Configure greys the
+switch out and says why.
+
+Its own page looks exactly as designed. Every other page is laid out in what
+the strip leaves, so a page designed without it simply gets a little
+narrower (or shorter), and the designer draws the strip on those pages as a
+band that is not part of their grid. The pages still swipe, show their dots
+and follow the page shortcuts as before, in the room that is left. One strip
+is pinned at a time: the first marked one, in page order, that sits on an
+edge. Without one, nothing about the pages changes.
+
+```yaml
+    widgets:
+      - { id: heartbeat, col: 1, row: 1, rowspan: 4, pinned: true,
+          options: { orientation: vertical } }
+```
+
 ### Switching pages
 
 Besides swiping on the display, three ways turn the pages:

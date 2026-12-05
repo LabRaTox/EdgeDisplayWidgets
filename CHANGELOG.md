@@ -52,6 +52,14 @@
   vertical one. It closes after a run goes through, on a tap outside, or
   after half a minute untouched. Plugins can use the same button
   (`QuickActionsButton` in `import EdgeDash`)
+- **Pin a strip to every page.** Pin to every page in Configure keeps a
+  strip on every page, still while the pages swipe: a heartbeat strip down
+  the left, say. It pins from a space along a whole edge of its page (the
+  full left or right column, the full top or bottom row; elsewhere the
+  switch is greyed out and says why). Its page keeps its look, the other
+  pages make room, and the designer shows the strip on them as a band.
+  Without a pinned strip the pages work exactly as before. Widgets offer it
+  with `"pinnable": true` in their manifest
 
 ### Changed
 

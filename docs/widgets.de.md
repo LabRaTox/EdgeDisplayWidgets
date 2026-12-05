@@ -408,6 +408,15 @@ den Messwert-Widgets das Diagramm über einen `Loader` ganz weg, statt es auf
 `visible: false` zu setzen, denn ein verstecktes Diagramm hält weiter seine
 Textur.
 
+### Anheften
+
+`"pinnable": true` bietet unter Einstellen **Auf jeder Seite anheften** für
+das Widget an: seine Kachel darf auf jeder Seite an einem Rand stehen und
+beim Wischen stehen bleiben (siehe Einen Streifen anheften in
+configuration.de.md). Gedacht für Streifen wie den Herzschlag; die Anzeige
+braucht dafür nichts, es ist dieselbe Kachel, nur außerhalb der Seiten
+gezeichnet.
+
 ### Optionen
 
 `options` beschreibt Felder, die im Layout-Editor unter der Kachel erscheinen,

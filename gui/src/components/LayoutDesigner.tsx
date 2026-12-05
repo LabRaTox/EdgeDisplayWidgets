@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   type Axis,
   type Clip,
+  type Edge,
   type Rect,
   type Track,
   type WidgetSlot,
@@ -13,10 +14,10 @@ import {
   collides,
   firstFreeCell,
   formatTracks,
-  innerSize,
   insertTrackInPage,
   insideGrid,
   moveLine,
+  pageFrame,
   parseTracks,
   pasteAt,
   pasteFree,
@@ -61,6 +62,13 @@ interface Props {
   page: Page;
   /** The theme's `--gap`: the page margin and the space between tiles. */
   gap: number;
+  /**
+   * A strip pinned on another page: it keeps this band along an edge, and this
+   * page is designed in what is left, as the display will show it.
+   */
+  reserved: { edge: Edge; thickness: number; label: string } | null;
+  /** The space on this page that is the pinned strip, if it is here. */
+  pinIndex: number | null;
   selected: number | null;
   onSelect: (index: number | null) => void;
   onChange: (page: Page) => void;
@@ -115,9 +123,24 @@ function withRect(page: Page, index: number, rect: Rect): Page {
   };
 }
 
+/** The panel pixels a strip pinned on another page keeps, on the canvas. */
+function pinStrip(reserved: { edge: Edge; thickness: number }, gap: number, scale: number) {
+  const across = reserved.edge === "left" || reserved.edge === "right";
+  const inner = { width: PANEL.width - 2 * gap, height: PANEL.height - 2 * gap };
+  const size = reserved.thickness;
+  return {
+    left: (reserved.edge === "right" ? PANEL.width - gap - size : gap) * scale,
+    top: (reserved.edge === "bottom" ? PANEL.height - gap - size : gap) * scale,
+    width: (across ? size : inner.width) * scale,
+    height: (across ? inner.height : size) * scale,
+  };
+}
+
 export function LayoutDesigner({
   page,
   gap,
+  reserved,
+  pinIndex,
   selected,
   onSelect,
   onChange,
@@ -164,8 +187,10 @@ export function LayoutDesigner({
   const rowTracks = parseTracks(view.grid.rows);
   const columns = colTracks.length;
   const rows = rowTracks.length;
-  const colSpans = trackSpans(colTracks, innerSize("columns", gap), gap);
-  const rowSpans = trackSpans(rowTracks, innerSize("rows", gap), gap);
+  // Where the grid sits: inside the page margin, past a strip pinned elsewhere.
+  const frame = pageFrame(gap, reserved);
+  const colSpans = trackSpans(colTracks, frame.width, gap);
+  const rowSpans = trackSpans(rowTracks, frame.height, gap);
   const scale = width / PANEL.width;
   const current = track && track.index < (track.axis === "columns" ? columns : rows) ? track : null;
 
@@ -173,22 +198,22 @@ export function LayoutDesigner({
     const across = extent(colSpans, rect.col, rect.colspan);
     const down = extent(rowSpans, rect.row, rect.rowspan);
     return {
-      left: (gap + across[0]) * scale,
-      top: (gap + down[0]) * scale,
+      left: (frame.x + across[0]) * scale,
+      top: (frame.y + down[0]) * scale,
       width: across[1] * scale,
       height: down[1] * scale,
       pixels: `${Math.round(across[1])} × ${Math.round(down[1])}`,
     };
   };
 
-  /** A pointer position in panel pixels, inside the page margin. */
+  /** A pointer position in panel pixels, from the grid's corner. */
   const panelPoint = (event: { clientX: number; clientY: number }) => {
     const element = canvasRef.current!;
     const bounds = element.getBoundingClientRect();
     const s = element.clientWidth / PANEL.width;
     return {
-      x: (event.clientX - bounds.left - element.clientLeft) / s - gap,
-      y: (event.clientY - bounds.top - element.clientTop) / s - gap,
+      x: (event.clientX - bounds.left - element.clientLeft) / s - frame.x,
+      y: (event.clientY - bounds.top - element.clientTop) / s - frame.y,
     };
   };
 
@@ -241,7 +266,7 @@ export function LayoutDesigner({
             parseTracks(origin.grid[drag.axis]),
             drag.line,
             delta,
-            innerSize(drag.axis, gap),
+            drag.axis === "columns" ? frame.width : frame.height,
             gap,
           );
           showPreview({
@@ -256,13 +281,13 @@ export function LayoutDesigner({
           const inside =
             point.x >= 0 &&
             point.y >= 0 &&
-            point.x <= innerSize("columns", gap) &&
-            point.y <= innerSize("rows", gap);
+            point.x <= frame.width &&
+            point.y <= frame.height;
           const target = inside ? spaceAt(origin.widgets, cell, drag.index) : null;
           showDrop(target);
           if (target !== null) {
             const s = canvasRef.current!.clientWidth / PANEL.width;
-            setGhost({ x: (point.x + gap) * s, y: (point.y + gap) * s });
+            setGhost({ x: (point.x + frame.x) * s, y: (point.y + frame.y) * s });
             showPreview(null);
             break;
           }
@@ -619,8 +644,8 @@ export function LayoutDesigner({
               className={`ruler-seg ${chosen ? "selected" : ""}`}
               style={
                 isColumn
-                  ? { left: (gap + start) * scale, width: length }
-                  : { top: (gap + start) * scale, height: length }
+                  ? { left: (frame.x + start) * scale, width: length }
+                  : { top: (frame.y + start) * scale, height: length }
               }
               title={t("layout.ruler_track", { size: label, px: pixels })}
               onClick={() => {
@@ -647,7 +672,7 @@ export function LayoutDesigner({
         })}
         {spans.slice(1).map(([start], k) => {
           const line = k + 1;
-          const at = (gap + start - gap / 2) * scale;
+          const at = ((isColumn ? frame.x : frame.y) + start - gap / 2) * scale;
           const dragging = active?.kind === "line" && active.axis === axis && active.line === line;
           return (
             <div
@@ -751,19 +776,30 @@ export function LayoutDesigner({
               style={
                 current.axis === "columns"
                   ? {
-                      left: (gap + colSpans[current.index][0]) * scale,
+                      left: (frame.x + colSpans[current.index][0]) * scale,
                       width: colSpans[current.index][1] * scale,
-                      top: 0,
-                      bottom: 0,
+                      top: frame.y * scale,
+                      height: frame.height * scale,
                     }
                   : {
-                      top: (gap + rowSpans[current.index][0]) * scale,
+                      top: (frame.y + rowSpans[current.index][0]) * scale,
                       height: rowSpans[current.index][1] * scale,
-                      left: 0,
-                      right: 0,
+                      left: frame.x * scale,
+                      width: frame.width * scale,
                     }
               }
             />
+          )}
+
+          {reserved && (
+            <div
+              className={`pin-strip ${reserved.edge === "left" || reserved.edge === "right" ? "upright" : ""}`}
+              style={pinStrip(reserved, gap, scale)}
+              title={reserved.label}
+            >
+              <Icon icon="ti:pinned" />
+              <span>{reserved.label}</span>
+            </div>
           )}
 
           {freeCells.map((cell) => (
@@ -842,6 +878,17 @@ export function LayoutDesigner({
                   {widget.variant ? ` · ${widget.variant}` : ""}
                 </span>
                 {!narrow && <span className="space-size">{place.pixels}</span>}
+                {widget.pinned && (
+                  <span
+                    className={`space-pin ${pinIndex === index ? "" : "inactive"}`}
+                    title={t(pinIndex === index ? "layout.pinned" : "layout.pin_inactive")}
+                  >
+                    <Icon icon={pinIndex === index ? "ti:pinned" : "ti:pinned-off"} />
+                    {!narrow && (
+                      <span>{t(pinIndex === index ? "layout.pinned" : "layout.pin_inactive")}</span>
+                    )}
+                  </span>
+                )}
                 {drop === index && (
                   <span className="drop-label">
                     {t(empty ? "layout.drop_move" : "layout.drop_swap")}

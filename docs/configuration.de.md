@@ -422,6 +422,32 @@ der Kiosk.
 Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
 es taugt also auch als gewollte Lücke.
 
+### Einen Streifen anheften
+
+Ein Streifen kann auf jeder Seite zu sehen sein und beim Wischen stehen
+bleiben, etwa ein Herzschlag-Streifen am linken Rand. Dafür bekommt sein
+Eintrag `pinned: true` (im Einstellungsfenster: **Auf jeder Seite anheften**
+unter Einstellen bei einem Widget, das es anbietet, etwa dem
+Herzschlag-Streifen). Anheften geht mit einem Feld, das an einem ganzen Rand
+seiner Seite entlangläuft: die ganze linke oder rechte Spalte oder die ganze
+obere oder untere Zeile. Anderswo bewirkt die Markierung nichts, und
+Einstellen graut den Schalter aus und sagt, warum.
+
+Die eigene Seite sieht genau so aus wie entworfen. Jede andere Seite wird in
+dem angelegt, was der Streifen übrig lässt; eine Seite, die ohne ihn
+entworfen wurde, wird also nur etwas schmaler (oder niedriger), und der
+Entwurf zeigt den Streifen dort als Band, das nicht zu ihrem Raster gehört.
+Die Seiten wischen, zeigen ihre Punkte und folgen den Tastenkürzeln für die
+Seiten wie bisher, im übrigen Platz. Es ist nur ein Streifen auf einmal
+angeheftet: der erste markierte in Seitenreihenfolge, der an einem Rand
+sitzt. Ohne ihn ändert sich an den Seiten nichts.
+
+```yaml
+    widgets:
+      - { id: heartbeat, col: 1, row: 1, rowspan: 4, pinned: true,
+          options: { orientation: vertical } }
+```
+
 ### Seiten wechseln
 
 Außer per Wischen auf dem Display lassen sich die Seiten auf drei Wegen

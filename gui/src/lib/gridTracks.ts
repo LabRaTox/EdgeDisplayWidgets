@@ -301,8 +301,11 @@ function contentOf(w: WidgetPlacement): Omit<WidgetPlacement, keyof Rect | "area
 export type Clip = Omit<WidgetPlacement, "col" | "row" | "area">;
 
 export function clipOf(w: WidgetPlacement): Clip {
+  // A copy starts unpinned: one strip is pinned at a time, and that stays the
+  // original (see findPin).
+  const { pinned: _pinned, ...content } = contentOf(w);
   // A deep copy: the options of the copy must not change with the original.
-  return JSON.parse(JSON.stringify({ ...contentOf(w), colspan: w.colspan, rowspan: w.rowspan }));
+  return JSON.parse(JSON.stringify({ ...content, colspan: w.colspan, rowspan: w.rowspan }));
 }
 
 function placed(clip: Clip, rect: Rect): WidgetPlacement {
@@ -456,4 +459,109 @@ export function slotForNewWidget(
   if (empty >= 0) return { index: empty };
   const cell = firstFreeCell(widgets, columns, rows);
   return cell ? { cell } : null;
+}
+
+// ---------------------------------------------------------- a pinned strip
+//
+// A pinned tile stays where it is while the pages swipe past. It pins from a
+// space that runs along a whole edge of its page; that page keeps its look,
+// and every other page is laid out in what the strip leaves. The kiosk does the
+// same in grid.py (`pin_edge`, `split_pin`, `pin_thickness`), and these
+// have to agree with it.
+
+export type Edge = "left" | "right" | "top" | "bottom";
+
+/** The edge a space runs along in full, or null. A whole-page space has none. */
+export function pinEdge(w: Rect, columns: number, rows: number): Edge | null {
+  const lastCol = w.col + w.colspan - 1;
+  const lastRow = w.row + w.rowspan - 1;
+  const fullHeight = w.row === 1 && lastRow >= rows;
+  const fullWidth = w.col === 1 && lastCol >= columns;
+  if (fullHeight && fullWidth) return null;
+  if (fullHeight) {
+    if (w.col === 1) return "left";
+    if (lastCol >= columns) return "right";
+  }
+  if (fullWidth) {
+    if (w.row === 1) return "top";
+    if (lastRow >= rows) return "bottom";
+  }
+  return null;
+}
+
+/** The edge of a space on its page, from the page's own grid. */
+export function pinEdgeOn(page: Page, w: Rect): Edge | null {
+  return pinEdge(w, parseTracks(page.grid.columns).length, parseTracks(page.grid.rows).length);
+}
+
+export interface Pin {
+  /** The page it was designed on, and its index there. */
+  page: number;
+  index: number;
+  edge: Edge;
+  placement: WidgetPlacement;
+}
+
+/**
+ * The strip the display pins: the first space marked `pinned` that holds a
+ * widget and runs along a whole edge. Any other marked one is an ordinary
+ * tile there.
+ */
+export function findPin(pages: Page[]): Pin | null {
+  for (let p = 0; p < pages.length; p++) {
+    const page = pages[p]!;
+    for (let i = 0; i < page.widgets.length; i++) {
+      const w = page.widgets[i]!;
+      if (!w.pinned || !w.id) continue;
+      const edge = pinEdgeOn(page, w);
+      if (edge) return { page: p, index: i, edge, placement: w };
+    }
+  }
+  return null;
+}
+
+/** How wide (left, right) or tall (top, bottom) the pinned strip is, in panel pixels. */
+export function pinThickness(pages: Page[], pin: Pin, gap: number): number {
+  const across = pin.edge === "left" || pin.edge === "right";
+  const axis: Axis = across ? "columns" : "rows";
+  const page = pages[pin.page]!;
+  const laid = trackSpans(parseTracks(page.grid[axis]), innerSize(axis, gap), gap);
+  const w = pin.placement;
+  const first = (across ? w.col : w.row) - 1;
+  const last = Math.min(first + (across ? w.colspan : w.rowspan), laid.length) - 1;
+  if (!laid[first] || !laid[last]) return 0;
+  return laid[last][0] + laid[last][1] - laid[first][0];
+}
+
+/** Where a page's grid sits on the panel, in panel pixels. */
+export interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The whole page inside its margin, or, for a page the pinned strip is not on,
+ * what the strip leaves: it and a gap come off its edge.
+ */
+export function pageFrame(gap: number, reserved: { edge: Edge; thickness: number } | null): Frame {
+  const frame = {
+    x: gap,
+    y: gap,
+    width: innerSize("columns", gap),
+    height: innerSize("rows", gap),
+  };
+  if (!reserved) return frame;
+  const room = reserved.thickness + gap;
+  switch (reserved.edge) {
+    case "left":
+      return { ...frame, x: frame.x + room, width: frame.width - room };
+    case "right":
+      return { ...frame, width: frame.width - room };
+    case "top":
+      return { ...frame, y: frame.y + room, height: frame.height - room };
+    case "bottom":
+      return { ...frame, height: frame.height - room };
+  }
 }

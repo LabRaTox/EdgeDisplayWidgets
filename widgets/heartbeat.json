@@ -10,6 +10,7 @@
   "category": "system",
   "accent": "#f43f5e",
   "symbol": "ti:heartbeat",
+  "pinnable": true,
   "modules": [
     "heartbeat"
   ],

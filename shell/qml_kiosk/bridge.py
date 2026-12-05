@@ -83,6 +83,7 @@ class Bridge(QObject):
         self._pages: list[dict] = []
         #: The page in view, as Main.qml last reported it.
         self._page = 0
+        self._pin: dict | None = None
         #: Last payload per module, so a widget mounting later is not blank.
         self._cache: dict = {}
         self._strings: dict = {}
@@ -206,11 +207,13 @@ class Bridge(QObject):
                         "rowspan": int(w.get("rowspan", 1) or 1),
                         "variant": w.get("variant") or "",
                         "options": w.get("options") or {},
+                        "pinned": w.get("pinned") is True,
                     }
                     for w in page.get("widgets", [])
                 ],
             })
-        self._pages = pages
+        # A pinned strip stays put while the pages swipe; they share the rest.
+        self._pages, self._pin = grid.split_pin(pages)
 
     def _look(self) -> tuple:
         return (self._theme, self._metrics, self._effects, self._wallpapers)
@@ -220,8 +223,10 @@ class Bridge(QObject):
         # rebuilt even when the layout itself stayed the same.
         # So are the texts: `tr()` is read when a tile is built, so a new
         # language only reaches the display through a rebuild.
-        ids = sorted({w["id"] for page in self._pages for w in page["widgets"]})
-        return (self._pages, [(i, view_version(i)) for i in ids], self._strings)
+        ids = {w["id"] for page in self._pages for w in page["widgets"]}
+        if self._pin:
+            ids.add(self._pin["widget"]["id"])
+        return (self._pages, self._pin, [(i, view_version(i)) for i in sorted(ids)], self._strings)
 
     def reload(self) -> None:
         """Re-read the config after the settings window saved it.
@@ -291,6 +296,24 @@ class Bridge(QObject):
     @Property("QVariant", notify=pagesChanged)
     def pages(self):
         return self._pages
+
+    @Property("QVariant", notify=pagesChanged)
+    def pin(self):
+        """The pinned strip: its placement and its edge, or None.
+
+        See grid.split_pin. The window draws it once, outside the pages.
+        """
+        if not self._pin:
+            return None
+        return {"widget": self._pin["widget"], "edge": self._pin["edge"]}
+
+    @Slot(float, float, result=float)
+    def pinThickness(self, total: float, gap: float) -> float:
+        """The pinned strip's width (left, right) or height (top, bottom) in pixels.
+
+        `total` is the whole page along that axis, as its own page had it.
+        """
+        return grid.pin_thickness(self._pin, total, gap) if self._pin else 0.0
 
     # ------------------------------------------------------------ navigation
     @Property(int, notify=currentPageChanged)
@@ -539,5 +562,5 @@ class Bridge(QObject):
 
     @Slot(result=str)
     def summary(self) -> str:
-        widgets = sum(len(p["widgets"]) for p in self._pages)
+        widgets = sum(len(p["widgets"]) for p in self._pages) + (1 if self._pin else 0)
         return f"{len(self._pages)} Seiten, {widgets} Widgets"
