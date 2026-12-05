@@ -179,6 +179,10 @@ class PageShortcuts:
             self.triggers[shortcut_id] = str(getattr(value, "value", value) or "")
         keys = ", ".join(f"{k} = {v or '-'}" for k, v in self.triggers.items())
         logger.info(f"page shortcuts registered: {keys}")
+        if self.triggers and not any(self.triggers.values()):
+            # The question was dismissed once; the desktop does not ask again.
+            logger.info("page shortcuts have no keys yet: set them under 'Edge Dashboard' "
+                        "in the desktop's shortcut settings")
 
     def _on_message(self, message: Message) -> None:
         if message.message_type != MessageType.SIGNAL:
