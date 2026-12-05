@@ -178,6 +178,34 @@ def test_hub_instantiates_only_enabled_modules():
     assert hub.modules["tick"].interval == 0.1
 
 
+def test_hub_hands_a_module_the_options_of_its_tiles():
+    seen: dict[str, dict] = {}
+
+    @register_module
+    class Tiled(Module):
+        name = "tiled"
+
+        def __init__(self, config):
+            super().__init__(config)
+            seen[self.name] = config
+
+        async def poll(self):
+            return {}
+
+    page = {
+        "id": "p", "grid": {"columns": "1fr 1fr", "rows": "1fr"},
+        "widgets": [
+            {"id": "tiled", "col": 1, "row": 1, "options": {"entries": ["a"]}},
+            {"id": "tiled", "col": 2, "row": 1},
+            {"id": "other", "col": 2, "row": 1, "options": {"entries": ["x"]}},
+        ],
+    }
+    cfg = AppConfig(modules={"tiled": ModuleConfig(enabled=True)}, pages=[page])
+    Hub(cfg)._instantiate()
+    # Only tiles of the widget named like the module, and only those with options.
+    assert seen["tiled"]["tile_options"] == [{"entries": ["a"]}]
+
+
 @pytest.mark.asyncio
 async def test_hub_polls_caches_and_replays_to_new_clients():
     counter = {"n": 0}

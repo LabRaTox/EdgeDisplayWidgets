@@ -435,6 +435,13 @@ seine Werte vom Server erfragen, statt sie fest zu nennen:
 setzt lesbare Beschriftungen dazu. Der Wert landet unverändert in `options`
 des Widgets.
 
+Auch das Modul sieht die Optionen, wenn das Widget so heißt wie das Modul:
+Seine Konfiguration enthält dann `tile_options`, ein Dict pro Kachel dieses
+Widgets, an der Optionen gesetzt sind. So bekommt jede YouTube-Kachel eine
+eigene Liste: Das Modul löst die Listen aller Kacheln auf und schickt sie unter
+`tiles`, nach der Zeile, wie sie geschrieben wurde, und jede Kachel holt sich
+dort ihre Zeilen.
+
 Ein Feld kann von anderen abhängen: `"depends_on": {"display": "analog"}`
 zeigt es nur, solange `display` auf `analog` steht, und eine Liste
 (`{"scheme": ["night", "light"]}`) erlaubt mehrere Werte. Die Uhr nutzt das,

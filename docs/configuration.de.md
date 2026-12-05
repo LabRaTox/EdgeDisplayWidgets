@@ -160,6 +160,8 @@ modules:
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # Video-Adresse
       - "fh-i7gw4Dwg"                                   # oder die reine ID
       - "https://www.youtube.com/playlist?list=PL..."   # oder eine Playlist
+                           # eine Kachel mit `options: {entries: [...]}` in ihrer
+                           # Platzierung zeigt stattdessen ihre eigene Liste
 
   disk_usage:
     enabled: true

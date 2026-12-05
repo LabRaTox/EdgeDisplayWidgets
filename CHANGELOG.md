@@ -35,6 +35,10 @@
   shrink a little to fit before they scroll. On a wide tile a day's high
   and low sit side by side, and with both strips on a tight tile the
   location line makes room for them
+- **A YouTube list per tile**: Configure on a YouTube tile has an own list
+  under This space. A tile with a list of its own shows only that, a tile
+  without one shows the shared list from the plugin settings. Modules see
+  the options of their widget's tiles as `tile_options`
 
 ### Changed
 

@@ -148,6 +148,15 @@ class YoutubeModule(Module):
     def __init__(self, config: dict[str, Any]) -> None:
         super().__init__(config)
         self.raw_entries: list[Any] = list(config.get("entries", []) or [])
+        # Lists a tile has of its own (the tile's `entries` option). Resolved
+        # alongside and sent keyed by the line as written, see `poll`.
+        self.tile_entries: list[str] = list(dict.fromkeys(
+            line.strip()
+            for tile in config.get("tile_options") or []
+            for line in (tile.get("entries") or [])
+            if isinstance(line, str) and line.strip()
+        ))
+        self._by_source: dict[str, dict[str, Any]] = {}
         cache_path = config.get(
             "cache_path", "~/.cache/edge-dashboard/youtube.json"
         )
@@ -181,50 +190,73 @@ class YoutubeModule(Module):
             logger.warning(f"youtube: cache save failed: {exc}")
 
     async def _resolve_all(self) -> None:
-        resolved: list[dict[str, Any]] = []
         # Skip the HTTP client entirely when nothing is configured —
         # avoids opening a connection pool we'd immediately tear down.
-        if not self.raw_entries:
+        if not self.raw_entries and not self.tile_entries:
             self._resolved = []
+            self._by_source = {}
             return
 
+        # An entry in the shared list and in a tile's, or in two tiles, is
+        # fetched once per round: a playlist's feed is asked every time.
+        done: dict[str, dict[str, Any] | None] = {}
+
+        async def once(raw: Any) -> dict[str, Any] | None:
+            key = raw.strip() if isinstance(raw, str) else repr(raw)
+            if key not in done:
+                done[key] = await self._resolve(client, raw)
+            return done[key]
+
         async with httpx.AsyncClient(timeout=10.0) as client:
+            resolved: list[dict[str, Any]] = []
             for raw in self.raw_entries:
                 if isinstance(raw, str) and not raw.strip():
                     continue                    # a blank line, not a mistake
-                pair = _parse_entry(raw)
-                if pair is None:
-                    logger.warning(f"youtube: unparseable entry: {raw!r}")
-                    continue
-                kind, ident = pair
-                key = f"{kind}:{ident}"
-                meta = self._cache.get(key)
-                if not meta:
-                    meta = await self._fetch_oembed(client, kind, ident)
-                    if meta:
-                        self._cache[key] = meta
-                if meta:
-                    entry = {"kind": kind, "id": ident, **meta}
-                else:
-                    # Even unresolved entries are surfaced — the frontend can
-                    # still build a playable link and a fallback thumbnail.
-                    entry = {
-                        "kind": kind,
-                        "id": ident,
-                        "title": ident,
-                        "author": "",
-                        "thumbnail": _fallback_thumbnail(kind, ident),
-                    }
-                if kind == "playlist":
-                    entry["start"] = _start_video(raw)
-                    entry["items"] = await self._fetch_items(client, ident)
-                    # A playlist has no thumbnail of its own to fall back
-                    # on; its first video's is the next best thing.
-                    if not entry.get("thumbnail") and entry["items"]:
-                        entry["thumbnail"] = entry["items"][0]["thumbnail"]
-                resolved.append(entry)
+                entry = await once(raw)
+                if entry is not None:
+                    resolved.append(entry)
+            by_source: dict[str, dict[str, Any]] = {}
+            for line in self.tile_entries:
+                entry = await once(line)
+                if entry is not None:
+                    by_source[line] = entry
         self._resolved = resolved
+        self._by_source = by_source
         self._save_cache()
+
+    async def _resolve(self, client: httpx.AsyncClient, raw: Any) -> dict[str, Any] | None:
+        """One entry with its title and thumbnail, or None when it cannot be read."""
+        pair = _parse_entry(raw)
+        if pair is None:
+            logger.warning(f"youtube: unparseable entry: {raw!r}")
+            return None
+        kind, ident = pair
+        key = f"{kind}:{ident}"
+        meta = self._cache.get(key)
+        if not meta:
+            meta = await self._fetch_oembed(client, kind, ident)
+            if meta:
+                self._cache[key] = meta
+        if meta:
+            entry = {"kind": kind, "id": ident, **meta}
+        else:
+            # Even unresolved entries are surfaced — the frontend can
+            # still build a playable link and a fallback thumbnail.
+            entry = {
+                "kind": kind,
+                "id": ident,
+                "title": ident,
+                "author": "",
+                "thumbnail": _fallback_thumbnail(kind, ident),
+            }
+        if kind == "playlist":
+            entry["start"] = _start_video(raw)
+            entry["items"] = await self._fetch_items(client, ident)
+            # A playlist has no thumbnail of its own to fall back
+            # on; its first video's is the next best thing.
+            if not entry.get("thumbnail") and entry["items"]:
+                entry["thumbnail"] = entry["items"][0]["thumbnail"]
+        return entry
 
     async def _fetch_items(self, client: httpx.AsyncClient, ident: str) -> list[dict[str, str]]:
         """The videos of a playlist, fresh when the feed answers, cached when not."""
@@ -264,13 +296,19 @@ class YoutubeModule(Module):
         # Retry any entries that still have a placeholder title, and fetch the
         # playlists again: their videos change, their titles rarely do. The
         # first poll follows setup directly, which has just fetched them.
+        every = [*self._resolved, *self._by_source.values()]
         if self._polled and (
-            any(r.get("title") == r.get("id") for r in self._resolved)
-            or any(r.get("kind") == "playlist" for r in self._resolved)
+            any(r.get("title") == r.get("id") for r in every)
+            or any(r.get("kind") == "playlist" for r in every)
         ):
             await self._resolve_all()
         self._polled = True
-        return {"entries": list(self._resolved)}
+        # `entries` is the shared list. A tile with a list of its own looks
+        # its lines up in `tiles`, keyed by the line as it was written.
+        payload: dict[str, Any] = {"entries": list(self._resolved)}
+        if self._by_source:
+            payload["tiles"] = dict(self._by_source)
+        return payload
 
 
 def _fallback_thumbnail(kind: str, ident: str) -> str | None:

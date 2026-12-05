@@ -21,6 +21,10 @@ Item {
     readonly property var moduleNames: ["youtube"]
     property var payload: null
     property bool compact: false
+    /* The tile's options: `entries` is a list of its own, by the lines as
+       written; empty, the tile shows the shared list. */
+    property var options: ({})
+    onOptionsChanged: if (payload) { key = ""; receive("youtube", payload) }
 
     property bool resumeMedia: false
 
@@ -57,6 +61,21 @@ Item {
     function receive(module, data) {
         payload = data
         var incoming = (data && data.entries) || []
+        // Blank lines a tile's list kept from editing do not count.
+        var own = []
+        var lines = (options && options.entries) || []
+        for (var l = 0; l < lines.length; l++)
+            if (String(lines[l]).trim() !== "") own.push(String(lines[l]).trim())
+        if (own.length > 0) {
+            // The tile's own lines, in its order; a line the module could
+            // not read is left out, as in the shared list.
+            var tiles = (data && data.tiles) || {}
+            incoming = []
+            for (var o = 0; o < own.length; o++) {
+                var found = tiles[own[o]]
+                if (found) incoming.push(found)
+            }
+        }
         var next = []
         for (var k = 0; k < incoming.length; k++) {
             var e = incoming[k]

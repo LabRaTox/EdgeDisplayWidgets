@@ -293,3 +293,47 @@ async def test_blank_lines_are_skipped_without_a_warning(tmp_path: Path, monkeyp
     assert [e["id"] for e in data["entries"]] == ["dQw4w9WgXcQ"]
     assert warnings == []
     assert len(seen) == 1
+
+
+# ------------------------------------------------------- a list per tile
+
+
+@pytest.mark.asyncio
+async def test_tile_lists_are_resolved_and_sent_by_their_line(tmp_path: Path, monkeypatch):
+    fake_youtube(monkeypatch)
+    mod = YoutubeModule({
+        "entries": ["dQw4w9WgXcQ"],
+        "tile_options": [
+            {"entries": [" https://youtu.be/fh-i7gw4Dwg ", "", "nonsense!"]},
+            {"entries": ["dQw4w9WgXcQ"]},
+            {"variant": "compact"},
+        ],
+        "cache_path": str(tmp_path / "yt.json"),
+    })
+    await mod.setup()
+    data = await mod.poll()
+    # The shared list stays as it was; the tiles' lines come keyed as written, trimmed.
+    assert [e["id"] for e in data["entries"]] == ["dQw4w9WgXcQ"]
+    assert set(data["tiles"]) == {"https://youtu.be/fh-i7gw4Dwg", "dQw4w9WgXcQ"}
+    assert data["tiles"]["https://youtu.be/fh-i7gw4Dwg"]["id"] == "fh-i7gw4Dwg"
+
+
+@pytest.mark.asyncio
+async def test_without_tile_lists_the_payload_is_unchanged(tmp_path: Path, monkeypatch):
+    fake_youtube(monkeypatch)
+    mod = YoutubeModule({"entries": ["dQw4w9WgXcQ"], "cache_path": str(tmp_path / "yt.json")})
+    await mod.setup()
+    assert set(await mod.poll()) == {"entries"}
+
+
+@pytest.mark.asyncio
+async def test_an_entry_in_several_lists_is_fetched_once(tmp_path: Path, monkeypatch):
+    seen = fake_youtube(monkeypatch)
+    playlist = "https://www.youtube.com/playlist?list=PLabcdefghijklmnop"
+    mod = YoutubeModule({
+        "entries": [playlist],
+        "tile_options": [{"entries": [playlist]}, {"entries": [" " + playlist]}],
+        "cache_path": str(tmp_path / "yt.json"),
+    })
+    await mod.setup()
+    assert sum("feeds/videos.xml" in url for url in seen) == 1

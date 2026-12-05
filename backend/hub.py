@@ -80,8 +80,19 @@ class Hub:
             if cls is None:
                 logger.warning(f"module '{name}' enabled in config but no producer found")
                 continue
+            cfg = mod_cfg.model_dump()
+            # The per-tile options of the widget named like the module, so a
+            # module can serve each tile its own (YouTube: a list per tile).
+            tiles = [
+                dict(w.options)
+                for page in self.config.pages
+                for w in page.widgets
+                if w.id == name and w.options
+            ]
+            if tiles:
+                cfg["tile_options"] = tiles
             try:
-                module = cls(mod_cfg.model_dump())
+                module = cls(cfg)
             except Exception as exc:
                 logger.exception(f"failed to instantiate module '{name}': {exc}")
                 continue

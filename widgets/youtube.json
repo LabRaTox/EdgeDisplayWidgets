@@ -12,5 +12,14 @@
   "symbol": "ti:brand-youtube",
   "modules": [
     "youtube"
+  ],
+  "options": [
+    {
+      "key": "entries",
+      "type": "list",
+      "label_key": "settings.widget.youtube.entries",
+      "help_key": "settings.widget.youtube.entries_help",
+      "placeholder_key": "settings.mod.youtube.entries_placeholder"
+    }
   ]
 }

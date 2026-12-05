@@ -159,6 +159,8 @@ modules:
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # video URL
       - "fh-i7gw4Dwg"                                   # bare 11-char ID
       - "https://www.youtube.com/playlist?list=PL..."   # playlist
+                           # a tile with `options: {entries: [...]}` in its
+                           # placement shows its own list instead
 
   disk_usage:
     enabled: true
