@@ -162,7 +162,7 @@ def test_metric_imperial_units_in_request_params():
 
 # ------------------------------------------------------------ place search
 
-from backend.modules.weather import GEOCODING_URL, search_places  # noqa: E402
+from backend.modules.weather import GEOCODING_URL, POSTCODE_URL, search_places  # noqa: E402
 
 _PLACES = {
     "results": [
@@ -188,6 +188,8 @@ def geocoder(monkeypatch):
     asked: list[dict[str, str]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url).startswith(POSTCODE_URL):
+            return httpx.Response(404, json={})       # Zippopotam knows none of these
         assert str(request.url).startswith(GEOCODING_URL)
         asked.append(dict(request.url.params))
         return httpx.Response(200, json=_PLACES)
@@ -200,6 +202,20 @@ def geocoder(monkeypatch):
 
     monkeypatch.setattr("backend.modules.weather.httpx.AsyncClient", patched_client)
     return asked
+
+
+_MAINZ = {"results": [
+    {"name": "Mainz", "admin1": "Bayern", "country_code": "DE", "latitude": 47.839, "longitude": 11.958},
+    {"name": "Mainz", "admin1": "Rheinland-Pfalz", "admin2": "Mainz", "country_code": "DE",
+     "latitude": 49.98419, "longitude": 8.2791, "timezone": "Europe/Berlin"},
+]}
+
+
+@pytest.mark.asyncio
+async def test_broken_coordinates_are_taken_from_open_meteo_in_the_right_state(postcodes):
+    place = (await search_places("55116", language="de"))[0]
+    assert (place["label"], place["lat"], place["lon"]) == ("Mainz, Rheinland-Pfalz", 49.9842, 8.2791)
+    assert place["timezone"] == "Europe/Berlin"
 
 
 @pytest.mark.asyncio
@@ -252,6 +268,70 @@ async def test_too_short_asks_nothing(geocoder):
     assert geocoder == []
 
 
+_ZIPPO = {
+    "de/10115": {"country": "Germany", "country abbreviation": "DE", "places": [
+        {"place name": "Berlin", "state": "Berlin", "latitude": "52.532", "longitude": "13.3922"}]},
+    # Zippopotam's own data: latitude and longitude broken for Dresden.
+    "de/01067": {"country": "Germany", "country abbreviation": "DE", "places": [
+        {"place name": "Dresden", "state": "Sachsen", "latitude": "14612", "longitude": "51.05"}]},
+    "de/55116": {"country": "Germany", "country abbreviation": "DE", "places": [
+        {"place name": "Mainz", "state": "Rheinland-Pfalz", "latitude": "07315", "longitude": "50.001"}]},
+    "us/10115": {"country": "United States", "country abbreviation": "US", "places": [
+        {"place name": "New York City", "state": "New York", "latitude": "40.8111", "longitude": "-73.9642"}]},
+    "us/19901": {"country": "United States", "country abbreviation": "US", "places": [
+        {"place name": "Dover", "state": "Delaware", "latitude": "39.1564", "longitude": "-75.4955"}]},
+}
+
+
+@pytest.fixture
+def postcodes(monkeypatch):
+    """Zippopotam with `_ZIPPO`, Open-Meteo with `_PLACES`; records the URLs asked."""
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        if str(request.url).startswith(POSTCODE_URL):
+            key = request.url.path.strip("/")
+            return httpx.Response(200, json=_ZIPPO[key]) if key in _ZIPPO else httpx.Response(404, json={})
+        if request.url.params.get("name") == "Mainz":
+            return httpx.Response(200, json=_MAINZ)
+        return httpx.Response(200, json=_PLACES)
+
+    real_client = httpx.AsyncClient
+
+    def patched_client(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr("backend.modules.weather.httpx.AsyncClient", patched_client)
+    return asked
+
+
+@pytest.mark.asyncio
+async def test_a_german_postal_code_finds_the_german_town(postcodes):
+    places = await search_places("10115", language="de")
+    assert [(p["label"], p["country_code"], p["lat"]) for p in places] == [("Berlin", "DE", 52.532)]
+    assert not any(url.startswith(GEOCODING_URL) for url in postcodes)
+    # In English the country has to be named, and "Deutschland" counts too.
+    for query in ("10115, DE", "10115, Deutschland", "10115, Germany"):
+        assert (await search_places(query, language="en"))[0]["label"] == "Berlin"
+
+
+@pytest.mark.asyncio
+async def test_a_state_abbreviation_asks_the_us_first_in_english(postcodes):
+    places = await search_places("Dover, DE, 19901", language="en")
+    assert places[0]["label"] == "Dover, DE"
+    assert postcodes[0].endswith("/us/19901")
+
+
+@pytest.mark.asyncio
+async def test_broken_or_unknown_postal_codes_fall_back_to_open_meteo(postcodes):
+    await search_places("01067", language="de")
+    assert postcodes[-1].startswith(GEOCODING_URL)
+    await search_places("61701", language="en")
+    assert postcodes[-1].startswith(GEOCODING_URL)
+
+
 def test_places_route(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
@@ -285,3 +365,10 @@ def test_two_spare_hours_are_fetched_and_the_count_asked_for_is_passed_on():
     assert mod._normalize(_FAKE_RESPONSE)["hours_ahead"] == 8
     # 0 still asks Open-Meteo for its own default, as before.
     assert WeatherModule({"forecast_hours": 0})._params["forecast_hours"] == 0
+
+
+@pytest.mark.asyncio
+async def test_only_ascii_digits_are_a_postal_code(postcodes):
+    # Arabic-Indic digits pass str.isdigit(); they are a name to Open-Meteo, not a code.
+    await search_places("\u0661\u0660\u0661\u0661\u0665", language="de")
+    assert not any(url.startswith(POSTCODE_URL) for url in postcodes)

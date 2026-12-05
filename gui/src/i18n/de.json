@@ -82,7 +82,7 @@
   "actions.empty": "Noch keine Kachel angelegt.",
   "actions.secret_hidden": "Aus Sicherheitsgründen ausgeblendet und beim Speichern unverändert übernommen.",
   "weather.place": "Ort",
-  "weather.place_help": "Nach Postleitzahl suchen, oder nach einer Stadt mit Bundesland oder Land, etwa „Mainz, Rheinland-Pfalz“. Das Wetter kommt von Open-Meteo, ohne Konto und ohne Schlüssel.",
+  "weather.place_help": "Nach Postleitzahl suchen, oder nach einer Stadt mit Bundesland oder Land, etwa „Mainz, Rheinland-Pfalz“. Postleitzahlen schlägt Zippopotam nach, Orte und Wetter kommen von Open-Meteo, alles ohne Konto und ohne Schlüssel.",
   "weather.search_placeholder": "Postleitzahl, oder Stadt, Land",
   "weather.searching": "Suche …",
   "weather.no_results": "Kein Ort gefunden. Mit Postleitzahl versuchen, oder Bundesland oder Land dazuschreiben.",

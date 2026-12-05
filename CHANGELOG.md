@@ -58,6 +58,10 @@
 - The hourly strip showed one hour less than "hours ahead" from half past
   the hour on: the forecast starts at the current hour, which the tile drops
   by then. Two spare hours are fetched now, and the tile shows the count set
+- A German, Austrian or Swiss postal code in the weather's place search
+  found a town in the US or nothing: Open-Meteo knows few of them. Postal
+  codes are looked up at Zippopotam now, in the countries of the window's
+  language or the one named with the code (`10115, DE`)
 
 ## 1.8.0 · 5 December 2026
 
