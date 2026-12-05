@@ -60,6 +60,7 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 | `gpu` | `gpu` | NVIDIA or AMD usage, VRAM, temperature, power |
 | `sensors` | `sensors` | Every hwmon temperature as a table |
 | `sensor_focus` | `sensors` | One or two chosen sensors as a curve or dials |
+| `sensor_history` | none | Any reading over five minutes to a day: load, temperature, power, network |
 | `disk_usage` | `disk_usage` | Fill level per mount point |
 | `top_processes` | `top_processes` | The busiest processes |
 | `weather` | `weather` | Current weather and hourly forecast (Open-Meteo) |

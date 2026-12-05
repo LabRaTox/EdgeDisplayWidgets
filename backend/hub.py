@@ -14,6 +14,7 @@ from loguru import logger
 
 from . import modules as modules_pkg
 from . import plugins
+from .history import History
 from .modules.base import Module, get_registry
 
 if TYPE_CHECKING:
@@ -38,6 +39,9 @@ class Hub:
         self.modules: dict[str, Module] = {}
         self._tasks: list[asyncio.Task[None]] = []
         self._last: dict[str, dict[str, Any]] = {}
+        #: The last day of every graphable reading, for the history widget.
+        #: It outlives a reload: saving a setting should not empty the graphs.
+        self.history = History()
         self._clients: set[WSLike] = set()
         self._lock = asyncio.Lock()
         # Separate from `_lock`, which guards the client set: a reload awaits
@@ -151,6 +155,7 @@ class Hub:
                 previous = self._last.get(module.name)
                 unchanged = previous is not None and previous["data"] == data
                 self._last[module.name] = payload
+                self._remember(module.name, data, payload["ts"])
                 if not (module.dedupe and unchanged):
                     await self._broadcast(payload)
             except asyncio.CancelledError:
@@ -176,11 +181,19 @@ class Hub:
         }
         previous = self._last.get(module_name)
         self._last[module_name] = payload
+        self._remember(module_name, data, payload["ts"])
         module = self.modules.get(module_name)
         unchanged = previous is not None and previous["data"] == data
         if unchanged and module is not None and module.dedupe:
             return
         await self._broadcast(payload)
+
+    def _remember(self, module_name: str, data: Any, ts: float) -> None:
+        """Hand a payload to the history. A fault there never stops a poll."""
+        try:
+            self.history.record(module_name, data, ts)
+        except Exception as exc:
+            logger.warning(f"history: could not record '{module_name}': {exc}")
 
     async def publish(self, event: str, **fields: Any) -> None:
         """Broadcast a non-module control frame, e.g. ``event="settings"``.

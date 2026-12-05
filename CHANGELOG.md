@@ -4,6 +4,12 @@
 
 ### New
 
+- **Sensor history** widget: the course of any reading over five minutes to a
+  day. CPU load and clock, memory, swap, the network, every value of every
+  graphics card, each hwmon temperature and the outside weather can be
+  picked per tile. The backend keeps the last day of each in memory, so the
+  graph is full when the tile appears and survives a layout save; it starts
+  empty after a backend restart
 - **Burn-in protection** under `System`: the picture moves by one pixel every
   few minutes, and a night window dims the display or turns it black. A tap
   wakes it for a few minutes without pressing anything. The Xeneon Edge does

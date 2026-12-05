@@ -64,6 +64,7 @@ Einzelheiten je Desktop stehen in [Einrichtung und Entwicklung](docs/setup.de.md
 | `gpu` | `gpu` | Auslastung, Speicher, Temperatur und Leistung einer NVIDIA- oder AMD-Karte |
 | `sensors` | `sensors` | Alle Temperaturen aus hwmon als Tabelle |
 | `sensor_focus` | `sensors` | Ein oder zwei gewählte Sensoren als Kurve oder Ring |
+| `sensor_history` | keins | Ein beliebiger Messwert über fünf Minuten bis einen Tag: Last, Temperatur, Leistung, Netzwerk |
 | `disk_usage` | `disk_usage` | Belegung je eingehängtem Datenträger |
 | `top_processes` | `top_processes` | Die aufwendigsten Prozesse |
 | `weather` | `weather` | Aktuelles Wetter und Vorhersage (Open-Meteo) |

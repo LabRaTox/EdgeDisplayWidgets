@@ -13,6 +13,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import time
 from contextlib import asynccontextmanager
 from copy import deepcopy
 from importlib.metadata import PackageNotFoundError
@@ -510,6 +511,32 @@ def _module_choices(hub: Any, module: str) -> tuple[list[str], list[str]]:
     return values, labels
 
 
+def _ui_strings(language: str) -> dict[str, str]:
+    """The dashboard's texts in the display's language, for labels made here."""
+    if language in ("", "auto"):
+        language = (os.environ.get("LANG", "en") or "en")[:2].lower()
+    for code in (language, "en"):
+        path = FRONTEND_DIR / "locales" / f"{code}.json"
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def _history_choices(hub: Any, strings: dict[str, str]) -> tuple[list[str], list[str]]:
+    """Every reading the history has seen, for the history widget's picker.
+
+    Starts with an empty entry, like the sensor list. A reading appears once
+    its module has reported it, so a freshly started backend offers fewer.
+    """
+    entries = sorted(
+        ((m.id, f"{m.label(strings)} ({m.unit})") for m in hub.history.metrics()),
+        key=lambda entry: entry[1].casefold(),
+    )
+    return [""] + [i for i, _ in entries], [""] + [label for _, label in entries]
+
+
 def _sensor_choices(hub: Any) -> tuple[list[str], list[str]]:
     """The sensor ids currently reported, and a readable name for each.
 
@@ -965,6 +992,10 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 if source == "sensors":
                     field["options"] = ids
                     field["option_labels"] = labels
+                elif source == "history":
+                    field["options"], field["option_labels"] = _history_choices(
+                        current_hub(), _ui_strings(current_cfg().default_language)
+                    )
                 elif source:
                     values, names = _module_choices(current_hub(), source)
                     field["options"] = values
@@ -1013,6 +1044,20 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             entry["dependencies"] = manifest.get("dependencies") or {}
             entry["settings_page"] = plugin.settings_file is not None
         return entry
+
+    @app.get("/api/history")
+    async def get_history(id: str, window: float = 3600) -> JSONResponse:
+        """The recent course of one reading, for the history widget.
+
+        `id` is a metric id as `/api/widgets` offers it for a history field,
+        `window` the span in seconds (one minute to one day). The answer has at
+        most a few hundred points however long the window is.
+        """
+        strings = _ui_strings(current_cfg().default_language)
+        result = current_hub().history.query(id, window, time.time(), strings)
+        if result is None:
+            raise HTTPException(status_code=404, detail="no such reading yet")
+        return JSONResponse(result, headers=_NO_STORE)
 
     @app.get("/locales/{code}.json")
     async def get_locale(code: str) -> JSONResponse:

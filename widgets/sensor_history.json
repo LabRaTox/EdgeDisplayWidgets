@@ -1,0 +1,51 @@
+{
+  "name": {
+    "de": "Sensor-Verlauf",
+    "en": "Sensor history"
+  },
+  "summary": {
+    "de": "Der Verlauf eines beliebigen Messwerts über fünf Minuten bis einen Tag: Last, Temperatur, Leistung, Netzwerk.",
+    "en": "The course of any reading over five minutes to a day: load, temperature, power, network."
+  },
+  "category": "monitoring",
+  "accent": "#14b8a6",
+  "symbol": "ti:chart-line",
+  "modules": [],
+  "options": [
+    {
+      "key": "metric",
+      "type": "select",
+      "label_key": "settings.widget.sensor_history.metric",
+      "help_key": "settings.widget.sensor_history.metric_help",
+      "default": "",
+      "options_source": "history"
+    },
+    {
+      "key": "window",
+      "type": "select",
+      "label_key": "settings.widget.sensor_history.window",
+      "default": "3600",
+      "options": ["300", "900", "3600", "21600", "86400"],
+      "option_label_keys": [
+        "widget.sensor_history.span_300",
+        "widget.sensor_history.span_900",
+        "widget.sensor_history.span_3600",
+        "widget.sensor_history.span_21600",
+        "widget.sensor_history.span_86400"
+      ]
+    },
+    {
+      "key": "label",
+      "type": "text",
+      "label_key": "settings.widget.sensor_history.label",
+      "help_key": "settings.widget.sensor_history.label_help",
+      "default": ""
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "label_key": "settings.widget.sensor_history.color",
+      "default": ""
+    }
+  ]
+}

@@ -18,6 +18,8 @@ Item {
     property alias chart: chartLoader.item
     property var series: []
     property real maxValue: 100
+    /** Slots across the chart; the newest sample sits in the last one. */
+    property int samples: 60
     property var tickFormat: function (v) { return Math.round(v) + "" }
 
     /*
@@ -111,6 +113,7 @@ Item {
                 theme: root.theme
                 series: root.series
                 maxValue: root.maxValue
+                samples: root.samples
                 tickFormat: root.tickFormat
                 gapMs: root.gapMs
             }
