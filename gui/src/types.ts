@@ -62,8 +62,25 @@ export interface Settings {
   default_theme: string;
   /** "auto" | "en" | "de" — see AppConfig.default_language. */
   default_language: string;
+  display: DisplaySettings;
   modules: Record<string, ModuleSettings>;
   pages: Page[];
+}
+
+/** Burn-in protection, see DisplayConfig in backend/config.py. */
+export interface DisplaySettings {
+  pixel_shift: boolean;
+  pixel_shift_range: number;
+  pixel_shift_minutes: number;
+  night: {
+    enabled: boolean;
+    /** `HH:MM`, 24-hour clock. A start after the end runs over midnight. */
+    start: string;
+    end: string;
+    /** Percent of normal brightness; 0 is black. */
+    brightness: number;
+    wake_minutes: number;
+  };
 }
 
 /**

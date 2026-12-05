@@ -29,6 +29,41 @@ class LoggingConfig(BaseModel):
     as_json: bool = Field(default=False, alias="json")
 
 
+#: A time of day as `HH:MM`, 24-hour clock.
+CLOCK_TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class NightConfig(BaseModel):
+    """A daily window in which the display is dimmed or dark.
+
+    `start` after `end` runs over midnight: 23:00 to 07:00 is the night. A
+    tap during the window brings the display back for `wake_minutes`.
+    """
+
+    enabled: bool = False
+    start: str = Field(default="23:00", pattern=CLOCK_TIME)
+    end: str = Field(default="07:00", pattern=CLOCK_TIME)
+    #: Percent of normal brightness. 0 is black, and the kiosk then stops
+    #: drawing the pages altogether.
+    brightness: int = Field(default=0, ge=0, le=100)
+    wake_minutes: int = Field(default=2, ge=1, le=60)
+
+
+class DisplayConfig(BaseModel):
+    """Protection against image retention on a panel that is always on.
+
+    The Xeneon Edge does not answer DDC/CI, so its backlight cannot be set
+    from the PC. Everything here happens in the kiosk window: the content is
+    moved a few pixels now and then, and the night window lays black over it.
+    """
+
+    pixel_shift: bool = True
+    #: Largest offset from the home position, in pixels, either way.
+    pixel_shift_range: int = Field(default=3, ge=1, le=8)
+    pixel_shift_minutes: int = Field(default=5, ge=1, le=120)
+    night: NightConfig = Field(default_factory=NightConfig)
+
+
 class ModuleConfig(BaseModel):
     """Per-module config block.
 
@@ -142,6 +177,7 @@ class AppConfig(BaseModel):
     # window is a separate application: it cannot write anything the kiosk
     # keeps to itself, so what the window may change has to be server-side.
     default_language: str = "auto"
+    display: DisplayConfig = Field(default_factory=DisplayConfig)
     modules: dict[str, ModuleConfig] = Field(default_factory=dict)
     pages: list[PageConfig] = Field(default_factory=list)
 

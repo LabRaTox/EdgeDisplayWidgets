@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, api } from "../api/client";
-import type { AutostartStatus } from "../types";
+import { useDraft } from "../lib/useDraft";
+import { useStore } from "../store";
+import type { AutostartStatus, DisplaySettings } from "../types";
+import { SaveBar } from "./SaveBar";
 
 /**
- * Settings that live in the session rather than in the config file.
+ * Settings of this machine and its display.
  *
  * The autostart switch writes systemd user units and enables them, which is
  * why it saves immediately instead of going through the SaveBar: there is no
@@ -86,6 +89,180 @@ export function SystemView() {
           </div>
         )}
       </div>
+
+      <DisplayCard />
     </div>
+  );
+}
+
+/**
+ * Burn-in protection for the panel: the pixel shift and the night window.
+ *
+ * Unlike autostart this is part of the config, so it is a draft with the
+ * usual Save. The kiosk reads the block on its next reload, which the save
+ * triggers.
+ */
+function DisplayCard() {
+  const { t } = useTranslation();
+  const settings = useStore((s) => s.settings);
+  const saveSettings = useStore((s) => s.saveSettings);
+  const { draft, dirty, state, edit, reset, save } = useDraft<DisplaySettings>(
+    settings?.display ?? null,
+  );
+  if (!draft) return null;
+
+  const set = (patch: Partial<DisplaySettings>) => edit((d) => ({ ...d, ...patch }));
+  const setNight = (patch: Partial<DisplaySettings["night"]>) =>
+    edit((d) => ({ ...d, night: { ...d.night, ...patch } }));
+  const number = (value: string, min: number, max: number, fallback: number) => {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) && value !== "" ? Math.max(min, Math.min(max, n)) : fallback;
+  };
+
+  return (
+    <>
+      <div className="card">
+        <header>
+          <h3>{t("system.display")}</h3>
+        </header>
+        <p className="hint">{t("system.display_help")}</p>
+
+        <div className="row">
+          <label htmlFor="pixel-shift">{t("system.pixel_shift")}</label>
+          <div className="control">
+            <input
+              id="pixel-shift"
+              type="checkbox"
+              checked={draft.pixel_shift}
+              onChange={(e) => set({ pixel_shift: e.target.checked })}
+            />
+            <div className="hint">{t("system.pixel_shift_help")}</div>
+          </div>
+        </div>
+
+        {draft.pixel_shift && (
+          <div className="row">
+            <label>{t("system.pixel_shift_how")}</label>
+            <div className="control inline">
+              <label className="inline">
+                <span className="muted">{t("system.pixel_shift_range")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={8}
+                  style={{ width: 68 }}
+                  value={draft.pixel_shift_range}
+                  onChange={(e) =>
+                    set({ pixel_shift_range: number(e.target.value, 1, 8, draft.pixel_shift_range) })
+                  }
+                />
+                <span className="muted">px</span>
+              </label>
+              <label className="inline">
+                <span className="muted">{t("system.pixel_shift_every")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  style={{ width: 68 }}
+                  value={draft.pixel_shift_minutes}
+                  onChange={(e) =>
+                    set({
+                      pixel_shift_minutes: number(e.target.value, 1, 120, draft.pixel_shift_minutes),
+                    })
+                  }
+                />
+                <span className="muted">{t("system.minutes")}</span>
+              </label>
+            </div>
+          </div>
+        )}
+
+        <div className="row">
+          <label htmlFor="night">{t("system.night")}</label>
+          <div className="control">
+            <input
+              id="night"
+              type="checkbox"
+              checked={draft.night.enabled}
+              onChange={(e) => setNight({ enabled: e.target.checked })}
+            />
+            <div className="hint">{t("system.night_help")}</div>
+          </div>
+        </div>
+
+        {draft.night.enabled && (
+          <>
+            <div className="row">
+              <label>{t("system.night_time")}</label>
+              <div className="control inline">
+                <input
+                  type="time"
+                  value={draft.night.start}
+                  onChange={(e) => e.target.value && setNight({ start: e.target.value })}
+                />
+                <span className="muted">{t("system.night_until")}</span>
+                <input
+                  type="time"
+                  value={draft.night.end}
+                  onChange={(e) => e.target.value && setNight({ end: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="row">
+              <label htmlFor="night-brightness">{t("system.night_brightness")}</label>
+              <div className="control">
+                <div className="inline">
+                  <input
+                    id="night-brightness"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={draft.night.brightness}
+                    onChange={(e) => setNight({ brightness: Number(e.target.value) })}
+                  />
+                  <span className="muted">
+                    {draft.night.brightness === 0
+                      ? t("system.night_off")
+                      : `${draft.night.brightness} %`}
+                  </span>
+                </div>
+                <div className="hint">{t("system.night_brightness_help")}</div>
+              </div>
+            </div>
+            <div className="row">
+              <label htmlFor="night-wake">{t("system.night_wake")}</label>
+              <div className="control">
+                <div className="inline">
+                  <input
+                    id="night-wake"
+                    type="number"
+                    min={1}
+                    max={60}
+                    style={{ width: 68 }}
+                    value={draft.night.wake_minutes}
+                    onChange={(e) =>
+                      setNight({
+                        wake_minutes: number(e.target.value, 1, 60, draft.night.wake_minutes),
+                      })
+                    }
+                  />
+                  <span className="muted">{t("system.minutes")}</span>
+                </div>
+                <div className="hint">{t("system.night_wake_help")}</div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      <SaveBar
+        dirty={dirty}
+        state={state}
+        onReset={reset}
+        onSave={() => void save((display: DisplaySettings) => saveSettings({ display }))}
+      />
+    </>
   );
 }

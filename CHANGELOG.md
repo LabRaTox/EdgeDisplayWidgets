@@ -4,6 +4,12 @@
 
 ### New
 
+- **Burn-in protection** under `System`: the picture moves by one pixel every
+  few minutes, and a night window dims the display or turns it black. A tap
+  wakes it for a few minutes without pressing anything. The Xeneon Edge does
+  not answer DDC/CI, so the dimming is black laid over the picture; at 0 % the
+  pages are not drawn at all
+
 - **Layout designer**: the preview under `Layout` is now a design of the page
   drawn to the panel's scale. Drag a space's edge or a ruler line to resize a
   column or row, its corner to change how many cells it covers, its middle to

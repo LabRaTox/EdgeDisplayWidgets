@@ -31,7 +31,9 @@ logging:
   json: false          # true ⇒ one JSON object per line (for journald parsing)
 
 default_theme: "cyberpunk"   # cyberpunk | clean | steampunk | light | toxic | nightclub | industrial
+default_language: "auto"     # auto | en | de, for the display
 
+display: { ... }       # burn-in protection (below)
 modules: { ... }       # per-module settings (next section)
 pages:   [ ... ]       # page layouts (last section)
 ```
@@ -41,6 +43,36 @@ While bound to `127.0.0.1`, the backend only answers requests addressed to
 to resolve to this machine (DNS rebinding) from reading the API. Further names
 can be allowed with `EDGE_ALLOWED_HOSTS=name1,name2` in the environment of the
 service.
+
+### Burn-in protection
+
+The display runs all day, and a picture that never moves can leave a faint
+trace on the panel. The `display` block has two remedies, both set under
+**System** in the settings window:
+
+```yaml
+display:
+  pixel_shift: true          # move the picture by one pixel now and then
+  pixel_shift_range: 3       # at most this many pixels from home, either way
+  pixel_shift_minutes: 5     # one step every this many minutes
+  night:
+    enabled: false
+    start: "23:00"           # HH:MM; a start after the end runs over midnight
+    end: "07:00"
+    brightness: 0            # percent of normal; 0 is black
+    wake_minutes: 2          # a tap brings the display back for this long
+```
+
+The pixel shift walks the whole picture, wallpaper and page dots included,
+through every offset in the square one pixel at a time, so each pixel spends
+as long at every position. A one pixel step is not visible and is not
+animated, so it costs nothing between steps.
+
+The Xeneon Edge does not answer DDC/CI, so the PC cannot change its backlight.
+The night window therefore lays black over the picture. At `brightness: 0` the
+pages are not drawn at all, which also stops the widgets' timers and takes the
+load off the GPU. The first tap during the night only wakes the display, it
+does not press anything underneath.
 
 ## Module configuration
 

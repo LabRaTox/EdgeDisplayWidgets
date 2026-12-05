@@ -18,9 +18,42 @@ ApplicationWindow {
     height: 720
     color: theme ? theme["bg"] : "#0a0a0a"
     title: "Edge Dashboard"
+    /*
+     * Burn-in protection, part one: everything that stays put on the panel
+     * moves together by a pixel every few minutes (see display.py). One
+     * transform shared by the wallpaper, the pages, the scanlines and the page
+     * dots. A jump of one pixel is not seen, so it is not animated: an
+     * animation would keep the window redrawing for nothing.
+     */
+    Translate {
+        id: shift
+        x: bridge.shift[0]
+        y: bridge.shift[1]
+    }
+
+    /*
+     * Part two: the night window. The panel does not answer DDC/CI, so the
+     * backlight stays as it is and black goes on top. At 0 % the pages are not
+     * drawn at all, which also stops every widget's timers.
+     */
+    readonly property var night: bridge.display.night
+    property bool woken: false
+    readonly property bool dark: bridge.night && !woken
+    readonly property bool blackout: dark && night.brightness === 0
+
+    onDarkChanged: if (!bridge.night) woken = false
+
+    Timer {
+        id: wakeTimer
+        interval: Math.max(1, win.night.wake_minutes) * 60000
+        onTriggered: win.woken = false
+    }
+
     // Behind everything, so it has to come first.
     Wallpaper {
         anchors.fill: parent
+        transform: shift
+        visible: !win.blackout
         sources: bridge.wallpapers
         // While the pages are rebuilt there is no view, and falling back to 0
         // would fade to the first page's picture and back on every save.
@@ -58,6 +91,8 @@ ApplicationWindow {
     Loader {
         id: deck
         anchors.fill: parent
+        transform: shift
+        visible: !win.blackout
         sourceComponent: pagesComponent
         /** The page that was open, to return to it after the rebuild. */
         property int wanted: 0
@@ -277,6 +312,7 @@ ApplicationWindow {
             z: 200
             x: 0
             y: index * bridge.effects.scanline_period
+            transform: shift
             width: win.width
             height: bridge.effects.scanline_thickness
             color: bridge.effects.scanline_color
@@ -291,5 +327,27 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
+        transform: shift
+        visible: !win.blackout
+    }
+
+    /*
+     * The night window's black. It takes the first tap for itself, so waking
+     * the display does not also press whatever button was under the finger.
+     */
+    Rectangle {
+        anchors.fill: parent
+        z: 300
+        color: "black"
+        visible: win.dark
+        opacity: 1 - Math.max(0, Math.min(100, win.night.brightness)) / 100
+
+        MouseArea {
+            anchors.fill: parent
+            onPressed: {
+                win.woken = true;
+                wakeTimer.restart();
+            }
+        }
     }
 }

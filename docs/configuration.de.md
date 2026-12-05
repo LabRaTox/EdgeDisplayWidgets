@@ -34,6 +34,7 @@ logging:
 default_theme: "cyberpunk"
 default_language: "auto"   # auto | en | de, gilt für die Anzeige
 
+display: { ... }       # Einbrennschutz, siehe unten
 modules: { ... }       # je Modul, siehe unten
 pages:   [ ... ]       # Seitenlayouts, siehe unten
 ```
@@ -43,6 +44,36 @@ Solange es an `127.0.0.1` gebunden ist, beantwortet das Backend nur Anfragen an
 diesen Rechner umgebogen wurde (DNS-Rebinding), die API nicht auslesen.
 Weitere Namen erlaubt `EDGE_ALLOWED_HOSTS=name1,name2` in der Umgebung des
 Dienstes.
+
+### Einbrennschutz
+
+Das Display läuft den ganzen Tag, und ein Bild, das sich nie bewegt, kann eine
+schwache Spur auf dem Panel hinterlassen. Der Block `display` hat zwei
+Gegenmittel. Beide stellst du im Settings-Fenster unter **System** ein:
+
+```yaml
+display:
+  pixel_shift: true          # das Bild ab und zu um einen Pixel verschieben
+  pixel_shift_range: 3       # höchstens so viele Pixel in jede Richtung
+  pixel_shift_minutes: 5     # ein Schritt alle so viele Minuten
+  night:
+    enabled: false
+    start: "23:00"           # HH:MM, ein Start nach dem Ende geht über Mitternacht
+    end: "07:00"
+    brightness: 0            # Prozent der normalen Helligkeit, 0 ist schwarz
+    wake_minutes: 2          # so lange bleibt das Display nach einem Tippen hell
+```
+
+Der Pixel-Shift führt das ganze Bild, Hintergrund und Seitenpunkte
+eingeschlossen, Pixel für Pixel durch jede Position im Quadrat. So steht jeder
+Pixel gleich lange an jeder Stelle. Ein Schritt von einem Pixel fällt nicht
+auf und wird nicht animiert, zwischen den Schritten kostet er also nichts.
+
+Der Xeneon Edge reagiert nicht auf DDC/CI, der PC kann seine
+Hintergrundbeleuchtung also nicht ändern. Nachts legt der Kiosk deshalb Schwarz
+über das Bild. Bei `brightness: 0` werden die Seiten gar nicht gezeichnet. Dann
+stehen auch die Timer der Widgets still, und die Grafikkarte hat Pause. Das
+erste Tippen in der Nacht weckt nur das Display und löst darunter nichts aus.
 
 ## Module
 

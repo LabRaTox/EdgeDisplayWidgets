@@ -12,7 +12,10 @@ import os
 import pathlib
 import re
 import sys
+import time
+from datetime import datetime
 
+import display as display_module
 import grid
 import theme as theme_module
 import yaml
@@ -62,6 +65,10 @@ class Bridge(QObject):
     moduleUpdated = Signal(str)
     #: The video window has closed; whatever was paused for it may resume.
     videoClosed = Signal()
+    #: The `display` block of the config changed.
+    displayChanged = Signal()
+    #: The night window opened or closed, or the content moved.
+    protectionChanged = Signal()
 
     def __init__(self, url: str | None = None) -> None:
         super().__init__()
@@ -79,8 +86,22 @@ class Bridge(QObject):
         self._player: QProcess | None = None
         self._output = ""
         self._sprite: str | None = None
+        self._display: dict = display_module.settings(None)
+        #: Burn-in protection: whether the night window is open, where the
+        #: content sits now, and when it moves next (monotonic seconds).
+        self._night = False
+        self._shift_step = 0
+        self._shift_due = 0.0
         self._load_config()
         self._url = url or f"ws://127.0.0.1:{self._port}/ws"
+
+        # A coarse clock: the night window is minute-exact at best, and the
+        # content moves every few minutes. Nothing here runs per frame.
+        self._clock = QTimer(self)
+        self._clock.setInterval(15_000)
+        self._clock.timeout.connect(self._protect)
+        self._clock.start()
+        self._protect()
 
         self._socket = QWebSocket()
         self._socket.textMessageReceived.connect(self._on_message)
@@ -167,6 +188,7 @@ class Bridge(QObject):
         self._effects = theme_module.effects(name, THEMES_DIR, self._theme)
         self._wallpapers = theme_module.wallpapers(name)
         self._load_locale(cfg.get("default_language", "auto"))
+        self._display = display_module.settings(cfg.get("display"))
 
         pages = []
         for page in cfg.get("pages", []):
@@ -209,12 +231,63 @@ class Bridge(QObject):
         which drops running countdowns and unsaved note edits, and most saves
         (a module option, a quick action) do not touch the layout at all.
         """
-        look, layout = self._look(), self._layout()
+        look, layout, shown = self._look(), self._layout(), self._display
         self._load_config()
         if self._look() != look:
             self.themeChanged.emit()
         if self._layout() != layout:
             self.pagesChanged.emit()
+        if self._display != shown:
+            self.displayChanged.emit()
+            # A new range or a switched-off shift applies now, not at the
+            # next move, and a changed night window opens or closes now.
+            self._shift_due = 0.0
+            self._protect()
+
+    # -- burn-in protection ------------------------------------------------
+
+    def _protect(self) -> None:
+        """Open or close the night window, and move the content when due."""
+        changed = False
+        night = self._display["night"]
+        active = night["enabled"] and display_module.night_active(
+            datetime.now().time(), night["start"], night["end"]
+        )
+        if active != self._night:
+            self._night = active
+            changed = True
+
+        now = time.monotonic()
+        if not self._display["pixel_shift"]:
+            if self._shift_step:
+                self._shift_step = 0
+                changed = True
+        elif now >= self._shift_due:
+            if self._shift_due:
+                self._shift_step += 1
+                changed = True
+            self._shift_due = now + self._display["pixel_shift_minutes"] * 60
+        if changed:
+            self.protectionChanged.emit()
+
+    @Property("QVariant", notify=displayChanged)
+    def display(self):
+        """The `display` block, defaults filled in. See display.settings."""
+        return self._display
+
+    @Property(bool, notify=protectionChanged)
+    def night(self) -> bool:
+        """Whether the night window is open right now."""
+        return self._night
+
+    @Property("QVariant", notify=protectionChanged)
+    def shift(self):
+        """Where the content sits, as [x, y] pixels from its home position."""
+        if not self._display["pixel_shift"]:
+            return [0, 0]
+        walk = display_module.shift_offsets(self._display["pixel_shift_range"])
+        x, y = walk[self._shift_step % len(walk)]
+        return [x, y]
 
     @Property("QVariant", notify=pagesChanged)
     def pages(self):

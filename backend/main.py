@@ -374,6 +374,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
     return {
         "default_theme": cfg.default_theme,
         "default_language": cfg.default_language,
+        "display": cfg.display.model_dump(),
         "modules": modules,
         "pages": [p.model_dump() for p in cfg.pages],
     }
