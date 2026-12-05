@@ -74,6 +74,36 @@ pages are not drawn at all, which also stops the widgets' timers and takes the
 load off the GPU. The first tap during the night only wakes the display, it
 does not press anything underneath.
 
+### Graphics card
+
+`display.gpu` picks the graphics unit the display window runs on. It is set
+under **System**, **Display** in the settings window; saving a change restarts
+the window, because it picks its unit only at start.
+
+```yaml
+display:
+  gpu: auto                  # auto, nvidia, amd or intel
+```
+
+Video in a tile, such as the stream of the Twitch widget, is decoded by the
+graphics unit through VA-API. AMD and Intel can do that; on an NVIDIA card
+Chromium cannot use the decoder, so the processor decodes. On a PC with an
+NVIDIA card and AMD or Intel graphics in the processor (most Ryzen from the
+7000 series on, most Intel desktop chips), `auto` therefore runs the window on
+the processor graphics. Measured with a Twitch stream in a tile, that took the
+load from about 30 % of a core to 10 %. On a PC with only one unit `auto`
+leaves everything as it is.
+
+`nvidia` keeps the window on the NVIDIA card, `amd` or `intel` asks for that
+unit. Three variables in the kiosk service (`systemctl --user edit
+edge-kiosk.service`) override the config:
+
+| Variable | Effect |
+|---|---|
+| `EDGE_KIOSK_GPU` | `auto`, `nvidia`, `amd` or `intel`, takes precedence over `display.gpu` |
+| `EDGE_KIOSK_HWDEC=0` | no hardware decoding for video in a tile |
+| `EDGE_KIOSK_WEB=0` | no web pages in tiles at all; the Twitch widget opens its stream in the video window instead |
+
 ## Module configuration
 
 Each key under `modules:` matches a `Module` subclass's `name`. Common
@@ -363,6 +393,13 @@ their widgets. A right click on a space also configures its widget: the
 variant and the widget's own options for that space, and the plugin's
 settings, which every space with that widget shares. The rulers show every
 track's share and its width on the panel in pixels.
+
+To take a widget to another page with its settings, copy or cut it (right
+click, or `Ctrl+C` and `Ctrl+X`), open the other page and paste it onto a
+free cell or a space (right click, or `Ctrl+V`). Cut also removes the space;
+paste brings back one of the same size where it fits. The arrows next to
+`Delete page`, or a right click on a page's tab, move a page left or right.
+The first page is the one the kiosk starts on.
 
 A placement with an empty `id` is a space with no widget yet. The kiosk
 leaves it blank, so it also works as a deliberate gap.

@@ -1,4 +1,4 @@
-"""Fullscreen player for one YouTube embed, in its own process.
+"""Fullscreen player for one embed, YouTube or a Twitch channel, in its own process.
 
 The kiosk window carries no web view. A video needs one, so it gets one for
 exactly as long as it plays: this process starts when a tile is tapped and
@@ -16,7 +16,7 @@ import sys
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QCursor, QKeySequence, QShortcut
-from PySide6.QtWebEngineCore import QWebEngineSettings
+from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
@@ -59,6 +59,10 @@ def main(argv: list[str] | None = None) -> int:
     window.setStyleSheet("background: #000000;")
 
     view = QWebEngineView(window)
+    # A profile that is kept, unlike Qt's default one: a cookie notice
+    # answered once (Twitch, YouTube) stays answered the next time.
+    profile = QWebEngineProfile("player", app)   # outlives the page
+    view.setPage(QWebEnginePage(profile, view))
     settings = view.settings()
     # Without this the embed waits for a click that a kiosk has no way to give.
     settings.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)

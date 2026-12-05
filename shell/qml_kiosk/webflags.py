@@ -1,0 +1,114 @@
+"""Graphics card and Chromium switches for the kiosk window.
+
+Without the switches Chromium decodes video in software: a Twitch stream in
+a tile cost about 14 % of a core in the renderer alone, with the graphics
+card's decoder idle. VA-API hands the decoding to the card. On AMD and Intel
+that works; on NVIDIA nvidia-vaapi-driver does not serve Chromium, so the
+decoder stays idle there (measured 2026-12-05).
+
+So on a machine with NVIDIA and an AMD or Intel graphics unit next to it
+(most Ryzen from 7000 on, most Intel desktop chips) the kiosk renders on the
+latter by default. Qt and Chromium share one GL context, so the whole window
+moves, not just the video. Measured with a Twitch stream in a tile: about
+30 % of a core on NVIDIA, 10 % on the AMD unit, and less load on the NVIDIA
+card too. `display.gpu` in the config (System, Display in the settings
+window) changes the choice: `nvidia` stays on the card, `amd` or `intel`
+picks that unit. EDGE_KIOSK_GPU in the kiosk service overrides the config.
+
+Only fills in what is not set already: QTWEBENGINE_CHROMIUM_FLAGS or
+LIBVA_DRIVER_NAME in the service win. EDGE_KIOSK_HWDEC=0 leaves the
+switches out.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import MutableMapping
+from pathlib import Path
+
+FEATURES = (
+    # Qt WebEngine switches this off on its own; named here, it stays on.
+    "AcceleratedVideoDecoder",
+    "VaapiVideoDecoder",
+    "VaapiVideoDecodeLinuxGL",
+    # nvidia-vaapi-driver is not on Chromium's list of known drivers.
+    "VaapiIgnoreDriverChecks",
+)
+SWITCHES = (
+    f"--enable-features={','.join(FEATURES)}",
+    "--ignore-gpu-blocklist",
+)
+
+#: EDGE_KIOSK_GPU value -> PCI vendor id and libva driver.
+GPUS = {
+    "amd": ("0x1002", "radeonsi"),
+    "intel": ("0x8086", "iHD"),
+}
+MESA_EGL = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+
+
+def has_nvidia() -> bool:
+    return os.path.isdir("/proc/driver/nvidia")
+
+
+def render_node(vendor: str, drm: Path = Path("/sys/class/drm")) -> tuple[str, str] | None:
+    """The render node of the first card from `vendor`, and its PCI tag for DRI_PRIME."""
+    for node in sorted(drm.glob("renderD*")):
+        try:
+            if (node / "device" / "vendor").read_text().strip() != vendor:
+                continue
+            pci = (node / "device").resolve().name           # 0000:13:00.0
+        except OSError:
+            continue
+        return f"/dev/dri/{node.name}", "pci-" + pci.replace(":", "_").replace(".", "_")
+    return None
+
+
+def choose_gpu(
+    environ: MutableMapping[str, str],
+    nvidia: bool,
+    configured: str = "auto",
+    drm: Path = Path("/sys/class/drm"),
+    mesa_egl: str = MESA_EGL,
+) -> str | None:
+    """Move the window off an NVIDIA card onto an AMD or Intel unit, if there is one.
+
+    `configured` is `display.gpu` from the config; EDGE_KIOSK_GPU in the
+    service overrides it. Returns the render node the window moved to, or
+    None when it stays.
+    """
+    choice = (environ.get("EDGE_KIOSK_GPU") or configured or "auto").strip().lower()
+    if choice == "auto":
+        # Only NVIDIA needs it: elsewhere Mesa drives the window already.
+        candidates = list(GPUS) if nvidia else []
+    else:
+        candidates = [choice] if choice in GPUS else []
+    # Without Mesa's EGL the window could not start on the other unit.
+    if not candidates or not Path(mesa_egl).is_file():
+        return None
+    for name in candidates:
+        vendor, driver = GPUS[name]
+        found = render_node(vendor, drm)
+        if found is not None:
+            break
+    else:
+        return None
+    node, prime = found
+    # Mesa's EGL instead of NVIDIA's, on that card.
+    environ.setdefault("__EGL_VENDOR_LIBRARY_FILENAMES", mesa_egl)
+    environ.setdefault("__GLX_VENDOR_LIBRARY_NAME", "mesa")
+    environ.setdefault("DRI_PRIME", prime)
+    environ.setdefault("LIBVA_DRIVER_NAME", driver)
+    return node
+
+
+def hardware_video(environ: MutableMapping[str, str], nvidia: bool, node: str | None = None) -> None:
+    """Ask Chromium to decode video on the graphics card (on `node` when given)."""
+    if environ.get("EDGE_KIOSK_HWDEC", "1") == "0":
+        return
+    if not environ.get("QTWEBENGINE_CHROMIUM_FLAGS"):
+        switches = [*SWITCHES, *([f"--render-node-override={node}"] if node else [])]
+        environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(switches)
+    # libva picks the Mesa driver by default; on NVIDIA it has to be told.
+    if nvidia and node is None and not environ.get("LIBVA_DRIVER_NAME"):
+        environ["LIBVA_DRIVER_NAME"] = "nvidia"

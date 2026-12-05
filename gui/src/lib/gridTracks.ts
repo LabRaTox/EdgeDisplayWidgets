@@ -295,6 +295,86 @@ function contentOf(w: WidgetPlacement): Omit<WidgetPlacement, keyof Rect | "area
 }
 
 /**
+ * A copied widget: what it is, how it is set up and how large its space was.
+ * It outlives a page switch, so it can be pasted onto another page.
+ */
+export type Clip = Omit<WidgetPlacement, "col" | "row" | "area">;
+
+export function clipOf(w: WidgetPlacement): Clip {
+  // A deep copy: the options of the copy must not change with the original.
+  return JSON.parse(JSON.stringify({ ...contentOf(w), colspan: w.colspan, rowspan: w.rowspan }));
+}
+
+function placed(clip: Clip, rect: Rect): WidgetPlacement {
+  const { colspan: _colspan, rowspan: _rowspan, ...content } = JSON.parse(JSON.stringify(clip)) as Clip;
+  return { ...content, ...rect };
+}
+
+/**
+ * Paste onto a free cell: a space of the copied size starting there, smaller
+ * where the grid ends, or one cell when that runs into another space. Null
+ * when the cell itself is taken.
+ */
+export function pasteAt(
+  page: Page,
+  clip: Clip,
+  cell: { col: number; row: number },
+  columns: number,
+  rows: number,
+): { page: Page; index: number } | null {
+  const one = { ...cell, colspan: 1, rowspan: 1 };
+  if (!insideGrid(one, columns, rows) || collides(one, page.widgets)) return null;
+  const full = {
+    ...cell,
+    colspan: Math.max(1, Math.min(clip.colspan, columns - cell.col + 1)),
+    rowspan: Math.max(1, Math.min(clip.rowspan, rows - cell.row + 1)),
+  };
+  const rect = collides(full, page.widgets) ? one : full;
+  return { page: { ...page, widgets: [...page.widgets, placed(clip, rect)] }, index: page.widgets.length };
+}
+
+/**
+ * Paste without a place given: the first spot where the copied size fits,
+ * else the first free cell. Null on a full page.
+ */
+export function pasteFree(
+  page: Page,
+  clip: Clip,
+  columns: number,
+  rows: number,
+): { page: Page; index: number } | null {
+  for (let row = 1; row <= rows; row += 1)
+    for (let col = 1; col <= columns; col += 1) {
+      const rect = { col, row, colspan: clip.colspan, rowspan: clip.rowspan };
+      if (insideGrid(rect, columns, rows) && !collides(rect, page.widgets))
+        return { page: { ...page, widgets: [...page.widgets, placed(clip, rect)] }, index: page.widgets.length };
+    }
+  const cell = firstFreeCell(page.widgets, columns, rows);
+  return cell ? pasteAt(page, { ...clip, colspan: 1, rowspan: 1 }, cell, columns, rows) : null;
+}
+
+/** Paste into an existing space: its widget is replaced, the space stays. */
+export function pasteInto(page: Page, index: number, clip: Clip): Page {
+  return {
+    ...page,
+    widgets: page.widgets.map((w, i) =>
+      i === index
+        ? placed(clip, { col: w.col, row: w.row, colspan: w.colspan, rowspan: w.rowspan })
+        : w,
+    ),
+  };
+}
+
+/** The pages with one moved to another position. */
+export function movePage<T>(pages: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= pages.length || to >= pages.length) return pages;
+  const next = pages.slice();
+  const [page] = next.splice(from, 1);
+  next.splice(to, 0, page);
+  return next;
+}
+
+/**
  * Trade the widgets of two spaces, with their variant and options. The spaces
  * stay where they are: this is a widget dropped onto another space.
  */

@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 
 import {
   type Axis,
+  type Clip,
   type Rect,
   type Track,
   type WidgetSlot,
   PANEL,
+  clipOf,
   collides,
   firstFreeCell,
   formatTracks,
@@ -16,6 +18,9 @@ import {
   insideGrid,
   moveLine,
   parseTracks,
+  pasteAt,
+  pasteFree,
+  pasteInto,
   removeTrackFromPage,
   slotForNewWidget,
   spaceAt,
@@ -45,7 +50,8 @@ import { Icon } from "./Icon";
  *
  * A right click opens a menu for the space or cell under it, and a double
  * click (or Enter) configures the widget in a space, or picks one for an
- * empty space.
+ * empty space. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste a widget with
+ * its settings; the copy stays when another page is opened.
  *
  * A drag is shown as a preview and handed up as one change when it ends, so
  * one drag is one undo step.
@@ -63,6 +69,9 @@ interface Props {
   onConfigure: (index: number) => void;
   /** Pick a widget for a space, or for a new one-cell space on a cell. */
   onRequestWidget: (slot: WidgetSlot) => void;
+  /** The copied widget, kept by the page list so it reaches other pages. */
+  clipboard: Clip | null;
+  onCopy: (clip: Clip) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -115,6 +124,8 @@ export function LayoutDesigner({
   nameOf,
   onConfigure,
   onRequestWidget,
+  clipboard,
+  onCopy,
   canUndo,
   canRedo,
   onUndo,
@@ -349,6 +360,25 @@ export function LayoutDesigner({
     onSelect(null);
   };
 
+  const copy = (index: number) => {
+    const widget = page.widgets[index];
+    if (widget?.id) onCopy(clipOf(widget));
+  };
+  /** Cut takes the space with it: pasting brings back one of the same size. */
+  const cut = (index: number) => {
+    if (!page.widgets[index]?.id) return;
+    copy(index);
+    deleteSpace(index);
+  };
+  const paste = (result: { page: Page; index: number } | null) => {
+    if (!result) return false;
+    onChange(result.page);
+    onSelect(result.index);
+    return true;
+  };
+  const pasteLabel = (key: string) =>
+    t(key, { name: clipboard ? nameOf(clipboard.id) : "" });
+
   const spaceMenu = (index: number): MenuItem[] => {
     const widget = page.widgets[index];
     const remove: MenuItem = {
@@ -357,6 +387,18 @@ export function LayoutDesigner({
       danger: true,
       onSelect: () => deleteSpace(index),
     };
+    const pasteHere: MenuItem[] = clipboard
+      ? [
+          {
+            label: pasteLabel(widget?.id ? "layout.menu_paste_replace" : "layout.menu_paste"),
+            icon: "ti:clipboard",
+            onSelect: () => {
+              onChange(pasteInto(page, index, clipboard));
+              onSelect(index);
+            },
+          },
+        ]
+      : [];
     if (!widget?.id)
       return [
         {
@@ -364,6 +406,7 @@ export function LayoutDesigner({
           icon: "ti:plus",
           onSelect: () => onRequestWidget({ index }),
         },
+        ...pasteHere,
         "separator",
         remove,
       ];
@@ -392,6 +435,10 @@ export function LayoutDesigner({
           ),
       },
       "separator",
+      { label: t("layout.menu_copy"), icon: "ti:copy", onSelect: () => copy(index) },
+      { label: t("layout.menu_cut"), icon: "ti:cut", onSelect: () => cut(index) },
+      ...pasteHere,
+      "separator",
       remove,
     ];
   };
@@ -412,6 +459,16 @@ export function LayoutDesigner({
           onSelect(page.widgets.length);
         },
       },
+      ...(clipboard
+        ? [
+            "separator" as const,
+            {
+              label: pasteLabel("layout.menu_paste_here"),
+              icon: "ti:clipboard",
+              onSelect: () => paste(pasteAt(page, clipboard, cell, columns, rows)),
+            },
+          ]
+        : []),
     ];
   };
 
@@ -420,6 +477,23 @@ export function LayoutDesigner({
       onSelect(null);
       setTrack(null);
       return;
+    }
+    // Copy, cut and paste. Paste goes into the selected space, or, with none
+    // selected, to the first spot where the copied size fits.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      const key = event.key.toLowerCase();
+      if (key === "v" && clipboard) {
+        event.preventDefault();
+        if (selected !== null && page.widgets[selected]) onChange(pasteInto(page, selected, clipboard));
+        else paste(pasteFree(page, clipboard, columns, rows));
+        return;
+      }
+      if ((key === "c" || key === "x") && selected !== null) {
+        event.preventDefault();
+        if (key === "c") copy(selected);
+        else cut(selected);
+        return;
+      }
     }
     const widget = selected === null ? undefined : page.widgets[selected];
     if (selected === null || !widget) return;

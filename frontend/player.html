@@ -16,10 +16,20 @@
     Query: ?id=<video or playlist id>&kind=video|playlist[&start=<video id>]
 
     `start` plays a playlist from that video on instead of from its first.
+
+    ?kind=twitch&id=<channel> shows a Twitch channel with Twitch's own embed:
+    the stream on the left at 16:9, its chat on the right. Twitch only plays
+    on a page whose host it is told (`parent`), which is the host this page
+    was loaded from. The stream starts muted; the player has its own button.
+    `&chat=0` leaves the chat out, for a tile that shows its own.
   -->
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     iframe { display: block; width: 100vw; height: 100vh; border: 0; }
+    .twitch { display: flex; height: 100vh; }
+    .twitch iframe { height: 100vh; }
+    .twitch .stream { width: auto; aspect-ratio: 16 / 9; flex: none; max-width: 100vw; }
+    .twitch .chat { flex: 1; min-width: 0; }
     .missing { color: #888; font: 16px system-ui, sans-serif; padding: 24px; }
   </style>
 </head>
@@ -31,7 +41,32 @@
     const start = params.get("start") || "";
     // Ids are alphanumeric with dashes and underscores; anything else is not
     // put into the URL.
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+    if (kind === "twitch") {
+      // Twitch logins: 3 to 25 letters, digits and underscores.
+      if (!/^[a-z0-9_]{3,25}$/.test(id)) {
+        document.body.innerHTML = '<p class="missing">Kein Kanal angegeben.</p>';
+      } else {
+        const parent = encodeURIComponent(location.hostname);
+        const box = document.createElement("div");
+        box.className = "twitch";
+        const stream = document.createElement("iframe");
+        stream.className = "stream";
+        stream.src = `https://player.twitch.tv/?channel=${id}&parent=${parent}&muted=true&autoplay=true`;
+        stream.allow = "autoplay; fullscreen";
+        stream.allowFullscreen = true;
+        const chat = document.createElement("iframe");
+        chat.className = "chat";
+        chat.src = `https://www.twitch.tv/embed/${id}/chat?parent=${parent}&darkpopout`;
+        if (params.get("chat") === "0") {
+          stream.style.width = "100vw";
+          stream.style.aspectRatio = "auto";
+          box.append(stream);
+        } else {
+          box.append(stream, chat);
+        }
+        document.body.appendChild(box);
+      }
+    } else if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
       document.body.innerHTML = '<p class="missing">Kein Video angegeben.</p>';
     } else {
       const options = "autoplay=1&rel=0&modestbranding=1&playsinline=1";

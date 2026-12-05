@@ -24,6 +24,9 @@ def _sandbox_plugins_and_token(tmp_path_factory: pytest.TempPathFactory,
     # The test client calls itself "testserver"; the host check would
     # otherwise refuse it like a rebinding page.
     monkeypatch.setenv("EDGE_ALLOWED_HOSTS", "testserver")
+    # A settings test that changes display.gpu must not restart the kiosk
+    # on this machine's display.
+    monkeypatch.setenv("EDGE_KIOSK_RESTART", "0")
 
 
 @pytest.fixture

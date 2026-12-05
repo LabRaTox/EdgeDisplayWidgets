@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from pydantic import BaseModel
 
-from . import autostart, host, plugin_layout, plugins, store
+from . import autostart, gpus, host, plugin_layout, plugins, store
 from .config import AppConfig, ModuleConfig, load_config
 from .hub import Hub
 from .joplin import JoplinError
@@ -841,6 +841,12 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     async def get_snapshot() -> JSONResponse:
         return JSONResponse(current_hub().snapshot(), headers=_NO_STORE)
 
+    @app.get("/api/system/gpus")
+    async def system_gpus() -> JSONResponse:
+        """The graphics units in this PC and what `display.gpu: auto` takes."""
+        present = gpus.units()
+        return JSONResponse({"units": present, "auto": gpus.auto_choice(present)}, headers=_NO_STORE)
+
     @app.post("/api/kiosk/page")
     async def kiosk_page(payload: PagePayload) -> JSONResponse:
         """Turn the display to another page: next, previous, first or show."""
@@ -1590,6 +1596,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         # Two saves interleaving here would each merge into the same old
         # config, and the second would undo the first.
         async with config_lock:
+            old_gpu = current_cfg().display.gpu
             current_dict = current_cfg().model_dump()
             merged = _deep_merge(current_dict, body)
             try:
@@ -1614,6 +1621,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         # kiosk on its own. Without this frame the display keeps rendering the
         # old theme and the old page layout until someone reloads it.
         await current_hub().publish("settings", settings=view)
+        # The window picks its graphics unit only when it starts.
+        if new_cfg.display.gpu != old_gpu:
+            await asyncio.to_thread(gpus.restart_kiosk)
         return view
 
     @app.websocket("/ws")

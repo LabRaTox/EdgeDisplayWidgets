@@ -15,6 +15,7 @@ import sys
 import time
 from datetime import datetime
 
+import configfile
 import display as display_module
 import grid
 import navigation
@@ -76,8 +77,9 @@ class Bridge(QObject):
     #: Main.qml turns the view to this index.
     pageRequested = Signal(int)
 
-    def __init__(self, url: str | None = None) -> None:
+    def __init__(self, url: str | None = None, web_view: bool = False) -> None:
         super().__init__()
+        self._web_view = web_view
         self._pages: list[dict] = []
         #: The page in view, as Main.qml last reported it.
         self._page = 0
@@ -175,19 +177,8 @@ class Bridge(QObject):
         return self._strings.get(key, fallback or key)
 
     def _load_config(self) -> None:
-        # The same file the backend writes: next to the code in a checkout,
-        # in the user's config directory when installed as a package.
-        # $EDGE_CONFIG first, as in the backend, so both read the same file.
-        if os.environ.get("EDGE_CONFIG"):
-            path = pathlib.Path(os.environ["EDGE_CONFIG"])
-        elif (ROOT / "pyproject.toml").is_file():
-            path = ROOT / "config.local.yaml"
-        else:
-            config_home = os.environ.get("XDG_CONFIG_HOME") or str(pathlib.Path.home() / ".config")
-            path = pathlib.Path(config_home) / "edge-dashboard" / "config.yaml"
-        if not path.is_file():
-            path = ROOT / "config.yaml"
-        cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        # The same file the backend writes (see configfile.path).
+        cfg = yaml.safe_load(configfile.path().read_text(encoding="utf-8")) or {}
         self._port = (cfg.get("server") or {}).get("port", 8765)
         name = cfg.get("default_theme", "clean")
         self._register_fonts(name)
@@ -474,6 +465,11 @@ class Bridge(QObject):
     def _on_player_finished(self, *_args) -> None:
         self._player = None
         self.videoClosed.emit()
+
+    @Property(bool, constant=True)
+    def webView(self):
+        """Whether a widget may put a web page into its tile (QtWebEngine)."""
+        return self._web_view
 
     @Property(str, constant=True)
     def api(self):

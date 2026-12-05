@@ -27,7 +27,10 @@ DEFAULTS: dict = {
         "brightness": 0,
         "wake_minutes": 2,
     },
+    "gpu": "auto",
 }
+#: Values of `gpu`; see webflags.choose_gpu.
+GPUS = ("auto", "nvidia", "amd", "intel")
 
 
 def _clock(value: object, fallback: str) -> str:
@@ -65,6 +68,7 @@ def settings(raw: object) -> dict:
             "brightness": _int(night.get("brightness"), n["brightness"], 0, 100),
             "wake_minutes": _int(night.get("wake_minutes"), n["wake_minutes"], 1, 60),
         },
+        "gpu": block.get("gpu") if block.get("gpu") in GPUS else d["gpu"],
     }
 
 

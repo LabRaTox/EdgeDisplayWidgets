@@ -349,6 +349,7 @@ measures and `pageGap`. It is registered in
 | `bridge.online` | whether the WebSocket is currently connected; the window binds it into widgets that declare `online`. |
 | `bridge.viewUrl(id)` | the QML file for a widget id; no widget needs it for its own tile, but it shows how the window finds the file. |
 | `bridge.pages`, `bridge.currentPage` | the pages of the layout (`id`, `title`, `widgets`) and the index of the one in view. From Edge Dash 1.7.5. |
+| `bridge.webView` | whether a tile may show a web page: true when the kiosk prepared QtWebEngine at start (`EDGE_KIOSK_WEB=0` leaves it out). Put the `WebEngineView` in a file of its own and load it with a `Loader` only while it is needed, so the view costs nothing otherwise and a kiosk without it still loads the widget. Video redraws the whole window all the time; stop it when the tile's `visible` turns false. From Edge Dash 1.8.1. |
 | `bridge.nextPage()`, `previousPage()`, `firstPage()`, `showPage(index)` | turn the display to another page; next and previous wrap around. From 1.7.5; the page menu in the store uses them. |
 
 ### Ready-made pieces

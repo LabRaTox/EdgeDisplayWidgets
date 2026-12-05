@@ -24,8 +24,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 FONTS_DIR = HERE.parents[1] / "frontend" / "vendor" / "fonts"
 sys.path.insert(0, str(HERE))
 
+import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
+from display import settings as display_settings  # noqa: E402
 from screens import pick_screen  # noqa: E402
+from webflags import choose_gpu, hardware_video, has_nvidia  # noqa: E402
 
 DEFAULT_WIDTH = 2560
 DEFAULT_HEIGHT = 720
@@ -66,9 +69,35 @@ def load_fonts() -> None:
             log(f"could not load font {path.name}")
 
 
+def prepare_web_view(node: str | None) -> bool:
+    """Make a web view possible in the window, without opening one.
+
+    A widget may show a page in its tile (the Twitch widget plays a stream
+    that way). Qt wants this set up before the application exists; no
+    Chromium process starts until a view is actually created, and a view is
+    only created while such a tile plays. EDGE_KIOSK_WEB=0 leaves it out.
+    """
+    if os.environ.get("EDGE_KIOSK_WEB", "1") == "0":
+        return False
+    try:
+        from PySide6.QtWebEngineQuick import QtWebEngineQuick
+    except ImportError:
+        return False
+    # Before initialize(): Chromium reads its switches once, at start.
+    hardware_video(os.environ, has_nvidia(), node)
+    QtWebEngineQuick.initialize()
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
 
+    # The card comes first: EGL is loaded with the application.
+    configured = display_settings(configfile.read().get("display"))["gpu"]
+    node = choose_gpu(os.environ, has_nvidia(), configured)
+    if node:
+        log(f"rendering on {node} (display.gpu: {configured})")
+    web_view = prepare_web_view(node)
     app = QGuiApplication(sys.argv)
     app.setApplicationName("edge-dashboard")
     # QSettings needs both names, or the pomodoro state lands in a file called "Unknown".
@@ -77,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setDesktopFileName("edge-dashboard")
     load_fonts()
 
-    bridge = Bridge(args.url or None)
+    bridge = Bridge(args.url or None, web_view=web_view)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(HERE / "qml"))
     engine.rootContext().setContextProperty("bridge", bridge)

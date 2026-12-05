@@ -15,6 +15,7 @@
 
 import type {
   AutostartStatus,
+  GpuList,
   DeviceStart,
   Health,
   InstalledPlugin,
@@ -137,6 +138,7 @@ export const api = {
     ),
 
   autostart: () => request<AutostartStatus>("/api/autostart"),
+  gpus: () => request<GpuList>("/api/system/gpus"),
   /**
    * Switches both user units at once. Takes effect at the next login: the
    * backend is answering this very request and will not restart itself over

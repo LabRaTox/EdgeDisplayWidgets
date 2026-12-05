@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Layout: copy, cut and paste widgets.** The menu of a space has Copy and
+  Cut, a free cell or a space has Paste, also as `Ctrl+C`, `Ctrl+X` and
+  `Ctrl+V`. The copy keeps the widget's variant and settings and stays when
+  another page is opened, so a widget moves to another page as it is set up
+- **Layout: move pages.** Arrows next to `Delete page` and a right click on a
+  page's tab move a page left or right or make it the start page
+- **The video window plays Twitch channels**: `player.html?kind=twitch&id=<channel>`
+  shows Twitch's own embed, the stream on the left and its chat on the right.
+  The Twitch widget from the store uses it from its wide tile
+- **Web pages inside a tile**: the kiosk prepares QtWebEngine at start, and
+  `bridge.webView` tells a widget it may load a `WebEngineView`. No Chromium
+  process runs until a tile creates one. The Twitch widget plays its stream in
+  the tile that way. `EDGE_KIOSK_WEB=0` in the kiosk service leaves it out
+- **Video decoded on the graphics card** (VA-API) on AMD and Intel. On a PC
+  with an NVIDIA card and an AMD or Intel unit next to it, the kiosk now
+  renders on that unit by itself, because Chromium cannot decode on NVIDIA:
+  a Twitch stream in a tile went from about 30 % of a core to 10 %.
+  **System**, **Display** in the settings window has the choice of graphics
+  card (`display.gpu`); saving it restarts the display window
+
+### Changed
+
+- The video window keeps its cookies in a profile of its own under
+  `~/.local/share/edge-dashboard/QtWebEngine/player`, so a cookie notice
+  answered once stays answered
+
 ## 1.8.0 · 5 December 2026
 
 ### New

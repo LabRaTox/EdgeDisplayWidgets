@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE } from "../api/client";
-import type { WidgetSlot } from "../lib/gridTracks";
+import { type Clip, type WidgetSlot, movePage } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { Page, WidgetPlacement } from "../types";
+import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { Icon } from "./Icon";
 import { LayoutDesigner } from "./LayoutDesigner";
 import { SaveBar } from "./SaveBar";
 import { WidgetConfigDialog } from "./WidgetConfigDialog";
@@ -73,6 +75,10 @@ export function LayoutView() {
   // dialog afterwards when the pick was asked for from inside it.
   const [picker, setPicker] = useState<{ slot: WidgetSlot; configure: boolean } | null>(null);
   const [configure, setConfigure] = useState<number | null>(null);
+  // A copied widget. It stays when another page is opened, so a widget can
+  // be taken to another page with its settings.
+  const [clipboard, setClipboard] = useState<Clip | null>(null);
+  const [tabMenu, setTabMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
 
   /*
    * Undo and redo, over all pages at once. Every change goes through
@@ -190,6 +196,41 @@ export function LayoutView() {
     return page.widgets.length;
   };
 
+  const openPage = (index: number) => {
+    setPageIndex(index);
+    setSelected(null);
+    setConfigure(null);
+    setPicker(null);
+  };
+
+  /** Move a page in the order the kiosk swipes through; the first is the start page. */
+  const shiftPage = (from: number, to: number) => {
+    if (to < 0 || to >= draft.length) return;
+    change((pages) => movePage(pages, from, to));
+    openPage(to);
+  };
+
+  const pageMenu = (index: number): MenuItem[] => [
+    {
+      label: t("layout.page_move_left"),
+      icon: "ti:chevron-left",
+      disabled: index === 0,
+      onSelect: () => shiftPage(index, index - 1),
+    },
+    {
+      label: t("layout.page_move_right"),
+      icon: "ti:chevron-right",
+      disabled: index === draft.length - 1,
+      onSelect: () => shiftPage(index, index + 1),
+    },
+    {
+      label: t("layout.page_move_first"),
+      icon: "ti:home",
+      disabled: index === 0,
+      onSelect: () => shiftPage(index, 0),
+    },
+  ];
+
   const pickerTarget =
     picker && "index" in picker.slot ? page.widgets[picker.slot.index] : undefined;
   const configured = configure !== null ? page.widgets[configure] : undefined;
@@ -209,11 +250,10 @@ export function LayoutView() {
             key={index}
             type="button"
             className={index === pageIndex ? "active" : ""}
-            onClick={() => {
-              setPageIndex(index);
-              setSelected(null);
-              setConfigure(null);
-              setPicker(null);
+            onClick={() => openPage(index)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setTabMenu({ x: e.clientX, y: e.clientY, items: pageMenu(index) });
             }}
           >
             {entry.title || entry.id}
@@ -245,6 +285,26 @@ export function LayoutView() {
         <header>
           <h3>{page.title || page.id}</h3>
           <div className="spacer" />
+          <button
+            className="btn small ghost icon-only"
+            type="button"
+            title={t("layout.page_move_left")}
+            aria-label={t("layout.page_move_left")}
+            disabled={pageIndex === 0}
+            onClick={() => shiftPage(pageIndex, pageIndex - 1)}
+          >
+            <Icon icon="ti:chevron-left" />
+          </button>
+          <button
+            className="btn small ghost icon-only"
+            type="button"
+            title={t("layout.page_move_right")}
+            aria-label={t("layout.page_move_right")}
+            disabled={pageIndex === draft.length - 1}
+            onClick={() => shiftPage(pageIndex, pageIndex + 1)}
+          >
+            <Icon icon="ti:chevron-right" />
+          </button>
           <button
             className="btn small danger"
             type="button"
@@ -336,6 +396,8 @@ export function LayoutView() {
           setConfigure(index);
         }}
         onRequestWidget={(slot) => setPicker({ slot, configure: false })}
+        clipboard={clipboard}
+        onCopy={setClipboard}
         canUndo={past.current.length > 0}
         canRedo={future.current.length > 0}
         onUndo={undo}
@@ -374,6 +436,10 @@ export function LayoutView() {
             setPicker(null);
           }}
         />
+      )}
+
+      {tabMenu && (
+        <ContextMenu x={tabMenu.x} y={tabMenu.y} items={tabMenu.items} onClose={() => setTabMenu(null)} />
       )}
 
       <SaveBar

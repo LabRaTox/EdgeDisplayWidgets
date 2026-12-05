@@ -75,6 +75,37 @@ Hintergrundbeleuchtung also nicht ändern. Nachts legt der Kiosk deshalb Schwarz
 stehen auch die Timer der Widgets still, und die Grafikkarte hat Pause. Das
 erste Tippen in der Nacht weckt nur das Display und löst darunter nichts aus.
 
+### Grafikkarte
+
+`display.gpu` legt fest, auf welcher Grafikeinheit das Anzeigefenster läuft.
+Du stellst es im Settings-Fenster unter **System**, **Anzeige** ein. Beim
+Speichern einer Änderung startet das Fenster neu, weil es die Einheit nur beim
+Start wählt.
+
+```yaml
+display:
+  gpu: auto                  # auto, nvidia, amd oder intel
+```
+
+Ein Video in einer Kachel, etwa der Stream des Twitch-Widgets, dekodiert die
+Grafikeinheit über VA-API. AMD und Intel können das. Auf einer NVIDIA-Karte
+kommt Chromium nicht an den Dekoder, dann dekodiert der Prozessor. Auf einem
+PC mit NVIDIA-Karte und AMD- oder Intel-Grafik im Prozessor (die meisten Ryzen
+ab der 7000er-Serie, die meisten Intel-Desktop-Chips) lässt `auto` das Fenster
+deshalb auf der Grafik im Prozessor laufen. Gemessen mit einem Twitch-Stream in
+einer Kachel sank die Last damit von etwa 30 % eines Kerns auf 10 %. Auf einem
+PC mit nur einer Einheit ändert `auto` nichts.
+
+`nvidia` hält das Fenster auf der NVIDIA-Karte, `amd` oder `intel` verlangt
+diese Einheit. Drei Variablen im Kiosk-Dienst (`systemctl --user edit
+edge-kiosk.service`) gehen der Konfiguration vor:
+
+| Variable | Wirkung |
+|---|---|
+| `EDGE_KIOSK_GPU` | `auto`, `nvidia`, `amd` oder `intel`, gilt vor `display.gpu` |
+| `EDGE_KIOSK_HWDEC=0` | keine Hardware-Dekodierung für Videos in Kacheln |
+| `EDGE_KIOSK_WEB=0` | gar keine Webseiten in Kacheln, das Twitch-Widget öffnet den Stream dann im Videofenster |
+
 ## Module
 
 Jeder Schlüssel unter `modules:` entspricht dem `name` einer `Module`-Klasse.
@@ -369,6 +400,15 @@ eines Feldes auch einstellen: die Variante und die eigenen Einstellungen des
 Widgets für dieses Feld, dazu die Einstellungen des Plugins, die sich alle
 Felder mit diesem Widget teilen. Die Lineale zeigen für jede Spur ihren Anteil
 und ihre Breite auf der Anzeige in Pixeln.
+
+Um ein Widget mitsamt seinen Einstellungen auf eine andere Seite zu bringen,
+wird es kopiert oder ausgeschnitten (Rechtsklick, oder `Strg+C` und `Strg+X`),
+dann die andere Seite geöffnet und das Widget auf eine freie Zelle oder ein
+Feld eingefügt (Rechtsklick, oder `Strg+V`). Ausschneiden entfernt auch das
+Feld; beim Einfügen entsteht wieder eines in derselben Größe, wo sie passt.
+Die Pfeile neben `Seite löschen` oder ein Rechtsklick auf den Reiter einer
+Seite verschieben sie nach links oder rechts. Mit der ersten Seite startet
+der Kiosk.
 
 Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
 es taugt also auch als gewollte Lücke.

@@ -357,6 +357,7 @@ alle gemeinsamen Bausteine zur Verfügung.
 | `bridge.online` | Ob der WebSocket gerade verbunden ist; das Fenster bindet es an Widgets, die `online` deklarieren. |
 | `bridge.viewUrl(id)` | Die QML-Datei zu einer Widget-id; für die eigene Kachel braucht das niemand, aber es zeigt, wie das Fenster die Datei findet. |
 | `bridge.pages`, `bridge.currentPage` | Die Seiten des Layouts (`id`, `title`, `widgets`) und der Index der sichtbaren. Ab Edge Dash 1.7.5. |
+| `bridge.webView` | Ob eine Kachel eine Webseite zeigen darf: wahr, wenn der Kiosk QtWebEngine beim Start vorbereitet hat (`EDGE_KIOSK_WEB=0` lässt das weg). Den `WebEngineView` in eine eigene Datei legen und per `Loader` nur laden, solange er gebraucht wird. So kostet er sonst nichts, und ein Kiosk ohne ihn lädt das Widget trotzdem. Video zeichnet das ganze Fenster ständig neu; es sollte stoppen, wenn `visible` der Kachel falsch wird. Ab Edge Dash 1.8.1. |
 | `bridge.nextPage()`, `previousPage()`, `firstPage()`, `showPage(index)` | Blättert das Display um; weiter und zurück fangen nach der letzten Seite wieder vorne an. Ab 1.7.5, das Seitenmenü im Store nutzt sie. |
 
 ### Fertige Bausteine

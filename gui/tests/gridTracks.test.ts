@@ -9,13 +9,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  clipOf,
   collides,
   firstFreeCell,
   formatTracks,
   insertTrack,
   insertTrackInPage,
   moveLine,
+  movePage,
   parseTracks,
+  pasteAt,
+  pasteFree,
+  pasteInto,
   removeTrackFromPage,
   slotForNewWidget,
   spaceAt,
@@ -233,4 +238,55 @@ test("arrow keys move into free cells, swap on a full page, and refuse the rest"
   const moved = stepSpace(gap, 0, 1, 0, false, 2, 1)!;
   assert.equal(moved.selected, 0);
   assert.deepEqual(moved.page.widgets[0], at("cpu", 2, 1));
+});
+
+// -- copy, cut and paste --------------------------------------------------------
+
+test("a copy keeps widget, variant, options and size, not the place", () => {
+  const source = { id: "clock", col: 2, row: 1, colspan: 2, rowspan: 1, variant: "compact", options: { tz: "UTC" } };
+  const clip = clipOf(source);
+  assert.deepEqual(clip, { id: "clock", variant: "compact", options: { tz: "UTC" }, colspan: 2, rowspan: 1 });
+  // A deep copy: changing the original's options leaves the copy alone.
+  (source.options as Record<string, unknown>).tz = "Europe/Berlin";
+  assert.equal(clip.options?.tz, "UTC");
+});
+
+test("paste on a free cell uses the copied size where it fits", () => {
+  const clip = { id: "clock", options: { a: 1 }, colspan: 2, rowspan: 2 };
+  const target = page("1fr 1fr 1fr", "1fr 1fr", [{ id: "x", col: 3, row: 1, colspan: 1, rowspan: 1 }]);
+  const result = pasteAt(target, clip, { col: 1, row: 1 }, 3, 2)!;
+  assert.equal(result.index, 1);
+  assert.deepEqual(result.page.widgets[1], { id: "clock", options: { a: 1 }, col: 1, row: 1, colspan: 2, rowspan: 2 });
+  // At the edge it is cut to the grid; into another space it shrinks to one cell.
+  assert.deepEqual(
+    { ...pasteAt(page("1fr 1fr 1fr", "1fr 1fr", []), clip, { col: 3, row: 2 }, 3, 2)!.page.widgets[0], id: "" },
+    { id: "", options: { a: 1 }, col: 3, row: 2, colspan: 1, rowspan: 1 },
+  );
+  const shrunk = pasteAt(target, clip, { col: 2, row: 1 }, 3, 2)!.page.widgets[1];
+  assert.deepEqual([shrunk.colspan, shrunk.rowspan], [1, 1]);
+  assert.equal(pasteAt(target, clip, { col: 3, row: 1 }, 3, 2), null);
+});
+
+test("paste without a place finds room, then a single cell, then gives up", () => {
+  const clip = { id: "clock", colspan: 2, rowspan: 1 };
+  const half = page("1fr 1fr", "1fr 1fr", [{ id: "x", col: 1, row: 1, colspan: 1, rowspan: 1 }]);
+  const room = pasteFree(half, clip, 2, 2)!;
+  assert.deepEqual(room.page.widgets[1], { id: "clock", col: 1, row: 2, colspan: 2, rowspan: 1 });
+  const tight = page("1fr 1fr", "1fr", [{ id: "x", col: 1, row: 1, colspan: 1, rowspan: 1 }]);
+  assert.deepEqual(pasteFree(tight, clip, 2, 1)!.page.widgets[1], { id: "clock", col: 2, row: 1, colspan: 1, rowspan: 1 });
+  const full = page("1fr", "1fr", [{ id: "x", col: 1, row: 1, colspan: 1, rowspan: 1 }]);
+  assert.equal(pasteFree(full, clip, 1, 1), null);
+});
+
+test("paste into a space replaces its widget and keeps the space", () => {
+  const target = page("1fr 1fr", "1fr", [{ id: "x", col: 1, row: 1, colspan: 2, rowspan: 1, options: { old: true } }]);
+  const next = pasteInto(target, 0, { id: "clock", variant: null, options: { tz: "UTC" }, colspan: 1, rowspan: 1 });
+  assert.deepEqual(next.widgets[0], { id: "clock", variant: null, options: { tz: "UTC" }, col: 1, row: 1, colspan: 2, rowspan: 1 });
+});
+
+test("pages move in order", () => {
+  assert.deepEqual(movePage(["a", "b", "c"], 2, 0), ["c", "a", "b"]);
+  assert.deepEqual(movePage(["a", "b", "c"], 0, 1), ["b", "a", "c"]);
+  const same = ["a", "b"];
+  assert.equal(movePage(same, 0, 5), same);
 });

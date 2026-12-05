@@ -1,0 +1,118 @@
+"""Chromium switches for video in the kiosk (shell/qml_kiosk/webflags.py)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shell" / "qml_kiosk"))
+
+from webflags import hardware_video
+
+
+def test_switches_on_nvidia():
+    env: dict[str, str] = {}
+    hardware_video(env, nvidia=True)
+    assert "VaapiVideoDecoder" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
+    assert "AcceleratedVideoDecoder" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
+    assert "VaapiIgnoreDriverChecks" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
+    assert env["LIBVA_DRIVER_NAME"] == "nvidia"
+
+
+def test_other_cards_keep_their_libva_driver():
+    env: dict[str, str] = {}
+    hardware_video(env, nvidia=False)
+    assert "LIBVA_DRIVER_NAME" not in env
+    assert env["QTWEBENGINE_CHROMIUM_FLAGS"]
+
+
+def test_service_settings_win_and_can_switch_it_off():
+    env = {"QTWEBENGINE_CHROMIUM_FLAGS": "--mine", "LIBVA_DRIVER_NAME": "iHD"}
+    hardware_video(env, nvidia=True)
+    assert env == {"QTWEBENGINE_CHROMIUM_FLAGS": "--mine", "LIBVA_DRIVER_NAME": "iHD"}
+    off = {"EDGE_KIOSK_HWDEC": "0"}
+    hardware_video(off, nvidia=True)
+    assert off == {"EDGE_KIOSK_HWDEC": "0"}
+
+
+def _drm(tmp_path, cards):
+    for name, vendor, pci in cards:
+        device = tmp_path / "devices" / pci
+        device.mkdir(parents=True)
+        (device / "vendor").write_text(vendor + "\n")
+        node = tmp_path / "drm" / name
+        node.mkdir(parents=True)
+        (node / "device").symlink_to(device)
+    return tmp_path / "drm"
+
+
+def _mesa(tmp_path):
+    egl = tmp_path / "50_mesa.json"
+    egl.write_text("{}")
+    return str(egl)
+
+
+NVIDIA = ("renderD128", "0x10de", "0000:01:00.0")
+AMD = ("renderD129", "0x1002", "0000:13:00.0")
+
+
+def test_with_nvidia_the_kiosk_moves_to_the_amd_unit_by_itself(tmp_path):
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    env: dict[str, str] = {}
+    node = choose_gpu(env, nvidia=True, drm=drm, mesa_egl=_mesa(tmp_path))
+    assert node == "/dev/dri/renderD129"
+    assert env["DRI_PRIME"] == "pci-0000_13_00_0"
+    assert env["LIBVA_DRIVER_NAME"] == "radeonsi"
+    assert env["__EGL_VENDOR_LIBRARY_FILENAMES"].endswith("50_mesa.json")
+    hardware_video(env, nvidia=True, node=node)
+    assert "--render-node-override=/dev/dri/renderD129" in env["QTWEBENGINE_CHROMIUM_FLAGS"]
+    assert env["LIBVA_DRIVER_NAME"] == "radeonsi"
+
+
+def test_stays_where_it_is(tmp_path):
+    from webflags import choose_gpu
+
+    mesa = _mesa(tmp_path)
+    both = _drm(tmp_path / "both", [NVIDIA, AMD])
+    only_nvidia = _drm(tmp_path / "nvidia", [NVIDIA])
+    only_amd = _drm(tmp_path / "amd", [AMD])
+    cases = [
+        ({"EDGE_KIOSK_GPU": "nvidia"}, True, both, mesa),     # asked to stay
+        ({}, True, only_nvidia, mesa),                        # nothing to move to
+        ({}, False, only_amd, mesa),                          # Mesa drives it already
+        ({}, True, both, str(tmp_path / "missing.json")),     # no Mesa EGL installed
+    ]
+    for env, nvidia, drm, egl in cases:
+        before = dict(env)
+        assert choose_gpu(env, nvidia=nvidia, drm=drm, mesa_egl=egl) is None
+        assert env == before
+
+
+def test_a_unit_can_be_named(tmp_path):
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    env = {"EDGE_KIOSK_GPU": "AMD"}
+    assert choose_gpu(env, nvidia=False, drm=drm, mesa_egl=_mesa(tmp_path)) == "/dev/dri/renderD129"
+    assert choose_gpu({"EDGE_KIOSK_GPU": "intel"}, nvidia=True, drm=drm, mesa_egl=_mesa(tmp_path)) is None
+
+
+def test_config_chooses_and_the_service_overrides(tmp_path):
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    mesa = _mesa(tmp_path)
+    assert choose_gpu({}, nvidia=True, configured="nvidia", drm=drm, mesa_egl=mesa) is None
+    assert choose_gpu({}, nvidia=True, configured="amd", drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    env = {"EDGE_KIOSK_GPU": "nvidia"}
+    assert choose_gpu(env, nvidia=True, configured="amd", drm=drm, mesa_egl=mesa) is None
+
+
+def test_display_block_keeps_a_known_gpu_only():
+    from display import settings
+
+    assert settings({"gpu": "amd"})["gpu"] == "amd"
+    assert settings({"gpu": "voodoo"})["gpu"] == "auto"
+    assert settings(None)["gpu"] == "auto"

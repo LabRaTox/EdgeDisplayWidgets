@@ -62,6 +62,10 @@ class DisplayConfig(BaseModel):
     pixel_shift_range: int = Field(default=3, ge=1, le=8)
     pixel_shift_minutes: int = Field(default=5, ge=1, le=120)
     night: NightConfig = Field(default_factory=NightConfig)
+    #: The graphics unit the kiosk window renders on. `auto` moves it off an
+    #: NVIDIA card onto an AMD or Intel unit next to it, where Chromium can
+    #: decode video in hardware. Read when the kiosk starts.
+    gpu: Literal["auto", "nvidia", "amd", "intel"] = "auto"
 
 
 class ModuleConfig(BaseModel):

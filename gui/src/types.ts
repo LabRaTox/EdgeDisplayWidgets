@@ -81,6 +81,16 @@ export interface DisplaySettings {
     brightness: number;
     wake_minutes: number;
   };
+  /** Graphics unit the kiosk renders on; `auto` moves off NVIDIA when it can. */
+  gpu: Gpu;
+}
+
+export type Gpu = "auto" | "nvidia" | "amd" | "intel";
+
+/** GET /api/system/gpus: the units in this PC and what `auto` takes. */
+export interface GpuList {
+  units: Exclude<Gpu, "auto">[];
+  auto: Exclude<Gpu, "auto"> | null;
 }
 
 /**

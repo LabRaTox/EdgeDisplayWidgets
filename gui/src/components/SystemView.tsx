@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, api } from "../api/client";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
-import type { AutostartStatus, DisplaySettings } from "../types";
+import type { AutostartStatus, DisplaySettings, Gpu, GpuList } from "../types";
 import { SaveBar } from "./SaveBar";
 
 /**
@@ -109,6 +109,10 @@ function DisplayCard() {
   const { draft, dirty, state, edit, reset, save } = useDraft<DisplaySettings>(
     settings?.display ?? null,
   );
+  const [gpus, setGpus] = useState<GpuList | null>(null);
+  useEffect(() => {
+    api.gpus().then(setGpus, () => setGpus(null));
+  }, []);
   if (!draft) return null;
 
   const set = (patch: Partial<DisplaySettings>) => edit((d) => ({ ...d, ...patch }));
@@ -174,6 +178,36 @@ function DisplayCard() {
                 />
                 <span className="muted">{t("system.minutes")}</span>
               </label>
+            </div>
+          </div>
+        )}
+
+        {gpus && (gpus.units.length > 1 || draft.gpu !== "auto") && (
+          <div className="row">
+            <label htmlFor="gpu">{t("system.gpu")}</label>
+            <div className="control">
+              <select
+                id="gpu"
+                value={draft.gpu}
+                onChange={(e) => set({ gpu: e.target.value as Gpu })}
+              >
+                <option value="auto">
+                  {gpus.auto
+                    ? t("system.gpu_auto_pick", { unit: t(`system.gpu_${gpus.auto}`) })
+                    : t("system.gpu_auto")}
+                </option>
+                {(["nvidia", "amd", "intel"] as const)
+                  .filter((unit) => gpus.units.includes(unit) || draft.gpu === unit)
+                  .map((unit) => (
+                    <option key={unit} value={unit}>
+                      {t(`system.gpu_${unit}`)}
+                    </option>
+                  ))}
+              </select>
+              <div className="hint">{t("system.gpu_help")}</div>
+              {settings && draft.gpu !== settings.display.gpu && (
+                <div className="hint warn">{t("system.gpu_restart")}</div>
+              )}
             </div>
           </div>
         )}
