@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import { useStore } from "../store";
 import type { ModuleSettings } from "../types";
+import { withoutBlankEntries } from "../lib/listFields";
 import { Field, applies, readPath, writePath } from "./Field";
 import { PluginSettingsFrame } from "./PluginSettingsFrame";
 
@@ -17,6 +18,7 @@ import { PluginSettingsFrame } from "./PluginSettingsFrame";
  */
 export function useModuleSettingsDraft(modules: string[]) {
   const settings = useStore((s) => s.settings);
+  const schemas = useStore((s) => s.schemas);
   const saveSettings = useStore((s) => s.saveSettings);
   const [draft, setDraft] = useState<Record<string, ModuleSettings>>(() =>
     Object.fromEntries(
@@ -36,8 +38,19 @@ export function useModuleSettingsDraft(modules: string[]) {
   const save = async (): Promise<boolean> => {
     setState("saving");
     setError("");
+    // Blank lines a list kept while it was edited go now.
+    const cleaned = Object.fromEntries(
+      Object.entries(draft).map(([name, value]) => [
+        name,
+        withoutBlankEntries(
+          value,
+          (schemas[name] ?? []).filter((f) => f.type === "list").map((f) => f.key),
+        ),
+      ]),
+    );
     try {
-      await saveSettings({ modules: draft });
+      await saveSettings({ modules: cleaned });
+      setDraft(cleaned);
       setDirty(false);
       setState("saved");
       return true;

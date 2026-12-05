@@ -156,7 +156,7 @@ modules:
   youtube:
     enabled: true
     interval: 3600         # oEmbed-Daten ändern sich selten
-    entries:
+    entries:               # im Einstellungsfenster: Plugins, oder Einstellen auf einer YouTube-Kachel
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # Video-Adresse
       - "fh-i7gw4Dwg"                                   # oder die reine ID
       - "https://www.youtube.com/playlist?list=PL..."   # oder eine Playlist

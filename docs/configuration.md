@@ -155,7 +155,7 @@ modules:
   youtube:
     enabled: true
     interval: 3600         # oEmbed metadata rarely changes, once an hour is plenty
-    entries:
+    entries:               # in the settings window: Plugins, or Configure on a YouTube tile
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # video URL
       - "fh-i7gw4Dwg"                                   # bare 11-char ID
       - "https://www.youtube.com/playlist?list=PL..."   # playlist

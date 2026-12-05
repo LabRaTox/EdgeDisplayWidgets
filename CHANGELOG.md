@@ -26,6 +26,9 @@
 
 ### Changed
 
+- The YouTube list moved from its own tab to the widget's settings
+  (Plugins, or Configure on a YouTube tile). Entries in any list setting
+  move up and down there, and blank lines are dropped on save
 - The video window keeps its cookies in a profile of its own under
   `~/.local/share/edge-dashboard/QtWebEngine/player`, so a cookie notice
   answered once stays answered

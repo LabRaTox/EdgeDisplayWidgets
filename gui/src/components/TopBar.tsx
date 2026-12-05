@@ -17,7 +17,6 @@ const VIEWS: { id: View; labelKey: string }[] = [
   { id: "theme", labelKey: "nav.theme" },
   { id: "widgets", labelKey: "nav.widgets" },
   { id: "weather", labelKey: "nav.weather" },
-  { id: "youtube", labelKey: "nav.youtube" },
   { id: "actions", labelKey: "nav.actions" },
   { id: "layout", labelKey: "nav.layout" },
   { id: "system", labelKey: "nav.system" },

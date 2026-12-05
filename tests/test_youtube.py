@@ -267,3 +267,29 @@ async def test_video_entries_have_no_items(tmp_path: Path, monkeypatch):
     await mod.setup()
     entry = (await mod.poll())["entries"][0]
     assert "items" not in entry and "start" not in entry
+
+
+# ------------------------------------------------- settings with the widget
+
+
+def test_entries_are_a_list_in_the_settings_form():
+    # The list is edited in the widget's settings now, not on a tab of its own.
+    fields = {f.key: f for f in YoutubeModule.settings_schema}
+    assert fields["entries"].type == "list"
+    assert fields["entries"].label_key == "settings.mod.youtube.entries"
+
+
+@pytest.mark.asyncio
+async def test_blank_lines_are_skipped_without_a_warning(tmp_path: Path, monkeypatch):
+    seen = fake_youtube(monkeypatch)
+    warnings: list[str] = []
+    monkeypatch.setattr("backend.modules.youtube.logger.warning", warnings.append)
+    mod = YoutubeModule({
+        "entries": ["", "dQw4w9WgXcQ", "   "],
+        "cache_path": str(tmp_path / "yt.json"),
+    })
+    await mod.setup()
+    data = await mod.poll()
+    assert [e["id"] for e in data["entries"]] == ["dQw4w9WgXcQ"]
+    assert warnings == []
+    assert len(seen) == 1

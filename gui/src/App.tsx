@@ -10,7 +10,6 @@ import { ThemeView } from "./components/ThemeView";
 import { TopBar } from "./components/TopBar";
 import { WeatherView } from "./components/WeatherView";
 import { WidgetsView } from "./components/WidgetsView";
-import { YouTubeView } from "./components/YouTubeView";
 import { useStore } from "./store";
 
 export default function App() {
@@ -39,7 +38,6 @@ export default function App() {
             {view === "theme" && <ThemeView />}
             {view === "widgets" && <WidgetsView />}
             {view === "weather" && <WeatherView />}
-            {view === "youtube" && <YouTubeView />}
             {view === "actions" && <ActionsView />}
             {view === "layout" && <LayoutView />}
             {view === "system" && <SystemView />}

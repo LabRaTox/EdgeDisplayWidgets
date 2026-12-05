@@ -379,7 +379,6 @@ export type View =
   | "theme"
   | "widgets"
   | "weather"
-  | "youtube"
   | "actions"
   | "layout"
   | "system"
