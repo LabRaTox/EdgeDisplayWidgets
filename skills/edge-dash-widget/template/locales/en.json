@@ -1,0 +1,11 @@
+{
+  "widget.my-widget.title": "Counter",
+  "widget.my-widget.step": "Step: {step}",
+  "widget.my-widget.reset": "Reset",
+  "widget.my-widget.reset_confirm": "Set the counter back to zero?",
+  "settings.widget.my-widget.label": "Heading",
+  "settings.widget.my-widget.color": "Colour of the number",
+  "settings.widget.my-widget.color_help": "Empty uses the theme's accent colour.",
+  "settings.mod.my-widget.step": "Step",
+  "settings.mod.my-widget.step_help": "How much one tap adds."
+}

@@ -39,6 +39,21 @@ id in CamelCase. Placing the widget can happen in the settings window
 instead of the editor; it writes the same YAML. Which change needs which
 restart is listed in the table under [Wiring it up](#wiring-it-up).
 
+## With a coding assistant
+
+`skills/edge-dash-widget/` holds the rules of this page as an [Agent
+Skill](https://agentskills.io): `SKILL.md` with the working order, a
+template store plugin in `template/` and the checks every plugin should pass
+in `skills/edge-dash-widget/checks/test_plugin.py`. Claude Code finds it in
+`.claude/skills/`, and `AGENTS.md` in the repository root points Codex,
+Cursor, Copilot and other assistants to it. Clone the repository, open it in
+the assistant and describe the widget. To run the checks on a plugin folder
+yourself:
+
+```bash
+PLUGIN=path/to/my-widget uv run pytest skills/edge-dash-widget/checks/test_plugin.py
+```
+
 ## How the hub connects the parts
 
 To understand what your module is doing, read `backend/hub.py`. In short:

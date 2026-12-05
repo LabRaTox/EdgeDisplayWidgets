@@ -39,6 +39,21 @@ die id in CamelCase. Platzieren lässt sich das Widget statt im Editor auch
 im Einstellungsfenster, das dasselbe YAML schreibt. Welche Änderung welchen
 Neustart braucht, steht in der Tabelle unter [Einbinden](#einbinden).
 
+## Mit einem KI-Assistenten
+
+`skills/edge-dash-widget/` enthält die Regeln dieser Seite als [Agent
+Skill](https://agentskills.io): `SKILL.md` mit der Reihenfolge der Arbeit,
+ein Vorlage-Plugin für den Store in `template/` und die Prüfungen, die jedes
+Plugin bestehen sollte, in `skills/edge-dash-widget/checks/test_plugin.py`.
+Claude Code findet sie unter `.claude/skills/`, und die `AGENTS.md` im
+Wurzelordner schickt Codex, Cursor, Copilot und andere Assistenten dorthin.
+Repository klonen, im Assistenten öffnen und das Widget beschreiben. Die
+Prüfungen für einen Plugin-Ordner lassen sich auch selbst starten:
+
+```bash
+PLUGIN=pfad/zu/mein-widget uv run pytest skills/edge-dash-widget/checks/test_plugin.py
+```
+
 ## Wie der Hub die Teile verbindet
 
 Wer verstehen will, was sein Modul tut, liest am besten `backend/hub.py`. Der

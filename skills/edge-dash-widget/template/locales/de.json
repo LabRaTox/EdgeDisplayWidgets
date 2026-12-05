@@ -1,0 +1,11 @@
+{
+  "widget.my-widget.title": "Zähler",
+  "widget.my-widget.step": "Schritt: {step}",
+  "widget.my-widget.reset": "Zurücksetzen",
+  "widget.my-widget.reset_confirm": "Zähler auf null setzen?",
+  "settings.widget.my-widget.label": "Überschrift",
+  "settings.widget.my-widget.color": "Farbe der Zahl",
+  "settings.widget.my-widget.color_help": "Leer nimmt die Akzentfarbe des Designs.",
+  "settings.mod.my-widget.step": "Schrittweite",
+  "settings.mod.my-widget.step_help": "So viel zählt ein Tippen dazu."
+}

@@ -4,6 +4,10 @@
 
 ### New
 
+- **Skill for coding assistants** in `skills/edge-dash-widget/`: the widget
+  rules as an Agent Skill, with a template store plugin and checks any plugin
+  folder can be run against. `AGENTS.md` points Codex, Cursor and Copilot to
+  it, Claude Code finds it under `.claude/skills/`
 - **Sensor history** widget: the course of any reading over five minutes to a
   day. CPU load and clock, memory, swap, the network, every value of every
   graphics card, each hwmon temperature and the outside weather can be

@@ -1,0 +1,42 @@
+{
+  "app": "edgedash",
+  "type": "widget",
+  "id": "my-widget",
+  "version": "1.0.0",
+  "min_app_version": "1.7.3",
+  "name": { "de": "Zähler", "en": "Tally counter" },
+  "summary": {
+    "de": "Eine Zahl, die ein Tippen erhöht.",
+    "en": "A number that goes up with a tap."
+  },
+  "description": {
+    "de": "Ein Zähler für die Kachel: Tippen zählt hoch, Zurücksetzen fragt vorher nach. Die Schrittweite steht in den Einstellungen.",
+    "en": "A counter for the tile: a tap counts up, resetting asks first. The step is in the settings."
+  },
+  "author": "",
+  "license": "MIT",
+  "support": "",
+  "category": "other",
+  "accent": "#22c55e",
+  "symbol": "ti:plus",
+  "screenshots": [],
+  "view": "Widget.qml",
+  "module": "module.py",
+  "modules": ["my-widget"],
+  "variants": ["compact"],
+  "options": [
+    {
+      "key": "label",
+      "type": "text",
+      "label_key": "settings.widget.my-widget.label",
+      "default": ""
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "label_key": "settings.widget.my-widget.color",
+      "help_key": "settings.widget.my-widget.color_help",
+      "default": ""
+    }
+  ]
+}
