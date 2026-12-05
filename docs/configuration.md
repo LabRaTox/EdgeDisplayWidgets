@@ -213,6 +213,11 @@ position and the live-status probe. `Ausführen` fires the action so you can
 check it without leaving the editor, and a double click descends into a
 folder.
 
+**Without a deck tile.** The deck does not need a place on the page: turn on
+**Quick actions button** in Configure on a heartbeat strip, and a button next
+to its clock opens the same deck over the page. A run that goes through
+closes it again, as does a tap outside or half a minute untouched.
+
 ![The quick action deck on the display](screenshots/kiosk-actions.png)
 
 ### YAML schema

@@ -258,6 +258,8 @@
   "settings.widget.heartbeat.show_clock": "Clock",
   "settings.widget.heartbeat.show_seconds": "Seconds",
   "settings.widget.heartbeat.show_seconds_help": "The clock with seconds, and the uptime in seconds as the backend counts it.",
+  "settings.widget.heartbeat.show_actions": "Quick actions button",
+  "settings.widget.heartbeat.show_actions_help": "A button next to the clock that opens the quick action deck over the page. The deck is the one under Actions.",
   "settings.widget.weather.forecast": "Forecast",
   "settings.widget.weather.forecast_help": "The strip under the current reading. Both needs a tile tall enough for two strips; a shorter one shows the hours.",
   "settings.widget.weather.forecast.hours": "By the hour",

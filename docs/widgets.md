@@ -494,6 +494,7 @@ The building blocks already take care of colours, corners and sizes for fingers.
 | `SectionHeader` | a heading inside a tile | `text`, `alert` |
 | `Slider` | a value, in either direction | `value`, `maximum`, `vertical`, `dimmed`, `shown`, `moved()`, `finished()` |
 | `Glyph` | an icon in a colour | `name`, `tint`, `size` |
+| `QuickActionsButton` | a button that opens the quick action deck over the page | `confirm`, `vertical`, `glyphRotation`, `size`, `open` |
 
 ```qml
 import QtQuick

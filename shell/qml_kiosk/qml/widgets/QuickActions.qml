@@ -19,6 +19,8 @@ Item {
     property bool compact: false
     /** Set by the window: the shared confirm dialog. */
     property var confirm: null
+    /** A run came back, through or not (the strip's pop-up deck closes on one). */
+    signal ran(string id, bool ok)
 
     readonly property int gap: 8
     readonly property int minCell: 44
@@ -244,6 +246,7 @@ Item {
             var ok = xhr.status >= 200 && xhr.status < 300 && body.ok === true
             tile.state = ok ? "ok" : "err"
             tile.flash.restart()
+            root.ran(id, ok)
             // A tile with a live status shows what the run reported.
             if (body.state === "on" || body.state === "off") {
                 key = ""                            // redraw even on an identical poll

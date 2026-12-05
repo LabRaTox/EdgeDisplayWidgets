@@ -149,6 +149,7 @@ def test_heartbeat_options_default_to_the_strip_as_it_was():
         "show_uptime": True,
         "show_clock": True,
         "show_seconds": False,
+        "show_actions": False,
     }
     status = next(f for f in fields if f["key"] == "status")
     assert status["options"] == ["dot_word", "dot", "problems"]

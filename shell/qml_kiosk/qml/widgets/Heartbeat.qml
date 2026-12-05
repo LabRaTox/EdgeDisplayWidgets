@@ -4,7 +4,8 @@ import ".."
 
 /*
  * The strip along the top: state dot, state word, sequence number, uptime,
- * then the clock pushed to the right edge by a spacer. Each part is a tile
+ * then the clock pushed to the right edge by a spacer, with the quick action
+ * button just before it when the tile asks for one. Each part is a tile
  * option, and a tile saved without them shows them all, as it always did.
  * Stood on its end (`orientation: vertical`) it is the same row, turned a
  * quarter, for a thin column at the side of a page.
@@ -19,6 +20,8 @@ Item {
     property var payload: null
     property bool online: false
     property var options: ({})
+    /** Set by the window: the shared confirm dialog, for the actions button. */
+    property var confirm: null
 
     /** A tile option, or `fallback` for a tile saved without it. */
     function opt(key, fallback) {
@@ -30,6 +33,7 @@ Item {
     readonly property bool showSequence: opt("show_sequence", true) !== false
     readonly property bool showUptime: opt("show_uptime", true) !== false
     readonly property bool showClock: opt("show_clock", true) !== false
+    readonly property bool showActions: opt("show_actions", false) === true
     readonly property bool vertical: opt("orientation", "horizontal") === "vertical"
     /** Which way a vertical strip reads: from the bottom up, or ("down") the top down. */
     readonly property bool down: opt("direction", "up") === "down"
@@ -186,6 +190,19 @@ Item {
             }
 
             Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
+
+            // The quick action deck, one tap away, next to the clock.
+            QuickActionsButton {
+                visible: root.showActions
+                Layout.alignment: Qt.AlignVCenter
+                Layout.rightMargin: root.showClock ? -6 : 0
+                theme: root.theme
+                confirm: root.confirm
+                size: 30
+                // Beside a vertical strip rather than below it, and upright.
+                vertical: root.vertical
+                glyphRotation: -strip.rotation
+            }
 
             Text {
                 visible: root.showClock

@@ -46,6 +46,12 @@
 - **Heartbeat: a vertical strip.** Orientation in Configure stands the
   strip on its end, for a narrow column at the side of a page, reading from
   the bottom up or from the top down
+- **Heartbeat: a quick actions button.** A tile option puts a button next
+  to the strip's clock that opens the quick action deck over the page, with
+  its folders, pages and confirmations: below a horizontal strip, beside a
+  vertical one. It closes after a run goes through, on a tap outside, or
+  after half a minute untouched. Plugins can use the same button
+  (`QuickActionsButton` in `import EdgeDash`)
 
 ### Changed
 

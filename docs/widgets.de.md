@@ -507,6 +507,7 @@ Farben, Ecken und Größen für Finger erledigen die Bausteine schon. `import Ed
 | `SectionHeader` | eine Überschrift in einer Kachel | `text`, `alert` |
 | `Slider` | ein Wert, in beide Richtungen | `value`, `maximum`, `vertical`, `dimmed`, `shown`, `moved()`, `finished()` |
 | `Glyph` | ein Symbol in einer Farbe | `name`, `tint`, `size` |
+| `QuickActionsButton` | eine Taste, die das Schnellaktionen-Deck über der Seite öffnet | `confirm`, `vertical`, `glyphRotation`, `size`, `open` |
 
 ```qml
 import QtQuick

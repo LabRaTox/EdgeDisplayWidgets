@@ -87,6 +87,13 @@
       "label_key": "settings.widget.heartbeat.show_seconds",
       "default": false,
       "help_key": "settings.widget.heartbeat.show_seconds_help"
+    },
+    {
+      "key": "show_actions",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_actions",
+      "default": false,
+      "help_key": "settings.widget.heartbeat.show_actions_help"
     }
   ]
 }

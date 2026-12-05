@@ -217,6 +217,12 @@ Position und die Statusabfrage. Kacheln lassen sich mit der Maus umsortieren,
 ein Doppelklick öffnet einen Ordner, und `Ausführen` löst die Aktion aus, um
 sie zu prüfen, ohne den Editor zu verlassen.
 
+**Ohne eigene Kachel.** Das Deck braucht keinen Platz auf der Seite: Mit
+**Schnellaktionen-Taste** unter Konfigurieren auf einem Herzschlag-Streifen
+öffnet eine Taste neben der Uhr dasselbe Deck über der Seite. Eine Aktion,
+die durchgeht, schließt es wieder, ebenso ein Tippen daneben oder eine halbe
+Minute ohne Berührung.
+
 ![Das Quick-Action-Deck auf dem Display](screenshots/kiosk-actions.png)
 
 ### YAML
