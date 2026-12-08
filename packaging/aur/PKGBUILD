@@ -62,7 +62,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # On a new version: the sum belongs to the tag's tarball and can only be
 # computed once the tag is on GitHub. Then `updpkgsums` and
 # `makepkg --printsrcinfo > .SRCINFO`.
-sha256sums=('8f56f53a9267b794b85b6a5cae442f9cb9fb001482afb3ecb0e92c9aa20876e1')
+sha256sums=('0e4134a33e389c524ac1d3d556e85afab7600bfad33783f97bf3dce315252e97')
 
 _srcdir="EdgeDisplayWidgets-$pkgver"
 
