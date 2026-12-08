@@ -66,6 +66,10 @@ class DisplayConfig(BaseModel):
     #: NVIDIA card onto an AMD or Intel unit next to it, where Chromium can
     #: decode video in hardware. Read when the kiosk starts.
     gpu: Literal["auto", "nvidia", "amd", "intel"] = "auto"
+    #: How temperatures are shown everywhere on the display: `metric` in
+    #: Celsius, `imperial` in Fahrenheit. Modules report Celsius regardless;
+    #: the kiosk converts.
+    units: Literal["metric", "imperial"] = "metric"
 
 
 class ModuleConfig(BaseModel):
@@ -205,6 +209,27 @@ class AppConfig(BaseModel):
                 modules["gpu"] = block
             data = {**data, "modules": modules}
         return data
+
+    @model_validator(mode="before")
+    @classmethod
+    def _units_from_weather(cls, data: Any) -> Any:
+        """The weather module had its own `units`; the display has them now.
+
+        A config that set Fahrenheit there keeps it: when the display block
+        names no unit, the weather module's choice is taken over. The old
+        key is dropped either way, so it does not linger in the file.
+        """
+        if not isinstance(data, dict) or not isinstance(data.get("modules"), dict):
+            return data
+        weather = data["modules"].get("weather")
+        if not isinstance(weather, dict) or "units" not in weather:
+            return data
+        weather = dict(weather)
+        old = str(weather.pop("units") or "").lower()
+        display = dict(data.get("display") or {}) if isinstance(data.get("display") or {}, dict) else {}
+        if "units" not in display and old == "imperial":
+            display["units"] = "imperial"
+        return {**data, "display": display, "modules": {**data["modules"], "weather": weather}}
 
     @model_validator(mode="after")
     def _check_unique_page_ids(self) -> AppConfig:

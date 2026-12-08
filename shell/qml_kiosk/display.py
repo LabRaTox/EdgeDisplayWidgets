@@ -28,9 +28,12 @@ DEFAULTS: dict = {
         "wake_minutes": 2,
     },
     "gpu": "auto",
+    "units": "metric",
 }
 #: Values of `gpu`; see webflags.choose_gpu.
 GPUS = ("auto", "nvidia", "amd", "intel")
+#: Values of `units`; Fahrenheit is `imperial`.
+UNITS = ("metric", "imperial")
 
 
 def _clock(value: object, fallback: str) -> str:
@@ -46,14 +49,20 @@ def _int(value: object, fallback: int, low: int, high: int) -> int:
     return max(low, min(high, number))
 
 
-def settings(raw: object) -> dict:
+def settings(raw: object, weather: object = None) -> dict:
     """The `display` block with defaults filled in and values kept in range.
 
     The kiosk reads the YAML itself, without the backend's validation, so a
     hand-edited file with a typo falls back to the default for that one value
     instead of stopping the window.
+
+    `weather` is the weather module's block. Its `units` came before the one
+    in the display block and still counts while the display block names none,
+    as the backend does until its next save moves it over.
     """
     block = raw if isinstance(raw, dict) else {}
+    if "units" not in block and isinstance(weather, dict) and weather.get("units") == "imperial":
+        block = {**block, "units": "imperial"}
     night = block.get("night") if isinstance(block.get("night"), dict) else {}
     d = DEFAULTS
     n = d["night"]
@@ -69,6 +78,7 @@ def settings(raw: object) -> dict:
             "wake_minutes": _int(night.get("wake_minutes"), n["wake_minutes"], 1, 60),
         },
         "gpu": block.get("gpu") if block.get("gpu") in GPUS else d["gpu"],
+        "units": block.get("units") if block.get("units") in UNITS else d["units"],
     }
 
 

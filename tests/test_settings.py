@@ -269,3 +269,32 @@ def test_foreign_host_is_refused_while_on_loopback(app):
         assert client.get("/api/settings", headers={"host": "127.0.0.1:8765"}).status_code == 200
         assert client.get("/api/settings", headers={"host": "localhost"}).status_code == 200
         assert client.get("/api/settings", headers={"host": "[::1]:8765"}).status_code == 200
+
+
+def test_post_settings_writes_to_edge_config_when_set(tmp_path, monkeypatch):
+    """A backend started on a copy saves to the copy, never to the user's file."""
+    from backend import main as main_mod
+
+    copy = tmp_path / "copy.yaml"
+    copy.write_text("modules:\n  heartbeat: { enabled: true, interval: 0.05 }\n")
+    local = tmp_path / "config.local.yaml"
+    local.write_text("default_theme: mine\n")
+    monkeypatch.setattr(main_mod, "LOCAL_CONFIG", local)
+    monkeypatch.setenv("EDGE_CONFIG", str(copy))
+
+    app = main_mod.create_app()
+    with TestClient(app) as client:
+        r = client.post("/api/settings", json={"default_theme": "toxic"})
+        assert r.status_code == 200
+
+    assert yaml.safe_load(copy.read_text())["default_theme"] == "toxic"
+    assert local.read_text() == "default_theme: mine\n"
+    assert not (tmp_path / "config.local.yaml.bak").exists()
+
+
+def test_save_path_without_edge_config_is_the_local_file(tmp_path, monkeypatch):
+    from backend import main as main_mod
+
+    monkeypatch.setattr(main_mod, "LOCAL_CONFIG", tmp_path / "config.local.yaml")
+    monkeypatch.delenv("EDGE_CONFIG", raising=False)
+    assert main_mod.save_path() == tmp_path / "config.local.yaml"

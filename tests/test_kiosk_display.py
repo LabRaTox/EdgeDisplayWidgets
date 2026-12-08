@@ -79,3 +79,23 @@ def test_backend_and_kiosk_agree_on_the_defaults():
 def test_backend_rejects_a_time_that_is_not_one():
     with pytest.raises(ValueError):
         AppConfig.model_validate({"display": {"night": {"start": "7 Uhr"}}})
+
+
+def test_units_take_only_known_values():
+    assert settings({"units": "imperial"})["units"] == "imperial"
+    assert settings({"units": "kelvin"})["units"] == "metric"
+
+
+def test_units_set_on_the_weather_module_still_count():
+    # Before the switch under System, the weather module had its own `units`.
+    assert settings(None, {"units": "imperial"})["units"] == "imperial"
+    assert settings({"units": "metric"}, {"units": "imperial"})["units"] == "metric"
+    cfg = AppConfig.model_validate({"modules": {"weather": {"units": "imperial", "name": "Dover"}}})
+    assert cfg.display.units == "imperial"
+    assert "units" not in cfg.modules["weather"].model_dump()
+    assert cfg.modules["weather"].model_dump()["name"] == "Dover"
+    kept = AppConfig.model_validate({
+        "display": {"units": "metric"},
+        "modules": {"weather": {"units": "imperial"}},
+    })
+    assert kept.display.units == "metric"

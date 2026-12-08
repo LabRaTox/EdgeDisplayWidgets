@@ -79,9 +79,9 @@ Item {
         if (!e) return "–"
         return bridge.tr("widget.weather.code." + Number(code))
     }
-    function temp(value, unit) {
-        if (value === undefined || value === null || isNaN(value)) return "–"
-        return Math.round(value) + (unit || "°")
+    /** The module reports Celsius; the unit shown follows `display.units`. */
+    function temp(value) {
+        return Temperatures.format(value)
     }
     function hourOf(iso) {
         if (!iso) return ""
@@ -94,6 +94,13 @@ Item {
         if (seconds < 3600)
             return bridge.tr("widget.weather.age_minutes").replace("{value}", Math.round(seconds / 60))
         return bridge.tr("widget.weather.age_hours").replace("{value}", Math.round(seconds / 3600))
+    }
+
+    // The hour and day rows are filled once per report: a switched unit
+    // fills them again from the last one instead of waiting ten minutes.
+    Connections {
+        target: Temperatures
+        function onImperialChanged() { if (root.payload) root.receive("weather", root.payload) }
     }
 
     function receive(module, data) {
@@ -111,7 +118,6 @@ Item {
         var temps = hourly.temperature || []
         var codes = hourly.weather_code || []
         var probs = hourly.precipitation_probability || []
-        var unit = (data.units && data.units.temperature) || "°C"
 
         // Start at the current hour: the forecast reaches back a little.
         anyRain = false
@@ -128,7 +134,7 @@ Item {
             hourModel.append({
                 "time": hourOf(times[j]),
                 "icon": glyph(codes[j], true),
-                "temp": temp(temps[j], unit),
+                "temp": temp(temps[j]),
                 "rain": probs[j] !== undefined && probs[j] !== null && probs[j] > 0
                         ? Math.round(probs[j]) + "%" : ""
             })
@@ -156,8 +162,8 @@ Item {
                        ? bridge.tr("widget.weather.today")
                        : date.toLocaleDateString(root.locale, "ddd"),
                 "icon": glyph(dayCodes[d], true),
-                "high": temp(highs[d], unit),
-                "low": temp(lows[d], unit),
+                "high": temp(highs[d]),
+                "low": temp(lows[d]),
                 "rain": dayRain[d] !== undefined && dayRain[d] !== null && dayRain[d] > 0
                         ? Math.round(dayRain[d]) + "%" : ""
             })
@@ -204,7 +210,7 @@ Item {
         visible: false
         Text { id: sizeHour; text: "00"; font.pixelSize: 14
                font.family: root.theme ? root.theme["font-mono"] : "monospace" }
-        Text { id: sizeTemp; text: "00°C"; font.pixelSize: 16
+        Text { id: sizeTemp; text: Temperatures.imperial ? "000°F" : "00°C"; font.pixelSize: 16
                font.family: root.theme ? root.theme["font-mono"] : "monospace" }
         Text { id: sizeRain; text: "00%"; font.pixelSize: 13
                font.family: root.theme ? root.theme["font-mono"] : "monospace" }
@@ -337,8 +343,7 @@ Item {
                         lineHeight: 1
                     }
                     Text {
-                        text: root.ok ? root.temp(root.payload.current.temperature,
-                                                  root.payload.units.temperature) : "–"
+                        text: root.ok ? root.temp(root.payload.current.temperature) : "–"
                         color: root.theme ? root.theme["accent"] : "#00e0ff"
                         font.pixelSize: 56             // 2.8rem
                         font.weight: Font.Light
@@ -365,8 +370,7 @@ Item {
                             if (!root.ok || root.payload.current.apparent_temperature === null
                                 || root.payload.current.apparent_temperature === undefined) return ""
                             return bridge.tr("widget.weather.feels_like").replace(
-                                "{temp}", root.temp(root.payload.current.apparent_temperature,
-                                                    root.payload.units.temperature))
+                                "{temp}", root.temp(root.payload.current.apparent_temperature))
                         }
                         color: root.theme ? root.theme["fg-muted"] : "#888888"
                         font.pixelSize: 16             // 0.8rem
@@ -377,16 +381,14 @@ Item {
                         Layout.topMargin: 4
                         Text {
                             text: "↑ " + (root.ok && root.payload.daily
-                                          ? root.temp(root.payload.daily.temperature_max[0],
-                                                      root.payload.units.temperature) : "–")
+                                          ? root.temp(root.payload.daily.temperature_max[0]) : "–")
                             color: root.theme ? root.theme["accent"] : "#00e0ff"
                             font.pixelSize: 17         // 0.85rem
                             font.family: root.theme ? root.theme["font-mono"] : "monospace"
                         }
                         Text {
                             text: "↓ " + (root.ok && root.payload.daily
-                                          ? root.temp(root.payload.daily.temperature_min[0],
-                                                      root.payload.units.temperature) : "–")
+                                          ? root.temp(root.payload.daily.temperature_min[0]) : "–")
                             color: root.theme ? root.theme["fg-muted"] : "#888888"
                             font.pixelSize: 17
                             font.family: root.theme ? root.theme["font-mono"] : "monospace"

@@ -482,6 +482,26 @@ then: `running: visible && …`. Add `triggeredOnStart: true` when the timer
 keeps something up to date, like a clock, so it is right the moment the page
 comes back. Data from the backend still arrives while hidden.
 
+**Temperatures in the unit the user chose.** Under System, Display the user
+sets whether temperatures appear in Celsius or Fahrenheit (`display.units`).
+This applies to the whole display, your widget included.
+
+The work is split like this: the module always reports Celsius and never
+converts. The view shows the value through `Temperatures` and never writes
+"°C" itself. Examples for 21.5 °C with Fahrenheit selected:
+
+| Call | Result |
+|---|---|
+| `Temperatures.format(21.5)` | `71°F` |
+| `Temperatures.format(21.5, 1)` | `70.7°F` (one decimal) |
+| `Temperatures.format(21.5, 0, false)` | `71` (no unit) |
+| `Temperatures.convert(21.5)` | `70.7` (a number, for a chart, say) |
+| `Temperatures.unit` | `°F` |
+
+When the call sits in a binding, the display changes as soon as the user
+switches. A widget that fills a model only once in `receive()` has to refill
+it on `Temperatures.onImperialChanged`.
+
 The building blocks already take care of colours, corners and sizes for fingers. `import EdgeDash` provides:
 
 | Block | For | Main properties |
@@ -520,9 +540,9 @@ There are two config files: `config.yaml` as the template and
 them: `config.local.yaml` when it exists, otherwise `config.yaml`. Nothing is
 merged, so a local file replaces the template entirely. Only the local file
 is written by the settings window, with a `.bak` copy of the previous state.
-The backend additionally accepts a path in `$EDGE_CONFIG` (the tests use it);
-the kiosk does not, so leave it unset on the real machine. Your own changes belong in
-`config.local.yaml`.
+Backend and kiosk also accept a path in `$EDGE_CONFIG`, which tests and
+hand-started backends use: both then read that file, and the settings window
+writes to it. Your own changes belong in `config.local.yaml`.
 
 ```yaml
 modules:

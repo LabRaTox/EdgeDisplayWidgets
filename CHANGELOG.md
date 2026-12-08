@@ -23,6 +23,12 @@
   a Twitch stream in a tile went from about 30 % of a core to 10 %.
   **System**, **Display** in the settings window has the choice of graphics
   card (`display.gpu`); saving it restarts the display window
+- **Celsius or Fahrenheit for the whole display**: **System**, **Display**
+  in the settings window has a units switch (`display.units`). Processor,
+  graphics card, sensors, sensor history and weather all follow it. It
+  replaces the weather module's own units setting; a config that chose
+  Fahrenheit there keeps it. Store widgets get the same through
+  `Temperatures.format()` in `EdgeDash`
 - **Weather place search**: type a ZIP or postal code, a town, or
   "City, ST", and pick the place; that sets the name and the coordinates
   together. The weather settings moved from their own tab to the widget,
@@ -51,6 +57,9 @@
 
 ### Fixed
 
+- **Saving with `EDGE_CONFIG` set** went to `config.local.yaml` instead of
+  the file that was loaded, so a backend started on a copy overwrote the
+  real config. It now saves to the file from `EDGE_CONFIG`
 - Typing a town into the weather's place name only renamed the tile: the
   weather stayed for the old coordinates, by default somewhere in Germany
 - The hourly strip stopped at 24 hours whatever the "hours ahead" setting,

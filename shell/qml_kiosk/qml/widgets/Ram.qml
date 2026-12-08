@@ -36,7 +36,7 @@ MetricWidget {
         var parts = [(payload.ram.used / gib).toFixed(1) + " / "
                      + (payload.ram.total / gib).toFixed(1) + " GiB"]
         var temp = Temperatures.forChip(sensors, "RAM")
-        if (temp !== null) parts.push(Math.round(temp) + "°C")
+        if (temp !== null) parts.push(Temperatures.format(temp))
         return parts.join(" • ")
     }
     series: [{ values: history, color: theme ? theme["accent"] : "#00e0ff" }]

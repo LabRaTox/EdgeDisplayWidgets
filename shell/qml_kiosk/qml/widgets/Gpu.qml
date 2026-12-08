@@ -37,7 +37,7 @@ MetricWidget {
         var gib = 1024 * 1024 * 1024
         var parts = [(card.vram.used / gib).toFixed(1) + " / " + (card.vram.total / gib).toFixed(1) + " GiB"]
         if (card.temp_c !== null && card.temp_c !== undefined)
-            parts.push(card.temp_c + "°C")
+            parts.push(Temperatures.format(card.temp_c))
         if (card.power_w !== null && card.power_w !== undefined)
             parts.push(Math.round(card.power_w) + " W")
         return parts.join(" • ")

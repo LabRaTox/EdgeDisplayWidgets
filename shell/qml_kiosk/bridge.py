@@ -187,7 +187,8 @@ class Bridge(QObject):
         self._effects = theme_module.effects(name, THEMES_DIR, self._theme)
         self._wallpapers = theme_module.wallpapers(name)
         self._load_locale(cfg.get("default_language", "auto"))
-        self._display = display_module.settings(cfg.get("display"))
+        self._display = display_module.settings(
+            cfg.get("display"), (cfg.get("modules") or {}).get("weather"))
 
         pages = []
         for page in cfg.get("pages", []):

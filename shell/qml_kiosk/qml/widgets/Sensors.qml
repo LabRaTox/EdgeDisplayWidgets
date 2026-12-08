@@ -67,7 +67,7 @@ Item {
             entries.push({
                 "chip": String(r.display_chip || r.chip || "").toLowerCase(),
                 "label": String(r.display_label || r.label || ""),
-                "value": r.temp_c.toFixed(1) + "°C",
+                "value": Temperatures.format(r.temp_c, 1),
                 "valueColor": String(colorFor(r.temp_c)),
                 "primary": r.primary === true
             })
@@ -82,12 +82,13 @@ Item {
      * they would only agree as long as every reading rendered to the same
      * number of characters, and the heading has to sit over the same columns
      * anyway. The value column is measured on the widest reading that can
-     * occur ("-99.9°C"), so a sub-zero sensor does not shift the row.
+     * occur ("-99.9°C", in Fahrenheit "-148.0°F"), so a sub-zero sensor does
+     * not shift the row.
      */
     Text {
         id: valueProbe
         visible: false
-        text: "-99.9°C"
+        text: Temperatures.imperial ? "-148.0°F" : "-99.9°C"
         font.pixelSize: 17
         font.family: root.theme ? root.theme["font-mono"] : "monospace"
     }

@@ -495,6 +495,26 @@ eigenen `visible`. Ein wiederholender `Timer` sollte nur dann laufen:
 `triggeredOnStart: true` dazu, damit es stimmt, sobald die Seite zurückkommt.
 Daten vom Backend kommen auch im verdeckten Zustand an.
 
+**Temperaturen in der gewählten Einheit.** Unter System, Anzeige stellt der
+Nutzer ein, ob Temperaturen in Celsius oder Fahrenheit erscheinen
+(`display.units`). Das gilt für die ganze Anzeige, also auch für dein Widget.
+
+Die Arbeit ist so verteilt: Das Modul liefert immer Celsius und rechnet nie
+um. Die Ansicht gibt den Wert über `Temperatures` aus und schreibt nie selbst
+"°C" dahinter. Beispiele für 21,5 °C, wenn Fahrenheit eingestellt ist:
+
+| Aufruf | Ergebnis |
+|---|---|
+| `Temperatures.format(21.5)` | `71°F` |
+| `Temperatures.format(21.5, 1)` | `70.7°F` (eine Nachkommastelle) |
+| `Temperatures.format(21.5, 0, false)` | `71` (ohne Einheit) |
+| `Temperatures.convert(21.5)` | `70.7` (eine Zahl, etwa für ein Diagramm) |
+| `Temperatures.unit` | `°F` |
+
+Steht der Aufruf in einer Bindung, wechselt die Anzeige beim Umschalten sofort.
+Füllt das Widget ein Modell nur einmal in `receive()`, muss es auf
+`Temperatures.onImperialChanged` neu füllen.
+
 Farben, Ecken und Größen für Finger erledigen die Bausteine schon. `import EdgeDash` liefert:
 
 | Baustein | Wofür | Wichtigste Eigenschaften |
@@ -533,10 +553,10 @@ Es gibt zwei Konfigurationsdateien: `config.yaml` als Vorlage und
 eine davon: `config.local.yaml`, wenn sie existiert, sonst `config.yaml`.
 Zusammengeführt wird nichts, eine lokale Datei ersetzt die Vorlage also
 vollständig. Nur die lokale schreibt das Einstellungsfenster, mit einer
-`.bak`-Kopie des vorherigen Standes. Das Backend nimmt zusätzlich einen Pfad
-aus `$EDGE_CONFIG` an (die Tests nutzen das); der Kiosk nicht, auf dem echten
-Rechner bleibt die Variable deshalb ungesetzt. Eigene Änderungen gehören
-in `config.local.yaml`.
+`.bak`-Kopie des vorherigen Standes. Backend und Kiosk nehmen außerdem einen
+Pfad aus `$EDGE_CONFIG` an, den Tests und von Hand gestartete Backends nutzen:
+Beide lesen dann diese Datei, und das Einstellungsfenster schreibt auch
+dorthin. Eigene Änderungen gehören in `config.local.yaml`.
 
 ```yaml
 modules:

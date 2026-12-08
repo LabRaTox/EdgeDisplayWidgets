@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, api } from "../api/client";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
-import type { AutostartStatus, DisplaySettings, Gpu, GpuList } from "../types";
+import type { AutostartStatus, DisplaySettings, Gpu, GpuList, Units } from "../types";
 import { SaveBar } from "./SaveBar";
 
 /**
@@ -130,6 +130,21 @@ function DisplayCard() {
           <h3>{t("system.display")}</h3>
         </header>
         <p className="hint">{t("system.display_help")}</p>
+
+        <div className="row">
+          <label htmlFor="units">{t("system.units")}</label>
+          <div className="control">
+            <select
+              id="units"
+              value={draft.units}
+              onChange={(e) => set({ units: e.target.value as Units })}
+            >
+              <option value="metric">{t("system.units_metric")}</option>
+              <option value="imperial">{t("system.units_imperial")}</option>
+            </select>
+            <div className="hint">{t("system.units_help")}</div>
+          </div>
+        </div>
 
         <div className="row">
           <label htmlFor="pixel-shift">{t("system.pixel_shift")}</label>

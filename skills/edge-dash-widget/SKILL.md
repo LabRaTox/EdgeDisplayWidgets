@@ -279,6 +279,11 @@ fit next to the others in every theme:
   else plain.
 * Error and empty states say what is going on in one short line, in the
   widget's own words, never a raw exception.
+* Temperatures follow `display.units` (Celsius or Fahrenheit, under System).
+  The module always reports Celsius; the view shows it with
+  `Temperatures.format(celsius, decimals, withUnit)`, converts chart values
+  with `Temperatures.convert()` and takes the sign from `Temperatures.unit`.
+  Never write "°C" in a view.
 
 ## Texts
 

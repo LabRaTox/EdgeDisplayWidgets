@@ -16,8 +16,9 @@ The dashboard loads its config in this order:
 
 **Workflow**: edit in the settings window, not in the file. What it saves
 goes to `config.local.yaml`, which is gitignored, so the committed
-`config.yaml` stays a clean template. The write is atomic and keeps the
-replaced version as `config.local.yaml.bak`.
+`config.yaml` stays a clean template. With `$EDGE_CONFIG` set it goes to that
+file instead, the same one that was loaded. The write is atomic and keeps the
+replaced version as a `.bak` file next to it.
 
 ## Top-level schema
 
@@ -104,6 +105,22 @@ edge-kiosk.service`) override the config:
 | `EDGE_KIOSK_HWDEC=0` | no hardware decoding for video in a tile |
 | `EDGE_KIOSK_WEB=0` | no web pages in tiles at all; the Twitch widget opens its stream in the video window instead |
 
+### Units
+
+`display.units` sets how temperatures are shown on the whole display:
+processor, graphics card, sensors, history and weather. It is set under
+**System**, **Display** in the settings window.
+
+```yaml
+display:
+  units: metric              # metric (°C) or imperial (°F)
+```
+
+Modules always report Celsius and the display converts, so the history of a
+reading stays in one unit when the switch changes. A config that still sets
+`units` on the weather module keeps that choice: it is moved to `display` at
+the next save.
+
 ## Module configuration
 
 Each key under `modules:` matches a `Module` subclass's `name`. Common
@@ -150,7 +167,6 @@ modules:
     lat: 0                 # set both with the place search in the settings
     lon: 0                 # window (Plugins, or Configure on a weather tile)
     timezone: "auto"
-    units: "metric"        # metric | imperial
 
   youtube:
     enabled: true

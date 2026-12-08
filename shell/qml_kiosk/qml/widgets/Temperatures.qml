@@ -2,13 +2,22 @@ pragma Singleton
 import QtQuick
 
 /*
- * Picks a temperature out of the sensors module.
+ * Temperatures for the views: picking one out of the sensors module, and
+ * showing it in the unit chosen under System, Display (`display.units`).
+ *
+ * Modules always report Celsius. A view never writes "°C" itself but goes
+ * through `format()` or `unit`, so the whole display follows the one switch,
+ * and the backend's history keeps one unit whatever is shown.
  *
  * The readings carry `display_chip` ("CPU", "GPU", "RAM", "NVMe") and a
  * `primary` flag for the one that represents the component. Several DIMMs
  * report separately, so for those the warmest is the interesting one.
  */
 QtObject {
+    /** True when the display shows Fahrenheit. Bindings follow a change at once. */
+    readonly property bool imperial: !!bridge.display && bridge.display.units === "imperial"
+    readonly property string unit: imperial ? "°F" : "°C"
+
     function forChip(payload, chip) {
         if (!payload || !payload.available || !payload.readings) return null
         var best = null
@@ -19,5 +28,21 @@ QtObject {
             if (best === null || r.temp_c > best) best = r.temp_c
         }
         return best
+    }
+
+    /** A Celsius value in the shown unit, as a number. */
+    function convert(celsius) {
+        return imperial ? celsius * 9 / 5 + 32 : celsius
+    }
+
+    /**
+     * A Celsius value as text in the shown unit: `decimals` places (0 when
+     * left out), with the unit unless `withUnit` is false.
+     */
+    function format(celsius, decimals, withUnit) {
+        if (celsius === null || celsius === undefined || isNaN(celsius)) return "–"
+        var value = convert(Number(celsius))
+        var text = decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
+        return withUnit === false ? text : text + unit
     }
 }

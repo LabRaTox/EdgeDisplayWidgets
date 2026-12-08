@@ -98,7 +98,7 @@ Item {
 
     /** The reading with its unit, or without it when the tile asked for that. */
     function figure(temp) {
-        return temp.toFixed(1) + (showUnit ? "°C" : "")
+        return Temperatures.format(temp, 1, showUnit)
     }
 
     function push(history, value) {
@@ -214,7 +214,7 @@ Item {
                 Chart {
                     theme: root.theme
                     maxValue: root.maxC
-                    tickFormat: function (v) { return Math.round(v) + "°" }
+                    tickFormat: function (v) { return Temperatures.format(v, 0, false) + "°" }
                     series: [
                         { values: root.historyA, color: root.baseColor(root.customA, true) },
                         { values: root.historyB, color: root.baseColor(root.customB, false) }
@@ -327,7 +327,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 0
                     Text {
-                        text: dial.reading ? dial.reading.temp_c.toFixed(1) : "–"
+                        text: dial.reading ? Temperatures.format(dial.reading.temp_c, 1, false) : "–"
                         color: dial.theme ? dial.theme["fg"] : "#e0e0e0"
                         font.pixelSize: Math.max(18, Math.round(dial.side * 0.26))
                         font.weight: Font.Medium
@@ -336,7 +336,7 @@ Item {
                     }
                     Text {
                         visible: root.showUnit
-                        text: "°C"
+                        text: Temperatures.unit
                         color: dial.theme ? dial.theme["fg-muted"] : "#888888"
                         font.pixelSize: Math.max(11, Math.round(dial.side * 0.11))
                         font.family: dial.theme ? dial.theme["font-mono"] : "monospace"

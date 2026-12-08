@@ -32,7 +32,7 @@ MetricWidget {
         var parts = [payload.cpu.count + " " + bridge.tr("widget.cpu.cores")]
         if (payload.cpu.freq_mhz) parts.push((payload.cpu.freq_mhz / 1000).toFixed(2) + " GHz")
         var temp = Temperatures.forChip(sensors, "CPU")
-        if (temp !== null) parts.push(Math.round(temp) + "°C")
+        if (temp !== null) parts.push(Temperatures.format(temp))
         return parts.join(" • ")
     }
     series: [{ values: history, color: theme ? theme["accent"] : "#00e0ff" }]

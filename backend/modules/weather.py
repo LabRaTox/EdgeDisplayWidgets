@@ -284,17 +284,6 @@ class WeatherModule(Module):
     # settings window, which writes all three at once; see WeatherPlace.tsx.
     settings_schema: ClassVar[list[SettingField]] = [
         SettingField(
-            key="units",
-            type="select",
-            label_key="settings.mod.weather.units",
-            default="metric",
-            options=["metric", "imperial"],
-            option_label_keys=[
-                "settings.mod.weather.units_metric",
-                "settings.mod.weather.units_imperial",
-            ],
-        ),
-        SettingField(
             key="forecast_hours",
             type="int",
             label_key="settings.mod.weather.forecast_hours",
@@ -320,7 +309,6 @@ class WeatherModule(Module):
         self.lon: float = float(config.get("lon", 13.41))
         self.location_name: str = str(config.get("name", "")).strip()
         self.timezone: str = str(config.get("timezone", "auto"))
-        self.units: str = str(config.get("units", "metric")).lower()
         self.forecast_hours: int = int(config.get("forecast_hours", 24))
         self.forecast_days: int = int(config.get("forecast_days", 7))
 
@@ -330,7 +318,6 @@ class WeatherModule(Module):
 
     @property
     def _params(self) -> dict[str, Any]:
-        is_metric = self.units == "metric"
         return {
             "latitude": self.lat,
             "longitude": self.lon,
@@ -362,9 +349,11 @@ class WeatherModule(Module):
             "forecast_hours": self.forecast_hours + HOUR_HEADROOM if self.forecast_hours > 0 else 0,
             "forecast_days": self.forecast_days,
             "timezone": self.timezone,
-            "temperature_unit": "celsius" if is_metric else "fahrenheit",
-            "wind_speed_unit": "kmh" if is_metric else "mph",
-            "precipitation_unit": "mm" if is_metric else "inch",
+            # Always metric: the kiosk converts to the unit set under System
+            # (`display.units`), and the history keeps one unit throughout.
+            "temperature_unit": "celsius",
+            "wind_speed_unit": "kmh",
+            "precipitation_unit": "mm",
         }
 
     async def poll(self) -> dict[str, Any]:

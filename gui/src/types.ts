@@ -83,7 +83,11 @@ export interface DisplaySettings {
   };
   /** Graphics unit the kiosk renders on; `auto` moves off NVIDIA when it can. */
   gpu: Gpu;
+  /** Temperatures on the display: `metric` in °C, `imperial` in °F. */
+  units: Units;
 }
+
+export type Units = "metric" | "imperial";
 
 export type Gpu = "auto" | "nvidia" | "amd" | "intel";
 

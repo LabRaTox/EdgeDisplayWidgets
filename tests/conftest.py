@@ -1,4 +1,4 @@
-"""Keeps every test away from this machine's installed widgets, store login and notes.
+"""Keeps every test away from this machine's config, installed widgets, store login and notes.
 
 The plugins folder and the token file default to places under the home
 directory. A test that installs or signs in would otherwise write there, and
@@ -27,6 +27,13 @@ def _sandbox_plugins_and_token(tmp_path_factory: pytest.TempPathFactory,
     # A settings test that changes display.gpu must not restart the kiosk
     # on this machine's display.
     monkeypatch.setenv("EDGE_KIOSK_RESTART", "0")
+    # The settings API saves to $EDGE_CONFIG when it is set, else to
+    # config.local.yaml. A test picks its own file; neither the shell's
+    # EDGE_CONFIG nor the user's config.local.yaml may be read or written.
+    monkeypatch.delenv("EDGE_CONFIG", raising=False)
+    from backend import main as main_mod
+
+    monkeypatch.setattr(main_mod, "LOCAL_CONFIG", base / "config.local.yaml")
 
 
 @pytest.fixture

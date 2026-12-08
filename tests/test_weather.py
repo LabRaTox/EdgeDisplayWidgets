@@ -148,16 +148,12 @@ async def test_poll_unavailable_when_no_prior_success(monkeypatch):
     assert "error" in data
 
 
-def test_metric_imperial_units_in_request_params():
-    mod_metric = WeatherModule({"units": "metric"})
-    p = mod_metric._params
-    assert p["temperature_unit"] == "celsius"
-    assert p["wind_speed_unit"] == "kmh"
-
-    mod_imperial = WeatherModule({"units": "imperial"})
-    p = mod_imperial._params
-    assert p["temperature_unit"] == "fahrenheit"
-    assert p["wind_speed_unit"] == "mph"
+def test_always_fetched_in_celsius():
+    # The display converts (`display.units`); an old `units` key changes nothing.
+    for units in ("metric", "imperial"):
+        p = WeatherModule({"units": units})._params
+        assert p["temperature_unit"] == "celsius"
+        assert p["wind_speed_unit"] == "kmh"
 
 
 # ------------------------------------------------------------ place search

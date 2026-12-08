@@ -235,6 +235,18 @@ def resolve_config_path(explicit: str | Path | None = None) -> Path:
     return DEFAULT_CONFIG
 
 
+def save_path() -> Path:
+    """Where the settings window's changes are written.
+
+    The file from ``$EDGE_CONFIG`` when it is set, so a backend started on a
+    copy (a test, a second instance) saves to that copy and never to the
+    user's own file. Otherwise ``config.local.yaml``, also when the template
+    was loaded: the template is never written.
+    """
+    env = os.environ.get("EDGE_CONFIG")
+    return Path(env) if env else LOCAL_CONFIG
+
+
 def _setup_logging(cfg: AppConfig) -> None:
     logger.remove()
     logger.add(
@@ -1620,8 +1632,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             except Exception as exc:
                 raise HTTPException(status_code=400, detail=f"validation failed: {_summarize_validation_error(exc)}") from exc
 
-            # Persist to config.local.yaml so the change survives restarts.
-            target = LOCAL_CONFIG
+            # Persist so the change survives restarts: to config.local.yaml,
+            # or to the file from $EDGE_CONFIG when one was given.
+            target = save_path()
             try:
                 _write_local_config(target, merged)
             except OSError as exc:

@@ -17,8 +17,10 @@ Geladen wird in dieser Reihenfolge:
 
 **Bearbeitet wird im Einstellungsfenster, nicht in der Datei.** Was dort
 gespeichert wird, landet in `config.local.yaml`, die nicht in Git liegt. Die
-eingecheckte `config.yaml` bleibt eine saubere Vorlage. Geschrieben wird
-atomar, und die ersetzte Fassung bleibt als `config.local.yaml.bak` liegen.
+eingecheckte `config.yaml` bleibt eine saubere Vorlage. Ist `$EDGE_CONFIG`
+gesetzt, landet es stattdessen in dieser Datei, also in derselben, die
+geladen wurde. Geschrieben wird atomar, und die ersetzte Fassung bleibt als
+`.bak`-Datei daneben liegen.
 
 ## Oberste Ebene
 
@@ -106,6 +108,22 @@ edge-kiosk.service`) gehen der Konfiguration vor:
 | `EDGE_KIOSK_HWDEC=0` | keine Hardware-Dekodierung für Videos in Kacheln |
 | `EDGE_KIOSK_WEB=0` | gar keine Webseiten in Kacheln, das Twitch-Widget öffnet den Stream dann im Videofenster |
 
+### Einheiten
+
+`display.units` legt fest, wie Temperaturen auf der ganzen Anzeige erscheinen:
+Prozessor, Grafikkarte, Sensoren, Verlauf und Wetter. Du stellst es im
+Settings-Fenster unter **System**, **Anzeige** ein.
+
+```yaml
+display:
+  units: metric              # metric (°C) oder imperial (°F)
+```
+
+Module melden immer Celsius, und die Anzeige rechnet um. So bleibt der Verlauf
+eines Messwerts in einer Einheit, wenn der Schalter wechselt. Eine
+Konfiguration, die `units` noch beim Wetter-Modul setzt, behält diese Wahl:
+Beim nächsten Speichern wandert sie nach `display`.
+
 ## Module
 
 Jeder Schlüssel unter `modules:` entspricht dem `name` einer `Module`-Klasse.
@@ -151,7 +169,6 @@ modules:
     lat: 0                 # beides setzt die Ortssuche im Einstellungsfenster
     lon: 0                 # (Plugins, oder Einstellen auf einer Wetter-Kachel)
     timezone: "auto"
-    units: "metric"        # metric | imperial
 
   youtube:
     enabled: true

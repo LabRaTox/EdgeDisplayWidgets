@@ -112,8 +112,7 @@ def extract(module: str, data: Any) -> list[tuple[Metric, float]]:
             add(Metric(f"sensors:{reading['id']}", "sensor", "°C", None, label), reading.get("temp_c"))
     elif module == "weather":
         current = data.get("current") or {}
-        unit = "°F" if (data.get("units") or {}).get("temperature") == "°F" else "°C"
-        add(Metric("weather:temperature", "outside_temp", unit), current.get("temperature"))
+        add(Metric("weather:temperature", "outside_temp", "°C"), current.get("temperature"))
         add(Metric("weather:humidity", "outside_humidity", "%", 100), current.get("humidity"))
     return out
 
