@@ -65,7 +65,9 @@
   switch is greyed out and says why). Its page keeps its look, the other
   pages make room, and the designer shows the strip on them as a band.
   Without a pinned strip the pages work exactly as before. Widgets offer it
-  with `"pinnable": true` in their manifest
+  with `"pinnable": true` in their manifest. Besides the heartbeat, the page
+  menu from the store can be pinned from version 1.0.1 on, as a bar of page
+  buttons on every page
 
 ### Changed
 
