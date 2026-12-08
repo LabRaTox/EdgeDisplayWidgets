@@ -45,6 +45,27 @@
   under This space. A tile with a list of its own shows only that, a tile
   without one shows the shared list from the plugin settings. Modules see
   the options of their widget's tiles as `tile_options`
+- **Heartbeat: choose what the strip shows.** Configure on a heartbeat strip
+  has the connection (dot and word, the dot alone, or only when something is
+  wrong), the sequence number, the uptime, the clock and its seconds. A strip
+  saved before shows everything, as it did
+- **Heartbeat: a vertical strip.** Orientation in Configure stands the
+  strip on its end, for a narrow column at the side of a page, reading from
+  the bottom up or from the top down
+- **Heartbeat: a quick actions button.** A tile option puts a button next
+  to the strip's clock that opens the quick action deck over the page, with
+  its folders, pages and confirmations: below a horizontal strip, beside a
+  vertical one. It closes after a run goes through, on a tap outside, or
+  after half a minute untouched. Plugins can use the same button
+  (`QuickActionsButton` in `import EdgeDash`)
+- **Pin a strip to every page.** Pin to every page in Configure keeps a
+  strip on every page, still while the pages swipe: a heartbeat strip down
+  the left, say. It pins from a space along a whole edge of its page (the
+  full left or right column, the full top or bottom row; elsewhere the
+  switch is greyed out and says why). Its page keeps its look, the other
+  pages make room, and the designer shows the strip on them as a band.
+  Without a pinned strip the pages work exactly as before. Widgets offer it
+  with `"pinnable": true` in their manifest
 
 ### Changed
 
@@ -71,6 +92,9 @@
   found a town in the US or nothing: Open-Meteo knows few of them. Postal
   codes are looked up at Zippopotam now, in the countries of the window's
   language or the one named with the code (`10115, DE`)
+- The heartbeat's dot stayed green while the backend hung with the
+  connection still open. It turns red now when nothing has come through for
+  three beats (at least five seconds), and the word says "no data"
 
 ## 1.8.0 · 5 December 2026
 

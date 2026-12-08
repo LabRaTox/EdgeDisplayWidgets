@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE } from "../api/client";
-import { type Clip, type WidgetSlot, movePage } from "../lib/gridTracks";
+import {
+  type Clip,
+  type WidgetSlot,
+  findPin,
+  movePage,
+  pinEdgeOn,
+  pinThickness,
+} from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
@@ -13,6 +20,17 @@ import { LayoutDesigner } from "./LayoutDesigner";
 import { SaveBar } from "./SaveBar";
 import { WidgetConfigDialog } from "./WidgetConfigDialog";
 import { WidgetPicker } from "./WidgetPicker";
+
+/**
+ * A space given another widget: the new one starts with its defaults, and
+ * that includes not being pinned.
+ */
+function withWidget(w: WidgetPlacement, id: string): WidgetPlacement {
+  const { pinned: _pinned, ...rest } = w;
+  return { ...rest, id, variant: null, options: {} };
+}
+
+const pageName = (page: Page) => page.title || page.id;
 
 /** The kiosk's default page gap, used until the theme says otherwise. */
 const DEFAULT_GAP = 8;
@@ -189,7 +207,7 @@ export function LayoutView() {
   /** Put a picked widget into its slot. A new widget starts with its defaults. */
   const placeWidget = (slot: WidgetSlot, id: string): number => {
     if ("index" in slot) {
-      editWidget(slot.index, (w) => (w.id === id ? w : { ...w, id, variant: null, options: {} }));
+      editWidget(slot.index, (w) => (w.id === id ? w : withWidget(w, id)));
       return slot.index;
     }
     editPage((p) => ({ ...p, widgets: [...p.widgets, { id, ...slot.cell }] }));
@@ -234,6 +252,24 @@ export function LayoutView() {
   const pickerTarget =
     picker && "index" in picker.slot ? page.widgets[picker.slot.index] : undefined;
   const configured = configure !== null ? page.widgets[configure] : undefined;
+
+  /*
+   * The pinned strip, as the display will draw it. On its own page it is a space
+   * like any other, marked; every other page is designed in what it leaves.
+   */
+  const pin = findPin(draft);
+  const pinHere = pin !== null && pin.page === Math.min(pageIndex, draft.length - 1);
+  const reserved =
+    pin && !pinHere
+      ? {
+          edge: pin.edge,
+          thickness: pinThickness(draft, pin, gap),
+          label: t("layout.pin_band", {
+            name: nameOf(pin.placement.id),
+            page: pageName(draft[pin.page]!),
+          }),
+        }
+      : null;
 
   return (
     <div className="view">
@@ -387,6 +423,8 @@ export function LayoutView() {
       <LayoutDesigner
         page={page}
         gap={gap}
+        reserved={reserved}
+        pinIndex={pinHere ? pin!.index : null}
         selected={selected}
         onSelect={setSelected}
         onChange={(next) => editPage(() => next)}
@@ -408,6 +446,13 @@ export function LayoutView() {
         <WidgetConfigDialog
           key={`${pageIndex}-${configure}-${configured.id}`}
           placement={configured}
+          pin={{
+            edge: pinEdgeOn(page, configured),
+            elsewhere:
+              pin && !(pinHere && pin.index === configure)
+                ? { name: nameOf(pin.placement.id), page: pageName(draft[pin.page]!) }
+                : null,
+          }}
           onEdit={(update, key) =>
             editWidget(configure, update, key === undefined ? undefined : `${configure}-${key}`)
           }

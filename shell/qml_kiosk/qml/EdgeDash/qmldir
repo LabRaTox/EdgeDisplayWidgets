@@ -22,3 +22,4 @@ ActionButton 1.0 ../ActionButton.qml
 Fab 1.0 ../Fab.qml
 SectionHeader 1.0 ../SectionHeader.qml
 Slider 1.0 ../Slider.qml
+QuickActionsButton 1.0 ../QuickActionsButton.qml

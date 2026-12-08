@@ -889,6 +889,63 @@ textarea:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* The pinned strip's own space, marked; a space marked as pinned that does
+   not pin (off the edge, or another pins first) says so in the warning colour. */
+.space-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--accent);
+}
+
+.space-pin.inactive {
+  color: var(--warn);
+}
+
+/* A strip pinned on another page: the band it keeps, not part of this page's grid. */
+.pin-strip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--bg-sunken) 0 6px,
+    transparent 6px 12px
+  );
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: default;
+}
+
+.pin-strip.upright {
+  flex-direction: column;
+}
+
+.pin-strip span {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin-strip.upright span {
+  writing-mode: vertical-rl;
+}
+
+/* Greyed out: the hint beside it says why. */
+input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 /* The inner edges: dragging one moves the line between two columns or rows. */
 .space-edge {
   position: absolute;

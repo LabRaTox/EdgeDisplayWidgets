@@ -163,6 +163,19 @@ def test_api_widgets_lists_files():
         assert r.status_code == 200
         names = r.json()["widgets"]
         assert {"clock", "heartbeat", "cpu", "gpu", "ram", "network", "weather", "sensors", "media"}.issubset(set(names))
+        # The heartbeat strip may be pinned; a chart tile may not.
+        meta = r.json()["meta"]
+        assert meta["heartbeat"]["pinnable"] is True
+        assert meta["cpu"]["pinnable"] is False
+
+
+def test_a_pinned_placement_keeps_its_mark():
+    # `pinned` is not a declared field: it rides along, and only where it is set.
+    from backend.config import WidgetPlacement
+
+    pinned = WidgetPlacement.model_validate({"id": "heartbeat", "col": 1, "row": 1, "pinned": True})
+    assert pinned.model_dump()["pinned"] is True
+    assert "pinned" not in WidgetPlacement.model_validate({"id": "cpu"}).model_dump()
 
 
 def test_resolve_config_path_prefers_local_when_present(tmp_path, monkeypatch):

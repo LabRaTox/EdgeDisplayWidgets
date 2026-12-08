@@ -4,7 +4,11 @@ import ".."
 
 /*
  * The strip along the top: state dot, state word, sequence number, uptime,
- * then the clock pushed to the right edge by a spacer.
+ * then the clock pushed to the right edge by a spacer, with the quick action
+ * button just before it when the tile asks for one. Each part is a tile
+ * option, and a tile saved without them shows them all, as it always did.
+ * Stood on its end (`orientation: vertical`) it is the same row, turned a
+ * quarter, for a thin column at the side of a page.
  *
  * Its own padding (6 by 16) and font size (0.85rem) differ from every other
  * widget, because at 32 pixels tall the usual 12 pixel inset leaves no room.
@@ -13,11 +17,51 @@ Item {
     id: root
     property var theme
     readonly property var moduleNames: ["heartbeat"]
-    function receive(module, data) { payload = data }
     property var payload: null
     property bool online: false
     property var options: ({})
-    readonly property bool showSeconds: options && options.show_seconds === true
+    /** Set by the window: the shared confirm dialog, for the actions button. */
+    property var confirm: null
+
+    /** A tile option, or `fallback` for a tile saved without it. */
+    function opt(key, fallback) {
+        return options && options[key] !== undefined ? options[key] : fallback
+    }
+    readonly property bool showSeconds: opt("show_seconds", false) === true
+    /** The connection: "dot_word", "dot", or "problems" (the dot only then). */
+    readonly property string status: opt("status", "dot_word")
+    readonly property bool showSequence: opt("show_sequence", true) !== false
+    readonly property bool showUptime: opt("show_uptime", true) !== false
+    readonly property bool showClock: opt("show_clock", true) !== false
+    readonly property bool showActions: opt("show_actions", false) === true
+    readonly property bool vertical: opt("orientation", "horizontal") === "vertical"
+    /** Which way a vertical strip reads: from the bottom up, or ("down") the top down. */
+    readonly property bool down: opt("direction", "up") === "down"
+
+    /*
+     * A connection that stands while nothing comes through it: the backend
+     * hangs. Heartbeats arrive every second (or as the module's interval
+     * says), so a silence of three beats, and at least five seconds, counts
+     * as a problem. One timer, restarted by every beat; nothing is drawn
+     * until the state actually changes.
+     */
+    property bool stalled: false
+    property real lastBeat: 0
+    readonly property bool problem: !online || stalled
+    function receive(module, data) {
+        var now = Date.now()
+        silence.interval = lastBeat > 0 ? Math.max(5000, 3 * (now - lastBeat)) : 5000
+        lastBeat = now
+        payload = data
+        stalled = false
+        silence.restart()
+    }
+    Timer {
+        id: silence
+        interval: 5000
+        running: true
+        onTriggered: root.stalled = true
+    }
 
     property string nowText: ""
     function tick() {
@@ -28,9 +72,9 @@ Item {
     Timer {
         // Fast when seconds show, otherwise twice a minute is plenty.
         interval: root.showSeconds ? 500 : 30000
-        // Only while the page is in view (Main.qml hides the others);
-        // the first tick on return brings it up to date.
-        running: root.visible
+        // Only while the page is in view (Main.qml hides the others) and
+        // the clock shows; the first tick on return brings it up to date.
+        running: root.visible && root.showClock
         triggeredOnStart: true
         repeat: true
         onTriggered: root.tick()
@@ -53,89 +97,122 @@ Item {
         return rest === 0 ? d + " T" : d + " T " + rest + " h"
     }
 
-    // Its own inset: 6 by 16, gap 16, items centred
-    readonly property int padH: 16
-    readonly property int padV: 6
+    // Its own inset: 6 by 16, gap 16, items centred; turned with the strip.
+    readonly property int padH: vertical ? 6 : 16
+    readonly property int padV: vertical ? 16 : 6
 
     /*
-     * Centred on the tile rather than filling it. The strip is 32 pixels
-     * tall, and a theme may ask for a larger inset than that leaves room for:
-     * clean sets 16 top and bottom, which is the whole height. Anchoring to
-     * the middle lets the row overflow evenly in both directions, so it
-     * still looks centred.
+     * Laid out as a horizontal row and then turned, so a vertical strip keeps
+     * every part in the same order and spacing. Horizontal, the item is the
+     * tile itself and nothing turns.
      */
-    RowLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        height: implicitHeight
-        spacing: 16
+    Item {
+        id: strip
+        anchors.centerIn: parent
+        width: root.vertical ? root.height : root.width
+        height: root.vertical ? root.width : root.height
+        rotation: !root.vertical ? 0 : root.down ? 90 : -90
 
+        /*
+         * Centred on the tile rather than filling it. The strip is 32 pixels
+         * tall, and a theme may ask for a larger inset than that leaves room for:
+         * clean sets 16 top and bottom, which is the whole height. Anchoring to
+         * the middle lets the row overflow evenly in both directions, so it
+         * still looks centred.
+         */
         RowLayout {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 8
-            Rectangle {
-                implicitWidth: 8; implicitHeight: 8; radius: 4
-                color: root.online ? (root.theme ? root.theme["ok"] : "#4ade80")
-                                   : (root.theme ? root.theme["bad"] : "#f87171")
-            }
-            Text {
-                // The state word: 14px, uppercase, wide spacing
-                text: (root.online ? bridge.tr("widget.heartbeat.status.connected")
-                                   : bridge.tr("widget.heartbeat.status.disconnected")).toUpperCase()
-                color: root.theme ? root.theme["fg-muted"] : "#888888"
-                font.pixelSize: 14
-                font.letterSpacing: 1.4
-                font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
-            }
-        }
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            height: implicitHeight
+            spacing: 16
 
-        Row {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 0
-            Text {
-                // `seq <strong>…</strong>`: the gap is a space in the markup.
-                text: bridge.tr("widget.heartbeat.seq") + " "
-                color: root.theme ? root.theme["fg-muted"] : "#888888"
-                font.pixelSize: 17
-                font.family: root.theme ? root.theme["font-mono"] : "monospace"
+            RowLayout {
+                // Set to show only problems, the dot comes back for one.
+                visible: root.status !== "problems" || root.problem
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 8
+                Rectangle {
+                    implicitWidth: 8; implicitHeight: 8; radius: 4
+                    color: !root.problem ? (root.theme ? root.theme["ok"] : "#4ade80")
+                                         : (root.theme ? root.theme["bad"] : "#f87171")
+                }
+                Text {
+                    visible: root.status === "dot_word"
+                    // The state word: 14px, uppercase, wide spacing
+                    text: (!root.online ? bridge.tr("widget.heartbeat.status.disconnected")
+                           : root.stalled ? bridge.tr("widget.heartbeat.status.stalled")
+                           : bridge.tr("widget.heartbeat.status.connected")).toUpperCase()
+                    color: root.theme ? root.theme["fg-muted"] : "#888888"
+                    font.pixelSize: 14
+                    font.letterSpacing: 1.4
+                    font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+                }
             }
+
+            Row {
+                visible: root.showSequence
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 0
+                Text {
+                    // `seq <strong>…</strong>`: the gap is a space in the markup.
+                    text: bridge.tr("widget.heartbeat.seq") + " "
+                    color: root.theme ? root.theme["fg-muted"] : "#888888"
+                    font.pixelSize: 17
+                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                }
+                Text {
+                    text: root.payload ? root.payload.seq : "–"
+                    color: root.theme ? root.theme["fg"] : "#e0e0e0"
+                    font.pixelSize: 17
+                    font.weight: Font.Medium
+                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                }
+            }
+
+            Row {
+                visible: root.showUptime
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 0
+                Text {
+                    text: bridge.tr("widget.heartbeat.uptime") + " "
+                    color: root.theme ? root.theme["fg-muted"] : "#888888"
+                    font.pixelSize: 17
+                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                }
+                Text {
+                    text: root.payload ? root.uptimeText(root.payload.uptime) : "–"
+                    color: root.theme ? root.theme["fg"] : "#e0e0e0"
+                    font.pixelSize: 17
+                    font.weight: Font.Medium
+                    font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                }
+            }
+
+            Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
+
+            // The quick action deck, one tap away, next to the clock.
+            QuickActionsButton {
+                visible: root.showActions
+                Layout.alignment: Qt.AlignVCenter
+                Layout.rightMargin: root.showClock ? -6 : 0
+                theme: root.theme
+                confirm: root.confirm
+                size: 30
+                // Beside a vertical strip rather than below it, and upright.
+                vertical: root.vertical
+                glyphRotation: -strip.rotation
+            }
+
             Text {
-                text: root.payload ? root.payload.seq : "–"
+                visible: root.showClock
+                Layout.alignment: Qt.AlignVCenter
+                text: root.nowText
                 color: root.theme ? root.theme["fg"] : "#e0e0e0"
                 font.pixelSize: 17
                 font.weight: Font.Medium
                 font.family: root.theme ? root.theme["font-mono"] : "monospace"
             }
-        }
-
-        Row {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 0
-            Text {
-                text: bridge.tr("widget.heartbeat.uptime") + " "
-                color: root.theme ? root.theme["fg-muted"] : "#888888"
-                font.pixelSize: 17
-                font.family: root.theme ? root.theme["font-mono"] : "monospace"
-            }
-            Text {
-                text: root.payload ? root.uptimeText(root.payload.uptime) : "–"
-                color: root.theme ? root.theme["fg"] : "#e0e0e0"
-                font.pixelSize: 17
-                font.weight: Font.Medium
-                font.family: root.theme ? root.theme["font-mono"] : "monospace"
-            }
-        }
-
-        Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
-
-        Text {
-            Layout.alignment: Qt.AlignVCenter
-            text: root.nowText
-            color: root.theme ? root.theme["fg"] : "#e0e0e0"
-            font.pixelSize: 17
-            font.weight: Font.Medium
-            font.family: root.theme ? root.theme["font-mono"] : "monospace"
         }
     }
 }
