@@ -34,7 +34,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QAbstractSocket
 from PySide6.QtWebSockets import QWebSocket
-from views import plugin_layout, view_path, view_version
+from views import plugin_layout, strip_item_path, strip_item_version, view_path, view_version
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -407,6 +407,22 @@ class Bridge(QObject):
             return ""
         url = QUrl.fromLocalFile(str(path))
         version = view_version(widget_id)
+        if version:
+            url.setQuery(f"v={version}")
+        return url.toString()
+
+    @Slot(str, result=str)
+    def stripItemUrl(self, widget_id: str) -> str:
+        """The small view a widget offers the heartbeat strip, or "" for none.
+
+        Named by the widget's manifest (`strip_item`), see views.py. Versioned
+        like viewUrl(), so an updated store widget's item is reloaded.
+        """
+        path = strip_item_path(widget_id)
+        if not path:
+            return ""
+        url = QUrl.fromLocalFile(str(path))
+        version = strip_item_version(widget_id)
         if version:
             url.setQuery(f"v={version}")
         return url.toString()

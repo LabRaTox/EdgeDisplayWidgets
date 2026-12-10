@@ -54,6 +54,8 @@ LOCAL_CONFIG = (
 FRONTEND_DIR = ROOT / "frontend"
 #: One manifest per widget; the file being here is the registration.
 WIDGETS_DIR = ROOT / "widgets"
+#: Where a built-in widget's `strip_item` is found: next to its view.
+STRIP_ITEMS_DIR = ROOT / "shell" / "qml_kiosk" / "qml" / "widgets"
 
 
 # .desktop Exec field codes (https://specifications.freedesktop.org/...) —
@@ -1101,6 +1103,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "icon_url": "",
             # It may stay put while the pages swipe (a heartbeat strip).
             "pinnable": manifest.get("pinnable") is True,
+            # It offers a small view for the heartbeat strip (`strip_item`).
+            "strip_item": (plugin_layout.inside(STRIP_ITEMS_DIR, manifest.get("strip_item"))
+                           if builtin else plugin.strip_item_file) is not None,
         }
         if plugin is not None:
             entry["author"] = plugin.install.get("author") or entry["author"]

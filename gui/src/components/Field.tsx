@@ -1,6 +1,9 @@
 import { useTranslation } from "react-i18next";
 
 import { listText } from "../lib/listFields";
+import { pick } from "../lib/localized";
+import { addable, choicesFor, chosenItems, stripItemWidgets } from "../lib/stripItems";
+import { useStore } from "../store";
 import type { SettingField } from "../types";
 
 /**
@@ -162,6 +165,9 @@ export function Field({
         />
       );
       break;
+    case "strip_items":
+      control = <StripItemsField value={chosenItems(value)} onChange={onChange} />;
+      break;
     default:
       control = (
         <input
@@ -270,6 +276,98 @@ function ListField({
       >
         {t("common.add")}
       </button>
+    </div>
+  );
+}
+
+/**
+ * The heartbeat strip's items: up to three widgets that offer one, in the
+ * order the strip shows them. Each row picks among the widgets no other row
+ * has; the last one adds a row while there is room.
+ */
+function StripItemsField({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const widgetMeta = useStore((s) => s.widgetMeta);
+  const available = stripItemWidgets(widgetMeta);
+  const name = (id: string) => pick(widgetMeta[id]?.name, id);
+  const swap = (a: number, b: number) => {
+    const next = [...value];
+    [next[a], next[b]] = [next[b]!, next[a]!];
+    onChange(next);
+  };
+  const more = addable(value, available);
+
+  if (available.length === 0 && value.length === 0) {
+    return <div className="hint">{t("layout.strip_items.none")}</div>;
+  }
+  return (
+    <div>
+      {value.map((id, index) => (
+        <div className="list-row" key={id}>
+          <select
+            value={id}
+            onChange={(e) => onChange(value.map((v, i) => (i === index ? e.target.value : v)))}
+          >
+            {/* An item whose widget is gone stays listed until it is removed. */}
+            {!available.includes(id) && <option value={id}>{name(id)}</option>}
+            {choicesFor(index, value, available).map((option) => (
+              <option key={option} value={option}>
+                {name(option)}
+              </option>
+            ))}
+          </select>
+          {value.length > 1 && (
+            <>
+              <button
+                className="btn small ghost"
+                type="button"
+                title={t("common.up")}
+                disabled={index === 0}
+                onClick={() => swap(index - 1, index)}
+              >
+                ↑
+              </button>
+              <button
+                className="btn small ghost"
+                type="button"
+                title={t("common.down")}
+                disabled={index === value.length - 1}
+                onClick={() => swap(index, index + 1)}
+              >
+                ↓
+              </button>
+            </>
+          )}
+          <button
+            className="btn small ghost"
+            type="button"
+            title={t("common.remove")}
+            onClick={() => onChange(value.filter((_, i) => i !== index))}
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      {more.length > 0 && (
+        <select
+          value=""
+          style={{ marginTop: 6 }}
+          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+        >
+          <option value="">{t("layout.strip_items.add")}</option>
+          {more.map((option) => (
+            <option key={option} value={option}>
+              {name(option)}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }

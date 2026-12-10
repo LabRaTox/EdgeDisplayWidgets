@@ -7,6 +7,10 @@ import ".."
  * then the clock pushed to the right edge by a spacer, with the quick action
  * button just before it when the tile asks for one. Each part is a tile
  * option, and a tile saved without them shows them all, as it always did.
+ *
+ * Between the two ends, up to three items from other widgets (the tile's
+ * `items`): the small views their manifests offer as `strip_item`, centred,
+ * each capped in length and kept clear of the parts on either side.
  * Stood on its end (`orientation: vertical`) it is the same row, turned a
  * quarter, for a thin column at the side of a page.
  *
@@ -34,9 +38,66 @@ Item {
     readonly property bool showUptime: opt("show_uptime", true) !== false
     readonly property bool showClock: opt("show_clock", true) !== false
     readonly property bool showActions: opt("show_actions", false) === true
-    readonly property bool vertical: opt("orientation", "horizontal") === "vertical"
+    /*
+     * "auto" (the default, "Auto (match shape)") goes by the space: on its
+     * end in one taller than wide, so a strip moved into a side column by
+     * "Change widget" does not come in lying flat across it. A strip saved before "auto" existed has
+     * no orientation and is horizontal only because its space is wide.
+     */
+    readonly property string orientation: opt("orientation", "auto")
+    readonly property bool vertical: orientation === "vertical"
+                                     || (orientation !== "horizontal" && height > width)
     /** Which way a vertical strip reads: from the bottom up, or ("down") the top down. */
     readonly property bool down: opt("direction", "up") === "down"
+
+    /** The widgets whose strip items show, in order: at most three, each once. */
+    readonly property var items: {
+        var chosen = opt("items", [])
+        var out = []
+        if (!chosen || typeof chosen.length !== "number")
+            return out
+        for (var i = 0; i < chosen.length && out.length < 3; i++) {
+            var id = chosen[i]
+            if (typeof id === "string" && id !== "" && out.indexOf(id) < 0)
+                out.push(id)
+        }
+        return out
+    }
+    /** How long one item may be along the strip. */
+    readonly property int itemLength: 280
+    /** The clear space between the items and the strip's own parts. */
+    readonly property int itemClearance: 24
+
+    /** The gap between two items. */
+    readonly property int itemSpacing: 16
+
+    /** Whether item `index` fits along with the ones before it. */
+    function fits(index) {
+        var used = 0
+        for (var i = 0; i <= index; i++) {
+            var slot = itemRepeater.itemAt(i)
+            if (!slot || !slot.showing)
+                continue
+            used += (used > 0 ? itemSpacing : 0) + slot.implicitWidth
+        }
+        return used <= itemArea.width
+    }
+
+    /** Where item `index` starts: the items that show sit centred, in order. */
+    function offsetOf(index) {
+        var total = 0, before = 0
+        for (var i = 0; i < itemRepeater.count; i++) {
+            var slot = itemRepeater.itemAt(i)
+            if (!slot || !slot.showing || !fits(i))
+                continue
+            var step = (total > 0 ? itemSpacing : 0) + slot.implicitWidth
+            if (i < index)
+                before += step
+            total += step
+        }
+        var gap = before > 0 ? itemSpacing : 0
+        return Math.max(0, (itemArea.width - total) / 2) + before + gap
+    }
 
     /*
      * A connection that stands while nothing comes through it: the backend
@@ -189,7 +250,54 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
+            // Pushes the clock to the right edge; with items, their area does.
+            Item {
+                visible: root.items.length === 0
+                Layout.fillWidth: true
+            }
+
+            /*
+             * The items, centred in the room between the strip's own parts,
+             * kept clear of them. As many as fit, in the order picked; one that
+             * does not fit is left out whole rather than cut off, which a
+             * vertical strip, at most 720 pixels long, needs most.
+             */
+            Item {
+                id: itemArea
+                visible: root.items.length > 0
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.leftMargin: root.itemClearance
+                Layout.rightMargin: root.itemClearance
+                Layout.alignment: Qt.AlignVCenter
+                implicitHeight: 30
+
+                Repeater {
+                    id: itemRepeater
+                    model: root.items
+                    StripItemSlot {
+                        required property string modelData
+                        required property int index
+                        widgetId: modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: root.offsetOf(index)
+                        /*
+                         * Left out by its opacity, not by `visible`: an item
+                         * that is not visible measures as empty (a Row counts
+                         * only visible children), would then fit, show, and no
+                         * longer fit, for ever.
+                         */
+                        opacity: showing && root.fits(index) ? 1 : 0
+                        enabled: opacity > 0
+                        maxLength: root.itemLength
+                        theme: root.theme
+                        vertical: root.vertical
+                        // Upright on a vertical strip, like the actions button.
+                        glyphRotation: -strip.rotation
+                        confirm: root.confirm
+                    }
+                }
+            }
 
             // The quick action deck, one tap away, next to the clock.
             QuickActionsButton {

@@ -465,6 +465,24 @@ sitzt. Ohne ihn ändert sich an den Seiten nichts.
           options: { orientation: vertical } }
 ```
 
+### Elemente im Herzschlag-Streifen
+
+Der Herzschlag-Streifen kann in seiner Mitte bis zu drei kleine Elemente
+anderer Widgets zeigen: Unter Konfigurieren auf dem Streifen listet
+**Elemente anderer Widgets** jedes Widget auf, das eines anbietet, und der
+Streifen zeigt die gewählten in dieser Reihenfolge. Das Wetter bietet das
+Symbol und die Temperatur von jetzt mit dem Höchst- und Tiefstwert von heute
+an. Jedes Element sitzt in einer Pille in seiner eigenen Farbe, ist in der
+Länge begrenzt, hält Abstand zu den eigenen Teilen des Streifens und dreht
+sich mit einem senkrechten Streifen mit. Der Streifen zeigt so viele, wie
+Platz haben, der Reihe nach; auf einem senkrechten Streifen mit seinen
+eigenen Teilen kann das eines sein.
+
+```yaml
+      - { id: heartbeat, col: 1, row: 1, colspan: 4, rowspan: 1,
+          options: { items: [weather] } }
+```
+
 ### Seiten wechseln
 
 Außer per Wischen auf dem Display lassen sich die Seiten auf drei Wegen

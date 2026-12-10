@@ -25,6 +25,10 @@ class SettingField(BaseModel):
     value is not a colour but the absence of one, which is how a field says
     "whatever the theme uses"; the well therefore comes with a way to clear it.
 
+    ``strip_items`` holds a list of widget ids, at most three: the widgets
+    whose small view (a manifest's ``strip_item``) the heartbeat strip shows.
+    The editor offers the widgets that have one.
+
     ``key`` is the config key relative to the module block; use dotted notation
     for nested blocks (e.g. ``"govee.api_key"``). ``label_key`` / ``help_key`` /
     ``group_key`` are i18n keys resolved by the frontend (they fall back to the
@@ -32,7 +36,7 @@ class SettingField(BaseModel):
     """
 
     key: str
-    type: Literal["bool", "int", "float", "text", "select", "list", "color"]
+    type: Literal["bool", "int", "float", "text", "select", "list", "color", "strip_items"]
     label_key: str
     default: Any = None
     secret: bool = False

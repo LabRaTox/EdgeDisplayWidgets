@@ -142,7 +142,7 @@ def test_heartbeat_options_default_to_the_strip_as_it_was():
     fields = options_of(MANIFESTS / "heartbeat.json")
     defaults = {f["key"]: f["default"] for f in fields}
     assert defaults == {
-        "orientation": "horizontal",
+        "orientation": "auto",
         "direction": "up",
         "status": "dot_word",
         "show_sequence": True,
@@ -150,6 +150,7 @@ def test_heartbeat_options_default_to_the_strip_as_it_was():
         "show_clock": True,
         "show_seconds": False,
         "show_actions": False,
+        "items": [],
     }
     status = next(f for f in fields if f["key"] == "status")
     assert status["options"] == ["dot_word", "dot", "problems"]

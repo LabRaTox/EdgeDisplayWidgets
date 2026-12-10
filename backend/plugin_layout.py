@@ -117,6 +117,17 @@ class Plugin:
         return inside(self.path, self.manifest.get("view", DEFAULT_VIEW))
 
     @property
+    def strip_item_file(self) -> Path | None:
+        """The small view the widget offers the heartbeat strip, if it has one.
+
+        Named by the manifest's `strip_item`; it sits in the strip and gets
+        its modules' data the way the widget's tile does.
+        """
+        if self.type != "widget" or "strip_item" not in self.manifest:
+            return None
+        return inside(self.path, self.manifest["strip_item"])
+
+    @property
     def module_file(self) -> Path | None:
         if "module" not in self.manifest:
             return None
