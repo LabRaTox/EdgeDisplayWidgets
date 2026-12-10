@@ -39,9 +39,9 @@ Item {
     readonly property bool showClock: opt("show_clock", true) !== false
     readonly property bool showActions: opt("show_actions", false) === true
     /*
-     * "auto" (the default) goes by the space: on its end in one taller than
-     * wide, so a strip moved into a side column by "Change widget" does not
-     * come in lying flat across it. A strip saved before "auto" existed has
+     * "auto" (the default, "Auto (match shape)") goes by the space: on its
+     * end in one taller than wide, so a strip moved into a side column by
+     * "Change widget" does not come in lying flat across it. A strip saved before "auto" existed has
      * no orientation and is horizontal only because its space is wide.
      */
     readonly property string orientation: opt("orientation", "auto")
