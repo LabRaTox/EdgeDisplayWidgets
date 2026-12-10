@@ -15,6 +15,8 @@ Row {
     readonly property var moduleNames: ["weather"]
     property var payload: null
     readonly property bool ok: !!payload && payload.available === true
+    /** Its pill in the strip: a light grey-blue. */
+    readonly property color pillColor: Qt.rgba(0.56, 0.68, 0.82, 0.22)
     spacing: 8
 
     function receive(module, data) {

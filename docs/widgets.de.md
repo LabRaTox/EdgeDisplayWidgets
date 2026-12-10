@@ -422,7 +422,9 @@ gezeichnet.
 `"strip_item": "MoonphaseStripItem.qml"` bietet dem Herzschlag-Streifen eine
 kleine Anzeige an. Unter Einstellen listet der Streifen jedes Widget auf, das
 eine hat, und zeigt bis zu drei davon in seiner Mitte, in der gewählten
-Reihenfolge und mit Abstand zu seinen eigenen Teilen links und rechts. Das
+Reihenfolge und mit Abstand zu seinen eigenen Teilen links und rechts. Er
+zeigt so viele, wie Platz haben; eines, das nicht passt, fällt ganz weg,
+ebenso die danach (ein senkrechter Streifen ist höchstens 720 Pixel lang). Das
 Element eines eingebauten Widgets liegt neben seiner Anzeige in
 `shell/qml_kiosk/qml/widgets/`; ein Widget aus dem Store nennt eine Datei in
 seinem eigenen Ordner.
@@ -432,11 +434,15 @@ Das Element wird wie eine Kachel versorgt: Es nennt `moduleNames`, bekommt
 `vertical` (der Streifen steht hochkant), `glyphRotation` (ein Symbol um
 diesen Wert drehen, damit es auf einem senkrechten Streifen aufrecht bleibt;
 das Element selbst dreht sich mit dem Streifen) und `confirm` (der
-Bestätigungsdialog des Fensters) deklarieren. Es wird als Zeile entlang des
+Bestätigungsdialog des Fensters) sowie `pillColor` deklarieren: Jedes
+Element sitzt in einer abgerundeten Pille, in ruhigem Grau, sofern das
+Element keine Farbe nennt; die darf es auch ändern (ein Status, der
+Aufmerksamkeit braucht, wird etwa orange). Es wird als Zeile entlang des
 Streifens ausgelegt und gibt seine natürliche Länge als `implicitWidth` an.
-Der Streifen gibt ihm höchstens 280 Pixel und schneidet ab, was länger ist;
-es sollte also kurz bleiben oder einen Text auf die Breite kürzen, die es
-bekommt. Wie der Rest des Streifens bleibt es ruhig: keine Daueranimation.
+Der Streifen gibt ihm höchstens 280 Pixel samt Pille und schneidet ab, was
+länger ist; es sollte also kurz bleiben oder einen Text auf die Breite
+kürzen, die es bekommt. Wie der Rest des Streifens bleibt es ruhig: keine
+Daueranimation.
 
 ```qml
 import QtQuick

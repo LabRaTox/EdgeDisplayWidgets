@@ -6,9 +6,10 @@
 
 - **Heartbeat: items from other widgets in the strip.** Configure picks up to
   three widgets that offer a small view for the strip, and the strip shows
-  them in its middle, in that order, each capped in length and clear of the
-  parts on either side. They turn with a vertical strip. The weather offers
-  one: the sign and temperature now, and today's high and low. A widget
+  them in its middle, in that order, each in a pill of its own colour,
+  capped in length and clear of the parts on either side, as many as fit.
+  They turn with a vertical strip. The weather offers one: the sign and
+  temperature now, and today's high and low, in light grey-blue. A widget
   offers its item through `strip_item` in its manifest, a store widget as
   well as a built-in one (see widgets.md)
 - **Heartbeat: the orientation follows the space by default.** The new

@@ -413,7 +413,9 @@ the pages.
 `"strip_item": "MoonphaseStripItem.qml"` offers a small view for the
 heartbeat strip. The strip's Configure lists every widget that has one, and
 the strip shows up to three of them in its middle, in the order picked, clear
-of its own parts on either side. A built-in widget's item sits next to its
+of its own parts on either side. It shows as many as fit; one that does not
+is left out whole, along with the ones after it (a vertical strip is at most
+720 pixels long). A built-in widget's item sits next to its
 view in `shell/qml_kiosk/qml/widgets/`; a widget from the store names a file
 in its own folder.
 
@@ -421,10 +423,13 @@ The item is fed like a tile: it declares `moduleNames`, gets
 `receive(module, data)` for those modules, and gets `theme`. It may also
 declare `vertical` (the strip stands on its end), `glyphRotation` (turn an
 icon by this much to keep it upright on a vertical strip; the item itself is
-turned with the strip) and `confirm` (the window's confirm dialog). It is
-laid out as a row along the strip and gives its natural length as
-`implicitWidth`. The strip grants it at most 280 pixels and cuts off what is
-longer, so keep it short, or elide a text to the width it gets. Like the
+turned with the strip), `confirm` (the window's confirm dialog) and
+`pillColor`: every item sits in a rounded pill, a quiet grey unless the item
+names a colour, which it may change (a status that needs attention turning
+orange, say). It is laid out as a row along the strip and gives its natural
+length as `implicitWidth`. The strip grants it at most 280 pixels, the pill
+included, and cuts off what is longer, so keep it short, or elide a text to
+the width it gets. Like the
 rest of the strip it stays still: no continuous animation.
 
 ```qml

@@ -6,10 +6,14 @@ import QtQuick
  * a tile is (see PlacedTile.qml).
  *
  * The item lays itself out along the strip and gives its natural length as
- * implicitWidth. The strip grants it at most `maxLength`; an item longer than
- * that is cut off at the end, so it should keep within it, or elide a text to
- * the width it gets. It is turned with the strip, and `glyphRotation` is what
- * keeps an icon upright on a vertical one.
+ * implicitWidth. The strip grants it at most `maxLength`, the pill included;
+ * an item longer than that is cut off at the end, so it should keep within
+ * it, or elide a text to the width it gets. It is turned with the strip, and
+ * `glyphRotation` is what keeps an icon upright on a vertical one.
+ *
+ * Every item sits in a pill. Its colour is the item's `pillColor` when it
+ * has one, which it may change (a status that needs attention), and a quiet
+ * grey otherwise.
  */
 Item {
     id: slot
@@ -19,16 +23,31 @@ Item {
     property real glyphRotation: 0
     property var confirm: null
     property int maxLength: 280
+    /** The pill's inset around the item: along the strip, and across it. */
+    readonly property int padAlong: 12
+    readonly property int padAcross: 3
 
-    implicitWidth: loader.item ? Math.min(loader.item.implicitWidth, maxLength) : 0
-    implicitHeight: loader.item ? loader.item.implicitHeight : 0
-    // A widget without an item, or one no longer installed, takes no room.
-    visible: loader.item !== null
-    clip: true
+    implicitWidth: loader.item
+        ? Math.min(loader.item.implicitWidth, maxLength - 2 * padAlong) + 2 * padAlong : 0
+    implicitHeight: loader.item ? loader.item.implicitHeight + 2 * padAcross : 0
+    /** False for a widget without an item, or one no longer installed. */
+    readonly property bool loaded: loader.item !== null
+
+    Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: loader.item && loader.item.pillColor !== undefined
+               ? loader.item.pillColor : Qt.rgba(1, 1, 1, 0.08)
+    }
 
     Loader {
         id: loader
         anchors.fill: parent
+        anchors.leftMargin: slot.padAlong
+        anchors.rightMargin: slot.padAlong
+        anchors.topMargin: slot.padAcross
+        anchors.bottomMargin: slot.padAcross
+        clip: true
         source: bridge.stripItemUrl(slot.widgetId)
 
         // Each item is handed only the modules it asks for, as a tile is.

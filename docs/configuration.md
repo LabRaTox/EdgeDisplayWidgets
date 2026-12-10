@@ -458,8 +458,10 @@ The heartbeat strip can show up to three small items from other widgets in
 its middle: in Configure on the strip, **Items from other widgets** lists
 every widget that offers one, and the strip shows the picked ones in that
 order. The weather offers the sign and temperature now with today's high
-and low. Each item is capped in length and kept clear of the strip's own
-parts, and it turns with a vertical strip.
+and low. Each item sits in a pill of its own colour, is capped in length and
+kept clear of the strip's own parts, and turns with a vertical strip. The
+strip shows as many as fit, in order; on a vertical strip, with its own
+parts showing, that may be one.
 
 ```yaml
       - { id: heartbeat, col: 1, row: 1, colspan: 4, rowspan: 1,
