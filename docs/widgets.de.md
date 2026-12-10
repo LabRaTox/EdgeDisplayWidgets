@@ -437,7 +437,9 @@ das Element selbst dreht sich mit dem Streifen) und `confirm` (der
 Bestätigungsdialog des Fensters) sowie `pillColor` deklarieren: Jedes
 Element sitzt in einer abgerundeten Pille, in ruhigem Grau, sofern das
 Element keine Farbe nennt; die darf es auch ändern (ein Status, der
-Aufmerksamkeit braucht, wird etwa orange). Es wird als Zeile entlang des
+Aufmerksamkeit braucht, wird etwa orange). Ein Element, das gerade nichts zu
+zeigen hat (keine Sitzung offen, nichts läuft), setzt `shown: false` und
+nimmt keinen Platz ein, bis es das zurücksetzt. Es wird als Zeile entlang des
 Streifens ausgelegt und gibt seine natürliche Länge als `implicitWidth` an.
 Der Streifen gibt ihm höchstens 280 Pixel samt Pille und schneidet ab, was
 länger ist; es sollte also kurz bleiben oder einen Text auf die Breite

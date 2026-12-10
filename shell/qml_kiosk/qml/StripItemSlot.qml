@@ -13,7 +13,8 @@ import QtQuick
  *
  * Every item sits in a pill. Its colour is the item's `pillColor` when it
  * has one, which it may change (a status that needs attention), and a quiet
- * grey otherwise.
+ * grey otherwise. An item with nothing to show at the moment (no session
+ * open, nothing playing) sets `shown` to false and takes no room.
  */
 Item {
     id: slot
@@ -30,8 +31,9 @@ Item {
     implicitWidth: loader.item
         ? Math.min(loader.item.implicitWidth, maxLength - 2 * padAlong) + 2 * padAlong : 0
     implicitHeight: loader.item ? loader.item.implicitHeight + 2 * padAcross : 0
-    /** False for a widget without an item, or one no longer installed. */
-    readonly property bool loaded: loader.item !== null
+    /** Whether the item takes its place: there is one, and it has something
+     *  to show (`shown`, true unless the item says otherwise). */
+    readonly property bool showing: loader.item !== null && loader.item.shown !== false
 
     Rectangle {
         anchors.fill: parent

@@ -76,7 +76,7 @@ Item {
         var used = 0
         for (var i = 0; i <= index; i++) {
             var slot = itemRepeater.itemAt(i)
-            if (!slot || !slot.loaded)
+            if (!slot || !slot.showing)
                 continue
             used += (used > 0 ? itemSpacing : 0) + slot.implicitWidth
         }
@@ -88,7 +88,7 @@ Item {
         var total = 0, before = 0
         for (var i = 0; i < itemRepeater.count; i++) {
             var slot = itemRepeater.itemAt(i)
-            if (!slot || !slot.loaded || !fits(i))
+            if (!slot || !slot.showing || !fits(i))
                 continue
             var step = (total > 0 ? itemSpacing : 0) + slot.implicitWidth
             if (i < index)
@@ -287,7 +287,7 @@ Item {
                          * only visible children), would then fit, show, and no
                          * longer fit, for ever.
                          */
-                        opacity: loaded && root.fits(index) ? 1 : 0
+                        opacity: showing && root.fits(index) ? 1 : 0
                         enabled: opacity > 0
                         maxLength: root.itemLength
                         theme: root.theme

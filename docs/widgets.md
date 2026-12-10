@@ -426,7 +426,8 @@ icon by this much to keep it upright on a vertical strip; the item itself is
 turned with the strip), `confirm` (the window's confirm dialog) and
 `pillColor`: every item sits in a rounded pill, a quiet grey unless the item
 names a colour, which it may change (a status that needs attention turning
-orange, say). It is laid out as a row along the strip and gives its natural
+orange, say). An item with nothing to show at the moment (no session open,
+nothing playing) sets `shown: false` and takes no room until it sets it back. It is laid out as a row along the strip and gives its natural
 length as `implicitWidth`. The strip grants it at most 280 pixels, the pill
 included, and cuts off what is longer, so keep it short, or elide a text to
 the width it gets. Like the
