@@ -452,6 +452,20 @@ edge. Without one, nothing about the pages changes.
           options: { orientation: vertical } }
 ```
 
+### Items in the heartbeat strip
+
+The heartbeat strip can show up to three small items from other widgets in
+its middle: in Configure on the strip, **Items from other widgets** lists
+every widget that offers one, and the strip shows the picked ones in that
+order. The weather offers the sign and temperature now with today's high
+and low. Each item is capped in length and kept clear of the strip's own
+parts, and it turns with a vertical strip.
+
+```yaml
+      - { id: heartbeat, col: 1, row: 1, colspan: 4, rowspan: 1,
+          options: { items: [weather] } }
+```
+
 ### Switching pages
 
 Besides swiping on the display, three ways turn the pages:

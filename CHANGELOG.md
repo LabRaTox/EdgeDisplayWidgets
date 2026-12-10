@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Heartbeat: items from other widgets in the strip.** Configure picks up to
+  three widgets that offer a small view for the strip, and the strip shows
+  them in its middle, in that order, each capped in length and clear of the
+  parts on either side. They turn with a vertical strip. The weather offers
+  one: the sign and temperature now, and today's high and low. A widget
+  offers its item through `strip_item` in its manifest, a store widget as
+  well as a built-in one (see widgets.md)
+
 ## 1.9.0 · 8 December 2026
 
 ### New

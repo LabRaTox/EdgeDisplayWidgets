@@ -417,6 +417,55 @@ configuration.de.md). Gedacht für Streifen wie den Herzschlag; die Anzeige
 braucht dafür nichts, es ist dieselbe Kachel, nur außerhalb der Seiten
 gezeichnet.
 
+### Ein Element für den Herzschlag-Streifen
+
+`"strip_item": "MoonphaseStripItem.qml"` bietet dem Herzschlag-Streifen eine
+kleine Anzeige an. Unter Einstellen listet der Streifen jedes Widget auf, das
+eine hat, und zeigt bis zu drei davon in seiner Mitte, in der gewählten
+Reihenfolge und mit Abstand zu seinen eigenen Teilen links und rechts. Das
+Element eines eingebauten Widgets liegt neben seiner Anzeige in
+`shell/qml_kiosk/qml/widgets/`; ein Widget aus dem Store nennt eine Datei in
+seinem eigenen Ordner.
+
+Das Element wird wie eine Kachel versorgt: Es nennt `moduleNames`, bekommt
+`receive(module, data)` für diese Module und bekommt `theme`. Daneben kann es
+`vertical` (der Streifen steht hochkant), `glyphRotation` (ein Symbol um
+diesen Wert drehen, damit es auf einem senkrechten Streifen aufrecht bleibt;
+das Element selbst dreht sich mit dem Streifen) und `confirm` (der
+Bestätigungsdialog des Fensters) deklarieren. Es wird als Zeile entlang des
+Streifens ausgelegt und gibt seine natürliche Länge als `implicitWidth` an.
+Der Streifen gibt ihm höchstens 280 Pixel und schneidet ab, was länger ist;
+es sollte also kurz bleiben oder einen Text auf die Breite kürzen, die es
+bekommt. Wie der Rest des Streifens bleibt es ruhig: keine Daueranimation.
+
+```qml
+import QtQuick
+import EdgeDash
+
+Row {
+    property var theme
+    property real glyphRotation: 0
+    readonly property var moduleNames: ["moonphase"]
+    property var payload: null
+    spacing: 8
+
+    function receive(module, data) { payload = data }
+
+    Text {
+        text: payload ? payload.symbol : "·"
+        rotation: glyphRotation
+        font.pixelSize: 17
+    }
+    Text {
+        text: payload ? payload.name : "·"
+        color: theme ? theme["fg"] : "#e0e0e0"
+        font.pixelSize: 17
+    }
+}
+```
+
+Das Element des Wetters, `WeatherStripItem.qml`, ist das eingebaute Beispiel.
+
 ### Optionen
 
 `options` beschreibt Felder, die im Layout-Editor unter der Kachel erscheinen,
@@ -436,7 +485,9 @@ im selben Format wie die Modul-Einstellungen (`SettingField`), als JSON:
 }
 ```
 
-Die Typen sind `bool`, `int`, `float`, `text`, `select`, `list` und `color`.
+Die Typen sind `bool`, `int`, `float`, `text`, `select`, `list`, `color`
+und `strip_items`. Der letzte gehört dem Herzschlag: eine Liste von bis zu
+drei Widget-IDs, gewählt aus den Widgets, die ein `strip_item` anbieten.
 Ein `color` ist eine `#rrggbb`-Zeichenkette; leer bedeutet „was das Theme
 verwendet“, deshalb bietet der Farbwähler ein Wegkreuzen an. Ein `select` kann
 seine Werte vom Server erfragen, statt sie fest zu nennen:

@@ -408,6 +408,53 @@ pinning a strip in configuration.md). Meant for strips such as the
 heartbeat; the view needs nothing extra, it is the same tile drawn outside
 the pages.
 
+### An item for the heartbeat strip
+
+`"strip_item": "MoonphaseStripItem.qml"` offers a small view for the
+heartbeat strip. The strip's Configure lists every widget that has one, and
+the strip shows up to three of them in its middle, in the order picked, clear
+of its own parts on either side. A built-in widget's item sits next to its
+view in `shell/qml_kiosk/qml/widgets/`; a widget from the store names a file
+in its own folder.
+
+The item is fed like a tile: it declares `moduleNames`, gets
+`receive(module, data)` for those modules, and gets `theme`. It may also
+declare `vertical` (the strip stands on its end), `glyphRotation` (turn an
+icon by this much to keep it upright on a vertical strip; the item itself is
+turned with the strip) and `confirm` (the window's confirm dialog). It is
+laid out as a row along the strip and gives its natural length as
+`implicitWidth`. The strip grants it at most 280 pixels and cuts off what is
+longer, so keep it short, or elide a text to the width it gets. Like the
+rest of the strip it stays still: no continuous animation.
+
+```qml
+import QtQuick
+import EdgeDash
+
+Row {
+    property var theme
+    property real glyphRotation: 0
+    readonly property var moduleNames: ["moonphase"]
+    property var payload: null
+    spacing: 8
+
+    function receive(module, data) { payload = data }
+
+    Text {
+        text: payload ? payload.symbol : "·"
+        rotation: glyphRotation
+        font.pixelSize: 17
+    }
+    Text {
+        text: payload ? payload.name : "·"
+        color: theme ? theme["fg"] : "#e0e0e0"
+        font.pixelSize: 17
+    }
+}
+```
+
+The weather's item, `WeatherStripItem.qml`, is the built-in example.
+
 ### Options
 
 `options` describes fields the layout editor shows underneath the tile, in
@@ -427,7 +474,9 @@ the same format as the module settings (`SettingField`), as JSON:
 }
 ```
 
-The types are `bool`, `int`, `float`, `text`, `select`, `list` and `color`.
+The types are `bool`, `int`, `float`, `text`, `select`, `list`, `color`
+and `strip_items`. The last is the heartbeat's: a list of up to three widget
+ids, picked from the widgets that offer a `strip_item`.
 A `color` is a `#rrggbb` string; empty means "whatever the theme uses", which
 is why the colour well comes with a way to clear it. A `select` can ask the
 server for its values instead of naming them: `"options_source": "sensors"`

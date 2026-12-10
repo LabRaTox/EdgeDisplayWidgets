@@ -7,6 +7,10 @@ import ".."
  * then the clock pushed to the right edge by a spacer, with the quick action
  * button just before it when the tile asks for one. Each part is a tile
  * option, and a tile saved without them shows them all, as it always did.
+ *
+ * Between the two ends, up to three items from other widgets (the tile's
+ * `items`): the small views their manifests offer as `strip_item`, centred,
+ * each capped in length and kept clear of the parts on either side.
  * Stood on its end (`orientation: vertical`) it is the same row, turned a
  * quarter, for a thin column at the side of a page.
  *
@@ -37,6 +41,24 @@ Item {
     readonly property bool vertical: opt("orientation", "horizontal") === "vertical"
     /** Which way a vertical strip reads: from the bottom up, or ("down") the top down. */
     readonly property bool down: opt("direction", "up") === "down"
+
+    /** The widgets whose strip items show, in order: at most three, each once. */
+    readonly property var items: {
+        var chosen = opt("items", [])
+        var out = []
+        if (!chosen || typeof chosen.length !== "number")
+            return out
+        for (var i = 0; i < chosen.length && out.length < 3; i++) {
+            var id = chosen[i]
+            if (typeof id === "string" && id !== "" && out.indexOf(id) < 0)
+                out.push(id)
+        }
+        return out
+    }
+    /** How long one item may be along the strip. */
+    readonly property int itemLength: 280
+    /** The clear space between the items and the strip's own parts. */
+    readonly property int itemClearance: 24
 
     /*
      * A connection that stands while nothing comes through it: the backend
@@ -189,7 +211,36 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
+            // Without items this one spacer pushes the clock to the right
+            // edge. With items a second one follows them, so they sit in
+            // the middle, and both keep their clear space when room is short.
+            Item {
+                Layout.fillWidth: true
+                Layout.minimumWidth: root.items.length > 0 ? root.itemClearance : 0
+            }
+
+            Repeater {
+                model: root.items
+                StripItemSlot {
+                    required property string modelData
+                    widgetId: modelData
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: root.itemLength
+                    maxLength: root.itemLength
+                    theme: root.theme
+                    vertical: root.vertical
+                    // Upright on a vertical strip, like the actions button.
+                    glyphRotation: -strip.rotation
+                    confirm: root.confirm
+                }
+            }
+
+            Item {
+                visible: root.items.length > 0
+                Layout.fillWidth: true
+                Layout.minimumWidth: root.itemClearance
+            }
 
             // The quick action deck, one tap away, next to the clock.
             QuickActionsButton {

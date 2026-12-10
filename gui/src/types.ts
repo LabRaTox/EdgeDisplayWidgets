@@ -6,7 +6,7 @@
 /** One editable field a module declares (backend/modules/base.py SettingField). */
 export interface SettingField {
   key: string;
-  type: "bool" | "int" | "float" | "text" | "select" | "list" | "color";
+  type: "bool" | "int" | "float" | "text" | "select" | "list" | "color" | "strip_items";
   label_key: string;
   default: unknown;
   secret: boolean;
@@ -241,6 +241,8 @@ export interface WidgetMeta {
   settings_page?: boolean;
   /** May be pinned: stay put along an edge while the pages swipe. */
   pinnable?: boolean;
+  /** Offers a small view for the heartbeat strip (a manifest's `strip_item`). */
+  strip_item?: boolean;
 }
 
 /** What a plugin needs besides its own files. */

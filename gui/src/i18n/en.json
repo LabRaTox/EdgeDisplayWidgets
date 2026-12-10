@@ -396,5 +396,7 @@
   "widgets.pending_submissions": "{count} submissions wait for review",
   "widgets.pending_report": "1 open report",
   "widgets.pending_reports": "{count} open reports",
-  "widgets.open_review": "Open review"
+  "widgets.open_review": "Open review",
+  "layout.strip_items.add": "Add an item…",
+  "layout.strip_items.none": "No widget offers an item for the strip yet."
 }
