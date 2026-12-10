@@ -19,12 +19,14 @@
       "key": "orientation",
       "type": "select",
       "label_key": "settings.widget.heartbeat.orientation",
-      "default": "horizontal",
+      "default": "auto",
       "options": [
+        "auto",
         "horizontal",
         "vertical"
       ],
       "option_label_keys": [
+        "settings.widget.heartbeat.orientation.auto",
         "settings.widget.heartbeat.orientation.horizontal",
         "settings.widget.heartbeat.orientation.vertical"
       ],
@@ -44,7 +46,10 @@
         "settings.widget.heartbeat.direction.down"
       ],
       "depends_on": {
-        "orientation": "vertical"
+        "orientation": [
+          "auto",
+          "vertical"
+        ]
       }
     },
     {
