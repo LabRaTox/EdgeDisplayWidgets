@@ -8,6 +8,7 @@ cannot become a path.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -74,10 +75,17 @@ def test_every_view_has_a_manifest():
     because the layout editor never lists it."""
     from views import SHARED
 
+    # A widget's item for the heartbeat strip sits next to its view, named by
+    # the manifest's `strip_item`; it is part of that widget, not one of its own.
+    strip_items = {
+        json.loads(manifest.read_text(encoding="utf-8")).get("strip_item")
+        for manifest in MANIFESTS.glob("*.json")
+    }
     orphans = [
         path.name
         for path in sorted(VIEWS.glob("*.qml"))
-        if path.stem not in SHARED and not (MANIFESTS / f"{widget_id(path.name)}.json").is_file()
+        if path.stem not in SHARED and path.name not in strip_items
+        and not (MANIFESTS / f"{widget_id(path.name)}.json").is_file()
     ]
     assert not orphans, f"no manifest for: {', '.join(orphans)}"
 

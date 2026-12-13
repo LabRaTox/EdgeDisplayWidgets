@@ -75,6 +75,11 @@ def test_manifest(folder: Path):
         assert (folder / shot).is_file(), shot
     if "icon" in meta:
         assert (folder / meta["icon"]).is_file()
+    if "strip_item" in meta:
+        item = folder / meta["strip_item"]
+        assert item.is_file(), "strip_item names a file in the widget's folder"
+        assert re.search(r"^import EdgeDash\s*$", item.read_text(encoding="utf-8"), re.M), \
+            "a store strip item imports EdgeDash"
 
 
 def test_view_imports_edgedash_and_subscribes_to_its_modules(folder: Path):

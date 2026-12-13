@@ -13,6 +13,7 @@
   "modules": [
     "weather"
   ],
+  "strip_item": "WeatherStripItem.qml",
   "options": [
     {
       "key": "forecast",

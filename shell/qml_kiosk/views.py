@@ -7,12 +7,17 @@ A widget installed from the store has its view in its own folder instead,
 named by its manifest (see `backend/plugin_layout.py`). Built-in views are
 looked up first, so an installed widget can never take over a built-in id.
 
+A widget may also offer a small view for the heartbeat strip, named by its
+manifest's `strip_item`: for a built-in widget a file next to its view, for
+an installed one a file in its own folder.
+
 Kept apart from the bridge because it is a question about a path and not about
 Qt, which also makes it testable without a Qt application.
 """
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
@@ -31,6 +36,8 @@ from backend import plugin_layout  # noqa: E402
 SAFE_WIDGET = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 VIEWS_DIR = pathlib.Path(__file__).resolve().parent / "qml" / "widgets"
+#: The built-in widgets' manifests.
+MANIFESTS_DIR = _ROOT / "widgets"
 
 #: Building blocks in the same directory that are not widgets themselves.
 SHARED = frozenset({"MetricWidget", "Temperatures"})
@@ -60,6 +67,33 @@ def view_version(widget_id: str) -> str:
         return ""
     plugin = plugin_layout.load(widget_id)
     if plugin is None or plugin.view_file != path:
+        return ""
+    return str(plugin.install.get("sha256", ""))[:12] or plugin.version
+
+
+def strip_item_path(widget_id: str) -> pathlib.Path | None:
+    """The small view a widget offers the heartbeat strip, or None."""
+    if not SAFE_WIDGET.match(widget_id):
+        return None
+    builtin = MANIFESTS_DIR / f"{widget_id}.json"
+    if builtin.is_file():
+        try:
+            manifest = json.loads(builtin.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        name = manifest.get("strip_item") if isinstance(manifest, dict) else None
+        return plugin_layout.inside(VIEWS_DIR, name)
+    plugin = plugin_layout.load(widget_id)
+    return plugin.strip_item_file if plugin else None
+
+
+def strip_item_version(widget_id: str) -> str:
+    """Like view_version(), for the strip item's URL."""
+    path = strip_item_path(widget_id)
+    if path is None or path.parent == VIEWS_DIR:
+        return ""
+    plugin = plugin_layout.load(widget_id)
+    if plugin is None:
         return ""
     return str(plugin.install.get("sha256", ""))[:12] or plugin.version
 
