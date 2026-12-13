@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.1 · 14 December 2026
 
 ### New
 
