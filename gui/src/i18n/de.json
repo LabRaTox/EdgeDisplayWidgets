@@ -186,6 +186,8 @@
   "layout.picker_none": "Kein Widget passt.",
   "layout.picker_current": "in diesem Feld",
   "layout.picker_on_page": "auf dieser Seite",
+  "layout.strip_items.add": "Element hinzufügen …",
+  "layout.strip_items.none": "Noch bietet kein Widget ein Element für den Streifen an.",
   "about.title": "Über",
   "about.description": "Einstellungen für das Edge Dashboard auf dem Corsair Xeneon Edge.",
   "about.version": "Version",
@@ -396,7 +398,5 @@
   "widgets.pending_submissions": "{count} Einreichungen warten auf Prüfung",
   "widgets.pending_report": "1 offene Meldung",
   "widgets.pending_reports": "{count} offene Meldungen",
-  "widgets.open_review": "Zur Prüfung",
-  "layout.strip_items.add": "Element hinzufügen …",
-  "layout.strip_items.none": "Noch bietet kein Widget ein Element für den Streifen an."
+  "widgets.open_review": "Zur Prüfung"
 }

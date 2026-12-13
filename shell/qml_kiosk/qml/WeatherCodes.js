@@ -4,6 +4,10 @@
  * Open-Meteo's weather codes as emoji, by day and by night. Shared by the
  * weather tile and its item in the heartbeat strip, so both draw a condition
  * the same way.
+ *
+ * The five signs with a variation selector (\uFE0F) need it: without it Qt
+ * picks the monochrome glyph from a text font instead of the colour emoji,
+ * so half the strip came out dark.
  */
 var map = {
     "0":  { day: "☀\uFE0F",  night: "🌙" },

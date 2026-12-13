@@ -34,17 +34,10 @@ Item {
     readonly property bool ok: payload && payload.available === true
     property int staleAge: 0
 
-    /*
-     * The five signs below carry a variation selector (\uFE0F). Without it Qt
-     * picks the monochrome glyph from a text font instead of the colour
-     * emoji, so half the strip came out dark.
-     */
     readonly property var codeMap: Codes.map
 
     function glyph(code, isDay) {
-        var e = codeMap[String(Number(code))]
-        if (!e) return "·"
-        return isDay ? e.day : e.night
+        return Codes.glyph(code, isDay)
     }
     function label(code) {
         var e = codeMap[String(Number(code))]

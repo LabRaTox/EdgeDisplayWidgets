@@ -6,7 +6,7 @@ import "../WeatherCodes.js" as Codes
  * The weather in the heartbeat strip (weather.json's `strip_item`): the sign
  * and the temperature now, then today's high and low. Small enough for the
  * strip's length cap, so nothing is cut off; the sign stays upright when the
- * strip stands on its end.
+ * strip stands on its end. Without a reading it stays out of the strip.
  */
 Row {
     id: root
@@ -15,6 +15,8 @@ Row {
     readonly property var moduleNames: ["weather"]
     property var payload: null
     readonly property bool ok: !!payload && payload.available === true
+    /** Without a reading (the module off, or no answer yet) it takes no room. */
+    readonly property bool shown: ok
     /** Its pill in the strip: a light grey-blue. */
     readonly property color pillColor: Qt.rgba(0.56, 0.68, 0.82, 0.22)
     spacing: 8
