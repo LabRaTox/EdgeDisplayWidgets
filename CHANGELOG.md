@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
+  function named `goto`, so the quick actions deck did not load, and with it
+  the whole strip. The function is now called `goToPage`
+
 ## 1.9.1 · 14 December 2026
 
 ### New

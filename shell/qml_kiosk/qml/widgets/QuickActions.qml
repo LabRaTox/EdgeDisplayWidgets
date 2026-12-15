@@ -218,7 +218,7 @@ Item {
 
     function descend(id) { path = path.concat([id]); page = 0; rebuild() }
     function ascend() { path = path.slice(0, -1); page = 0; rebuild() }
-    function goto(next) {
+    function goToPage(next) {
         next = Math.min(Math.max(0, next), pages - 1)
         if (next === page) return
         page = next
@@ -336,7 +336,7 @@ Item {
                 theme: root.theme
                 glyph: "‹"
                 enabled: root.page > 0
-                onPressed: root.goto(root.page - 1)
+                onPressed: root.goToPage(root.page - 1)
             }
             Row {                                   // the page dots
                 visible: root.pages > 1
@@ -353,7 +353,7 @@ Item {
                         color: index === root.page ? (root.theme ? root.theme["accent"] : "#00e0ff")
                                                    : (root.theme ? root.theme["fg-muted"] : "#888888")
                         opacity: index === root.page ? 1 : 0.4
-                        MouseArea { anchors.fill: parent; onClicked: root.goto(parent.index) }
+                        MouseArea { anchors.fill: parent; onClicked: root.goToPage(parent.index) }
                     }
                 }
             }
@@ -362,7 +362,7 @@ Item {
                 theme: root.theme
                 glyph: "›"
                 enabled: root.page < root.pages - 1
-                onPressed: root.goto(root.page + 1)
+                onPressed: root.goToPage(root.page + 1)
             }
             Item { Layout.fillWidth: true }
         }
