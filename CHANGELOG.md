@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **On Ubuntu the installer said the system PySide6 fits, and the kiosk then
+  could not load.** Debian and Ubuntu ship the QML modules apart from PySide6.
+  The installer now loads every QML module the kiosk imports, stops if one is
+  missing and names the packages
+
 ## 1.9.1 · 14 December 2026
 
 ### New

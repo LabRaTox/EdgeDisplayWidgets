@@ -170,7 +170,10 @@ spielt auch H.264 und AAC. Sonst legt er `.venv-kiosk` mit PySide6 von PyPI an
 funktioniert ohne Handgriff am Python, nur die Systembibliotheken nennt der
 Installer samt Befehl. YouTube läuft damit über VP9 und Opus; nur Videos, die
 es ausschließlich in H.264 gibt, spielt diese Fassung nicht ab. Unter Arch
-nennt der Installer stattdessen die Pakete für das System-PySide6.
+nennt der Installer stattdessen die Pakete für das System-PySide6. Ein
+System-PySide6 muss außerdem die QML-Module des Kiosks laden können, die
+Debian und Ubuntu als eigene `qml6-module-*`-Pakete ausliefern: Fehlt eines,
+hält der Installer an und nennt die Pakete.
 
 ## Danach
 

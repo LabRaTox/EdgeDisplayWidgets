@@ -54,6 +54,12 @@ KIOSK_LIBS_DEBIAN="libegl1 libgl1 libgbm1 libglib2.0-0${T64} libfontconfig1 libd
 KIOSK_LIBS_FEDORA="mesa-libEGL libglvnd-glx mesa-libgbm glib2 fontconfig dbus-libs nss alsa-lib pulseaudio-libs libxkbcommon libxkbcommon-x11 libxkbfile libXcomposite libXdamage libXrandr libXtst xcb-util-cursor xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm libwayland-client libwayland-cursor libwayland-egl"
 #: Arch has a current PySide6, so there the system's is the one to install.
 KIOSK_PACKAGES_ARCH="pyside6 python-yaml qt6-declarative qt6-websockets qt6-multimedia qt6-webengine"
+#: The QML modules the kiosk imports. Debian and Ubuntu ship them apart from
+#: PySide6, as qml6-module-* packages, so a system PySide6 can import fine
+#: and the kiosk still not load (seen on Ubuntu 26.04).
+KIOSK_QML_IMPORTS="QtQuick QtQuick.Controls QtQuick.Dialogs QtQuick.Effects QtQuick.Layouts QtQuick.Shapes QtQuick.Window QtCore QtMultimedia"
+KIOSK_QML_DEBIAN="qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtcore qml6-module-qtmultimedia python3-pyside6.qtwebenginequick"
+KIOSK_QML_FEDORA="python3-pyside6 qt6-qtdeclarative qt6-qtmultimedia qt6-qtwebengine"
 #: The Python both virtualenvs run on.
 PYTHON_VERSION="3.13"
 
@@ -145,7 +151,34 @@ sys.exit(have < tuple(int(part) for part in sys.argv[1].split(".")))
 PY
 }
 
+# Nothing when the kiosk's QML modules and QtWebEngineQuick all load,
+# otherwise the first problem, for the hint.
+kiosk_qml_problem() {
+    QT_QPA_PLATFORM=offscreen /usr/bin/python3 - "$KIOSK_QML_IMPORTS" 2>/dev/null <<'PY'
+import sys
+try:
+    import PySide6.QtWebEngineQuick  # noqa: F401
+except ImportError as e:
+    print(e)
+    sys.exit()
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlComponent, QQmlEngine
+
+app = QGuiApplication([])
+engine = QQmlEngine()
+component = QQmlComponent(engine)
+source = "".join(f"import {module}\n" for module in sys.argv[1].split()) + "Item {}\n"
+component.setData(source.encode(), QUrl())
+if component.isError():
+    print(component.errors()[0].description())
+PY
+}
+
 if system_pyside_fits; then
+    PROBLEM=$(kiosk_qml_problem)
+    [ -z "$PROBLEM" ] || fail "PySide6 of the system is recent enough, but the kiosk cannot load: ${PROBLEM}
+    $(pkg_hint "$KIOSK_PACKAGES_ARCH" "$KIOSK_QML_DEBIAN" "$KIOSK_QML_FEDORA")"
     log "PySide6 of the system: fits"
     rm -rf "$KIOSK_VENV"
 else
