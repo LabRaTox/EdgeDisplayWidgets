@@ -308,12 +308,13 @@ The kiosk window picks its output itself, in this order:
    (default `2560×720`), counted in device pixels and either way round, so
    a scaled output or a panel mounted on its side is found too.
 3. A screen whose model name contains `XENEON`.
-4. With only one screen connected, that one.
+4. With only one screen connected, that one, unless it is a laptop's own
+   panel (`eDP`, `LVDS` or `DSI`).
 
-With several screens and none of them matching, the kiosk does not cover the
-main monitor. It waits in a small window and goes fullscreen as soon as the
-display appears. When the display is unplugged, the window hides until it is
-back.
+With several screens and none of them matching, or on a laptop started
+without the display, the kiosk does not cover the main monitor. It waits in
+a small window and goes fullscreen as soon as the display appears. When the
+display is unplugged, the window hides until it is back.
 
 ```bash
 edge-kiosk --output DP-4                 # force a connector

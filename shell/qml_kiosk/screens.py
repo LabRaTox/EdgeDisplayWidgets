@@ -13,6 +13,8 @@ from typing import Protocol
 #: What the model or maker name of the display contains, as the EDID gives it.
 #: Matched when the resolution says nothing, e.g. at a scale other than 100 %.
 KNOWN_MODELS = ("XENEON EDGE", "XENEON")
+#: How the outputs of panels built into a laptop or tablet are named.
+INTERNAL_PREFIXES = ("eDP", "LVDS", "DSI")
 
 
 class ScreenLike(Protocol):
@@ -52,3 +54,22 @@ def pick_screen(screens: Iterable[ScreenLike], name: str, width: int, height: in
         if any(model in label for model in KNOWN_MODELS):
             return screen
     return None
+
+
+def is_internal(screen: ScreenLike) -> bool:
+    """A panel built into the machine, such as a laptop's own screen."""
+    return screen.name().startswith(INTERNAL_PREFIXES)
+
+
+def only_screen(screens: Iterable[ScreenLike], name: str):
+    """The screen to use when pick_screen() found none, or None.
+
+    A machine that drives only one display, with no output name given: that
+    display is the Edge, even if it reports neither its size nor its model.
+    Not a laptop's own panel, though: a laptop started without the Edge has
+    only that one, and the kiosk would cover it.
+    """
+    screens = list(screens)
+    if name or len(screens) != 1 or is_internal(screens[0]):
+        return None
+    return screens[0]

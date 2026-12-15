@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shell" / "qml_kiosk"))
 
-from screens import pick_screen  # noqa: E402
+from screens import only_screen, pick_screen  # noqa: E402
 
 
 @dataclass
@@ -80,3 +80,21 @@ def test_name_given_is_used_verbatim():
 
 def test_nothing_matches():
     assert pick_screen([MAIN], "", 2560, 720) is None
+
+
+def test_the_only_screen_is_the_edge():
+    # A mini PC that drives only the Edge, at a mode that says nothing.
+    edge = FakeScreen("HDMI-A-1", 1920, 1080)
+    assert only_screen([edge], "") is edge
+
+
+def test_not_a_laptops_own_panel():
+    # A laptop started without the Edge: covering its screen would hide the desktop.
+    for name in ("eDP-1", "LVDS-1", "DSI-1"):
+        assert only_screen([FakeScreen(name, 1920, 1200)], "") is None
+
+
+def test_only_with_one_screen_and_no_name():
+    edge = FakeScreen("DP-4", 1920, 1080)
+    assert only_screen([MAIN, edge], "") is None
+    assert only_screen([edge], "DP-4") is None

@@ -35,6 +35,9 @@
   two, with apps waiting on the desktop portal. Closing the page shortcuts'
   portal session at logout started the portal again; it no longer does
   ([#12](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/12))
+- **A laptop started without the Edge** had the kiosk full screen on its own
+  screen, hiding the desktop. The one-screen rule now skips a laptop's built-in
+  panel, and the kiosk waits in a window until the Edge appears
 
 ## 1.9.1 · 14 December 2026
 

@@ -287,12 +287,13 @@ Das Kioskfenster sucht sich seine Anzeige in dieser Reihenfolge:
    Richtungen, so wird auch eine skalierte oder hochkant montierte Anzeige
    gefunden
 3. ein Bildschirm, dessen Modellname `XENEON` enthält
-4. bei nur einem angeschlossenen Bildschirm dieser
+4. bei nur einem angeschlossenen Bildschirm dieser, außer es ist der
+   eingebaute Bildschirm eines Laptops (`eDP`, `LVDS` oder `DSI`)
 
-Passt bei mehreren Bildschirmen keiner, verdeckt der Kiosk nicht den
-Hauptmonitor. Er wartet in einem kleinen Fenster und geht in den Vollbildmodus,
-sobald die Anzeige auftaucht. Wird sie abgezogen, verschwindet das Fenster, bis
-sie wieder da ist.
+Passt bei mehreren Bildschirmen keiner oder startet ein Laptop ohne die
+Anzeige, verdeckt der Kiosk nicht den Hauptmonitor. Er wartet in einem
+kleinen Fenster und geht in den Vollbildmodus, sobald die Anzeige auftaucht.
+Wird sie abgezogen, verschwindet das Fenster, bis sie wieder da ist.
 
 ```bash
 edge-kiosk --output DP-4                 # Anschluss erzwingen

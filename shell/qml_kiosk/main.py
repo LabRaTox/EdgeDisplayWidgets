@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
 from display import settings as display_settings  # noqa: E402
-from screens import pick_screen  # noqa: E402
+from screens import only_screen, pick_screen  # noqa: E402
 from webflags import choose_gpu, hardware_video, has_nvidia  # noqa: E402
 
 DEFAULT_WIDTH = 2560
@@ -144,12 +144,10 @@ def main(argv: list[str] | None = None) -> int:
             window.setWidth(args.width // 2)
             window.setHeight(args.height // 2)
 
-        screen = pick_screen(app.screens(), args.output, args.width, args.height)
+        screen = (pick_screen(app.screens(), args.output, args.width, args.height)
+                  or only_screen(app.screens(), args.output))
         if screen is not None:
             place(screen)
-        elif len(app.screens()) == 1 and not args.output:
-            # A machine that drives only this display: it is the one.
-            place(app.primaryScreen())
         else:
             wait_windowed()
 
