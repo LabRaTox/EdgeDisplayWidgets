@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **On GNOME, logging out could stall the next session** for a minute or
+  two, with apps waiting on the desktop portal. Closing the page shortcuts'
+  portal session at logout started the portal again; it no longer does
+
 ## 1.9.1 · 14 December 2026
 
 ### New

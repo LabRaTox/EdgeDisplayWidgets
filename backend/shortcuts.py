@@ -24,7 +24,7 @@ import secrets
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from dbus_next import BusType, Message, MessageType, Variant
+from dbus_next import BusType, Message, MessageFlag, MessageType, Variant
 from dbus_next.aio import MessageBus
 from loguru import logger
 
@@ -211,9 +211,15 @@ class PageShortcuts:
         if bus is None:
             return
         if self.session:
+            # Not autostarted: at logout the portal has often quit already,
+            # and starting it again then stalls GNOME's end of the session
+            # (gnome-session's D-Bus restart refuses while a start is queued),
+            # so the next session's apps time out on the portal. Its sessions
+            # are gone with it anyway.
             with contextlib.suppress(Exception):
                 await bus.call(Message(destination=PORTAL, path=self.session,
-                                       interface=SESSION, member="Close"))
+                                       interface=SESSION, member="Close",
+                                       flags=MessageFlag.NO_AUTOSTART))
         self.session = ""
         with contextlib.suppress(Exception):
             bus.disconnect()
