@@ -72,6 +72,10 @@ These changes come out as 1.9.2 before Christmas.
   on Plasma, and on GNOME the Edge's entry in
   `org.gnome.desktop.peripherals.touchscreen`. A binding already set is left
   alone
+- **On GNOME the Edge came up at 125 %,** its automatic scale, with the
+  dashboard laid out for 2048x576 and a quarter too large. On Plasma and GNOME
+  `scripts/window-rule.sh` now sets the Edge to 100 %, which GNOME asks to
+  keep. `EDGE_KIOSK_KEEP_SCALE=1` leaves the scale alone
 
 ## 1.9.1 · 14 December 2026
 

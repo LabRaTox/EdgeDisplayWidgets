@@ -139,6 +139,14 @@ another display on that settings page; on GNOME:
 gsettings reset org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/27c0:0859/ output
 ```
 
+**The Edge at 100 %.** The dashboard is laid out for the Edge's 2560x720.
+GNOME sets the Edge to 125 % by itself, which leaves 2048x576 and makes
+everything a quarter larger. On KDE Plasma and GNOME the script sets the Edge
+to 100 %, on every run; on GNOME that is a saved display change, so GNOME asks
+whether to keep it, and it goes back unless you choose Keep Changes. To keep
+another scale, run it as `EDGE_KIOSK_KEEP_SCALE=1 ./scripts/window-rule.sh`
+(or the installer the same way) and set the scale in the display settings.
+
 **The tray icon** uses StatusNotifierItem over D-Bus, which Plasma, Waybar,
 XFCE, Cinnamon and most others implement. GNOME needs the *AppIndicator and
 KStatusNotifierItem Support* extension. Without any of it the backend runs

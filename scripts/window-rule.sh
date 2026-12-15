@@ -18,8 +18,8 @@
 #   any X11 session     nothing to do, the window already asks for itself
 #   everything else     a warning, the window will show up in the task list
 #
-# On KDE Plasma and GNOME it also binds the Edge's touchscreen to the Edge,
-# see map_touch_kwin and map_touch_gnome below.
+# On KDE Plasma and GNOME it also binds the Edge's touchscreen to the Edge
+# and sets the Edge to 100 %, see map_touch_* and scale_* below.
 #
 # Idempotent: the rule has a fixed id and is rewritten on every run. Other
 # rules are left alone.
@@ -350,6 +350,145 @@ map_touch_gnome() {
     fi
 }
 
+# -------------------------------------------------------------------- scale
+#
+# The dashboard is laid out for the Edge's 2560x720 at 100 %. GNOME picks
+# 125 % for it by itself (Ubuntu, Fedora), which makes it 2048x576 with
+# everything a quarter larger. The Edge is set to 100 % here, on every run:
+# EDGE_KIOSK_KEEP_SCALE=1 leaves its scale alone.
+KEEP_SCALE="${EDGE_KIOSK_KEEP_SCALE:-0}"
+
+# Prints the scale of the output named in argv[1] from kscreen-doctor's JSON,
+# or "100" when it is at 100 % already.
+IFS= read -r -d '' KSCREEN_SCALE <<'PY' || true
+import json, sys
+
+for output in json.load(sys.stdin).get("outputs", []):
+    if output.get("name") == sys.argv[1] and output.get("enabled"):
+        scale = float(output.get("scale", 1))
+        print("100" if abs(scale - 1) < 0.001 else f"{round(scale * 100, 1):g}")
+        break
+PY
+
+scale_kwin() {
+    [ "$KEEP_SCALE" = "1" ] && return 0
+    local connector scale
+    connector=$(edge_connector) || return 0
+    if ! command -v kscreen-doctor >/dev/null || ! command -v python3 >/dev/null; then
+        warn "scale: kscreen-doctor or python3 is missing; set the Edge to 100 % in System Settings, Display"
+        return 0
+    fi
+    scale=$( { kscreen-doctor -j 2>/dev/null |
+        python3 -I -c "$KSCREEN_SCALE" "$connector" 2>/dev/null; } || true)
+    if [ -z "$scale" ]; then
+        log "scale: Plasma does not show the Edge as a screen, so its scale was left alone"
+    elif [ "$scale" = "100" ]; then
+        log "scale: the Edge is at 100 % already"
+    elif kscreen-doctor "output.${connector}.scale.1" >/dev/null 2>&1; then
+        log "scale: the Edge set from ${scale} to 100 %"
+    else
+        warn "scale: Plasma did not take 100 % for the Edge; set it in System Settings, Display"
+    fi
+}
+
+# Sets the Edge's logical monitor to scale 1 through Mutter's DisplayConfig,
+# the way GNOME Settings does, and prints what happened as one word: "set
+# <old percentage>", "100", "absent", "mirrored" or "refused". In the logical
+# layout mode the Edge grows by the change, so monitors right of it or below
+# it move along by as much; Mutter checks the result before taking it.
+IFS= read -r -d '' MUTTER_SCALE <<'PY' || true
+import sys
+from gi.repository import Gio, GLib
+
+DEST = "org.gnome.Mutter.DisplayConfig"
+SIDEWAYS = (1, 3, 5, 7)
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+def call(method, args=None, signature=None):
+    params = GLib.Variant(signature, args) if signature else None
+    return bus.call_sync(DEST, "/org/gnome/Mutter/DisplayConfig", DEST, method,
+                         params, None, Gio.DBusCallFlags.NONE, 10000, None).unpack()
+
+
+serial, monitors, logical, props = call("GetCurrentState")
+current, edge, for_lease = {}, None, []
+for spec, modes, monitor_props in monitors:
+    for mode in modes:
+        if mode[6].get("is-current"):
+            current[spec[0]] = mode
+    if sys.argv[1] in spec[2]:
+        edge = spec[0]
+    if monitor_props.get("is-for-lease"):
+        for_lease.append(tuple(spec))
+
+target = next((i for i, lm in enumerate(logical)
+               if any(spec[0] == edge for spec in lm[5])), None)
+if edge is None or target is None or edge not in current:
+    print("absent")
+    sys.exit(0)
+x, y, scale, transform, _primary, specs, _ = logical[target]
+if abs(scale - 1) < 0.001:
+    print("100")
+    sys.exit(0)
+if len(specs) > 1:
+    print("mirrored")
+    sys.exit(0)
+
+width, height = current[edge][1], current[edge][2]
+if transform in SIDEWAYS:
+    width, height = height, width
+mode_logical = props.get("layout-mode", 1) == 1
+old_width, old_height = (round(width / scale), round(height / scale)) if mode_logical else (width, height)
+grow_x, grow_y = width - old_width, height - old_height
+
+layout = []
+for i, (lx, ly, lscale, ltransform, lprimary, lspecs, _) in enumerate(logical):
+    if i == target:
+        lscale = 1.0
+    else:
+        if lx >= x + old_width:
+            lx += grow_x
+        if ly >= y + old_height:
+            ly += grow_y
+    layout.append((lx, ly, lscale, ltransform, lprimary,
+                   [(spec[0], current[spec[0]][0], {}) for spec in lspecs]))
+
+apply_props = {}
+if for_lease:
+    apply_props["monitors-for-lease"] = GLib.Variant("a(ssss)", for_lease)
+if props.get("supports-changing-layout-mode") and "layout-mode" in props:
+    apply_props["layout-mode"] = GLib.Variant("u", props["layout-mode"])
+try:
+    for method in (0, 2):   # verify, then persistent
+        call("ApplyMonitorsConfig", (serial, method, layout, apply_props),
+             "(uua(iiduba(ssa{sv}))a{sv})")
+except GLib.Error:
+    print("refused")
+    sys.exit(0)
+print(f"set {round(scale * 100, 1):g}")
+PY
+
+scale_gnome() {
+    [ "$KEEP_SCALE" = "1" ] && return 0
+    local result
+    if ! command -v python3 >/dev/null || ! python3 -I -c "import gi" 2>/dev/null; then
+        warn "scale: python3 with PyGObject is missing; set the Edge to 100 % in Settings, Displays"
+        return 0
+    fi
+    result=$(python3 -I -c "$MUTTER_SCALE" "$EDGE_MODEL" 2>/dev/null || true)
+    case "$result" in
+        "set "*)
+            log "scale: the Edge set from ${result#set } to 100 %"
+            log "GNOME asks whether to keep the display settings: choose Keep Changes, or it goes back"
+            ;;
+        100)      log "scale: the Edge is at 100 % already" ;;
+        absent)   log "scale: the Edge is not among GNOME's screens, so its scale was left alone" ;;
+        mirrored) log "scale: the Edge mirrors another screen, so its scale was left alone" ;;
+        *)        warn "scale: GNOME did not take 100 % for the Edge; set it in Settings, Displays" ;;
+    esac
+}
+
 # ------------------------------------------------------------------ dispatch
 
 desktop="${XDG_CURRENT_DESKTOP:-}"
@@ -364,7 +503,7 @@ fi
 
 status=0
 case "${desktop,,}" in
-    *kde*|*plasma*)  apply_kwin || status=$?; map_touch_kwin ;;
+    *kde*|*plasma*)  apply_kwin || status=$?; map_touch_kwin; scale_kwin ;;
     *hyprland*)      apply_hyprland ;;
     *sway*|*i3*)     apply_sway ;;
     *cinnamon*)
@@ -377,6 +516,7 @@ case "${desktop,,}" in
         warn "GNOME under Wayland offers no way to keep a window out of the overview."
         warn "The kiosk window will appear there; on X11 it would not."
         map_touch_gnome
+        scale_gnome
         ;;
     "")
         warn "no XDG_CURRENT_DESKTOP set, cannot tell which compositor this is."

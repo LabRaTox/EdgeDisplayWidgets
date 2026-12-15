@@ -140,6 +140,16 @@ Bildschirm wählen; unter GNOME:
 gsettings reset org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/27c0:0859/ output
 ```
 
+**Der Edge bei 100 %.** Das Dashboard ist für die 2560x720 des Edge ausgelegt.
+GNOME stellt den Edge von sich aus auf 125 %, womit 2048x576 bleiben und alles
+um ein Viertel größer wird. Unter KDE Plasma und GNOME stellt das Skript den
+Edge bei jedem Lauf auf 100 %; unter GNOME ist das eine gespeicherte
+Bildschirmänderung, also fragt GNOME, ob sie bleiben soll, und sie wird
+zurückgenommen, wenn man nicht „Änderungen beibehalten“ wählt. Wer eine andere
+Skalierung behalten will, startet es als
+`EDGE_KIOSK_KEEP_SCALE=1 ./scripts/window-rule.sh` (oder den Installer genauso)
+und stellt die Skalierung in den Bildschirmeinstellungen ein.
+
 **Das Symbol in der Leiste** nutzt StatusNotifierItem über D-Bus, was Plasma,
 Waybar, XFCE, Cinnamon und die meisten anderen umsetzen. GNOME braucht dafür
 die Erweiterung *AppIndicator and KStatusNotifierItem Support*. Ohne das läuft
