@@ -122,6 +122,24 @@ nicht vom Hauptmonitor wegzieht. Standardmäßig aus, denn Wayland kann nicht
 Zeigereingaben annehmen und Tastatur ablehnen: ohne Fokus ist jedes Textfeld
 auf dem Kiosk nur noch lesbar, womit das Notiz-Widget sinnlos wird.
 
+**Berührung auf dem Edge.** Der Touchscreen des Edge sagt nicht, zu welchem
+Bildschirm er gehört, also wählt die Arbeitsumgebung einen, meist den
+Hauptmonitor oder das eingebaute Display eines Laptops, und ein Tipp aufs
+Dashboard landet dort. Unter KDE Plasma und GNOME auf Wayland bindet
+`scripts/window-rule.sh` ihn an den Edge. Unter Plasma setzt es den
+Zielbildschirm des Touchscreens, die Einstellung unter Systemeinstellungen,
+Touchscreen. Unter GNOME schreibt es Hersteller, Produkt und Seriennummer des
+Edge, so wie GNOME sie meldet, in `org.gnome.desktop.peripherals.touchscreen`;
+etwas anderes nimmt GNOME dort nicht an. Der Edge muss angeschlossen sein,
+wenn das Skript läuft, und unter Plasma als einer seiner Bildschirme
+erscheinen. Eine schon gesetzte Zuordnung bleibt, wie sie ist.
+Rückgängig machen unter Plasma: auf dieser Einstellungsseite einen anderen
+Bildschirm wählen; unter GNOME:
+
+```bash
+gsettings reset org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/27c0:0859/ output
+```
+
 **Das Symbol in der Leiste** nutzt StatusNotifierItem über D-Bus, was Plasma,
 Waybar, XFCE, Cinnamon und die meisten anderen umsetzen. GNOME braucht dafür
 die Erweiterung *AppIndicator and KStatusNotifierItem Support*. Ohne das läuft

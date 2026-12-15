@@ -65,6 +65,13 @@ These changes come out as 1.9.2 before Christmas.
   processor graphics, and Cinnamon cannot show frames from a second unit, so
   it closed the window. `auto` now keeps the window on the NVIDIA card under
   Cinnamon ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
+- **On KDE Plasma and GNOME, taps on the Edge could land on another screen.**
+  The Edge's touchscreen names no output, so the desktop mapped it to the main
+  monitor or a laptop's own panel. `scripts/window-rule.sh`, which the
+  installer runs, now binds it to the Edge: the touchscreen's target display
+  on Plasma, and on GNOME the Edge's entry in
+  `org.gnome.desktop.peripherals.touchscreen`. A binding already set is left
+  alone
 
 ## 1.9.1 · 14 December 2026
 

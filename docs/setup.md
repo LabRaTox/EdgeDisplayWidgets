@@ -123,6 +123,22 @@ it was. Off by default, because Wayland offers no way to take pointer input
 while refusing the keyboard: without focus every text field on the kiosk is
 read-only, which makes the notes widget pointless.
 
+**Touch on the Edge.** The Edge's touchscreen does not say which screen it
+belongs to, so the desktop picks one, usually the main monitor or a laptop's
+own panel, and a tap on the dashboard lands there. On KDE Plasma and GNOME
+under Wayland, `scripts/window-rule.sh` binds it to the Edge. On Plasma it
+sets the touchscreen's target display, the setting under System Settings,
+Touchscreen. On GNOME it writes the Edge's vendor, product and serial number,
+as GNOME reports them, into `org.gnome.desktop.peripherals.touchscreen`; GNOME
+takes nothing else there. The Edge has to be connected when the script runs,
+and on Plasma shown as one of its screens.
+A binding that is already set is left alone. To undo it on Plasma, pick
+another display on that settings page; on GNOME:
+
+```bash
+gsettings reset org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/27c0:0859/ output
+```
+
 **The tray icon** uses StatusNotifierItem over D-Bus, which Plasma, Waybar,
 XFCE, Cinnamon and most others implement. GNOME needs the *AppIndicator and
 KStatusNotifierItem Support* extension. Without any of it the backend runs

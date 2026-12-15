@@ -13,9 +13,13 @@
 #   KDE Plasma (KWin)   a window rule in kwinrulesrc
 #   Hyprland            a windowrule snippet, sourced from hyprland.conf
 #   Sway / i3           a for_window line in a config.d snippet
+#   GNOME               nothing it offers; a warning
 #   Cinnamon            nothing it offers under Wayland; a warning
 #   any X11 session     nothing to do, the window already asks for itself
 #   everything else     a warning, the window will show up in the task list
+#
+# On KDE Plasma and GNOME it also binds the Edge's touchscreen to the Edge,
+# see map_touch_kwin and map_touch_gnome below.
 #
 # Idempotent: the rule has a fixed id and is rewritten on every run. Other
 # rules are left alone.
@@ -171,6 +175,181 @@ apply_sway() {
     command -v swaymsg >/dev/null && swaymsg reload >/dev/null 2>&1 && log "sway reloaded"
 }
 
+# -------------------------------------------------------------- touchscreen
+#
+# The Edge's touchscreen names no output, so the desktop picks one for it,
+# usually the main monitor or a laptop's own panel, and a tap on the Edge
+# lands there. KWin and Mutter are told that it belongs to the Edge. A
+# mapping that is already set, by the user or by an earlier run, is left
+# alone. Both functions only warn when something is missing: the window rule
+# matters more than this.
+
+# The Edge's touch controller, and the model name in the Edge's EDID.
+TOUCH_VENDOR="27c0"
+TOUCH_PRODUCT="0859"
+EDGE_MODEL="XENEON EDGE"
+
+# The connector the Edge is plugged into, such as DP-2: the one whose EDID
+# carries the model name, which it does as plain text.
+edge_connector() {
+    local edid name
+    for edid in /sys/class/drm/card*-*/edid; do
+        if grep -qaF "$EDGE_MODEL" "$edid" 2>/dev/null; then
+            name="${edid%/edid}"
+            name="${name##*/}"
+            echo "${name#card*-}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+kwin_device_prop() {
+    { busctl --user get-property org.kde.KWin "$1" org.kde.KWin.InputDevice "$2" 2>/dev/null |
+        cut -d' ' -f2-; } || true
+}
+
+# After a login KWin binds the touchscreen from what kcminputrc keeps for it,
+# the output's UUID, while outputName reads empty. This prints the connector
+# that kept binding names, found among the UUIDs kscreen-doctor lists, or
+# nothing: no binding kept, no kscreen-doctor, or a screen not connected.
+kwin_saved_output() {
+    local kread name uuid
+    kread=$(command -v kreadconfig6 || command -v kreadconfig5 || true)
+    if [ -z "$kread" ] || ! command -v kscreen-doctor >/dev/null; then
+        return 0
+    fi
+    name=$(kwin_device_prop "$1" name)
+    name="${name#\"}"
+    name="${name%\"}"
+    [ -n "$name" ] || return 0
+    uuid=$("$kread" --file kcminputrc --group Libinput --group "$((16#$TOUCH_VENDOR))" \
+        --group "$((16#$TOUCH_PRODUCT))" --group "$name" --key OutputUuid 2>/dev/null || true)
+    [ -n "$uuid" ] || return 0
+    { kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk -v uuid="$uuid" '$1 == "Output:" && $4 == uuid { print $3; exit }'; } || true
+}
+
+# The touchscreen's target display as KWin has it, without the quotes.
+kwin_output_name() {
+    local name
+    name=$(kwin_device_prop "$1" outputName)
+    name="${name#\"}"
+    echo "${name%\"}"
+}
+
+# Whether Plasma has the connector as one of its screens. An Edge taken out of
+# the desktop as a device (non-desktop, leased) is not one, and KWin takes a
+# binding to it all the same but keeps an empty one, over the one it had.
+# Without kscreen-doctor there is no telling, so it counts as shown.
+kwin_shows_output() {
+    command -v kscreen-doctor >/dev/null || return 0
+    kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk -v connector="$1" '$1 == "Output:" && $3 == connector { found = 1 } END { exit !found }'
+}
+
+# KWin: the touchscreen's target display, the setting System Settings shows
+# under Touchscreen. It is set over KWin's D-Bus interface, as that page does
+# it, so it applies at once and KWin keeps it in kcminputrc.
+map_touch_kwin() {
+    local connector
+    if ! connector=$(edge_connector); then
+        log "touchscreen: the Edge is not connected, so it was not bound; run this script again with it connected"
+        return 0
+    fi
+    if ! kwin_shows_output "$connector"; then
+        log "touchscreen: Plasma does not show the Edge as a screen, so it was not bound; run this script again with the Edge as a monitor"
+        return 0
+    fi
+    local base="/org/kde/KWin/InputDevice" names dev path current saved found=0
+    if ! names=$(busctl --user get-property org.kde.KWin "$base" \
+            org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null); then
+        warn "touchscreen: KWin's input devices could not be read; bind it in System Settings, Touchscreen"
+        return 0
+    fi
+    for dev in $(grep -o 'event[0-9]*' <<< "$names" || true); do
+        path="${base}/${dev}"
+        [ "$(kwin_device_prop "$path" touch)" = "true" ] || continue
+        [ "$(kwin_device_prop "$path" vendor)" = "$((16#$TOUCH_VENDOR))" ] || continue
+        [ "$(kwin_device_prop "$path" product)" = "$((16#$TOUCH_PRODUCT))" ] || continue
+        found=1
+        current=$(kwin_output_name "$path")
+        saved=""
+        [ -n "$current" ] || saved=$(kwin_saved_output "$path")
+        if [ "$current" = "$connector" ]; then
+            log "touchscreen: already bound to the Edge (${connector})"
+        elif [ -n "$current" ] || { [ -n "$saved" ] && [ "$saved" != "$connector" ]; }; then
+            log "touchscreen: bound to ${current:-$saved} already, so it was left alone"
+        elif busctl --user set-property org.kde.KWin "$path" org.kde.KWin.InputDevice \
+                outputName s "$connector" 2>/dev/null &&
+                [ "$(kwin_output_name "$path")" = "$connector" ]; then
+            # Set again when kcminputrc already names the Edge, which
+            # changes nothing there and fills in outputName.
+            if [ "$saved" = "$connector" ]; then
+                log "touchscreen: already bound to the Edge (${connector})"
+            else
+                log "touchscreen bound to the Edge (${connector})"
+            fi
+        else
+            warn "touchscreen: KWin did not take the binding; set it in System Settings, Touchscreen"
+        fi
+    done
+    [ "$found" = "1" ] || log "touchscreen: KWin lists no touchscreen of the Edge, nothing to bind"
+}
+
+# Prints the Edge's entry in Mutter's monitor list as GSettings takes it,
+# ['vendor', 'product', 'serial'], from GetCurrentState as busctl's JSON.
+IFS= read -r -d '' MUTTER_EDGE_SPEC <<'PY' || true
+import json, sys
+
+def quoted(text):
+    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+model = sys.argv[1]
+for monitor in json.load(sys.stdin)["data"][1]:
+    connector, vendor, product, serial = monitor[0]
+    if model in product:
+        print("[" + ", ".join(quoted(t) for t in (vendor, product, serial)) + "]")
+        sys.exit(0)
+sys.exit(1)
+PY
+
+# Mutter: org.gnome.desktop.peripherals.touchscreen names the monitor by
+# vendor, product and serial number, and a connector name does not work
+# there. Mutter reports the three in the form it matches against, so they are
+# taken from it as they are. The serial number goes into the user's own
+# settings and nowhere else: it is not printed, as install output ends up in
+# bug reports.
+map_touch_gnome() {
+    local schema="org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/${TOUCH_VENDOR}:${TOUCH_PRODUCT}/"
+    local spec current
+    if ! command -v gsettings >/dev/null || ! command -v python3 >/dev/null; then
+        warn "touchscreen: gsettings or python3 is missing, so it was not bound to the Edge"
+        return 0
+    fi
+    spec=$( { busctl --user --json=short call org.gnome.Mutter.DisplayConfig \
+                /org/gnome/Mutter/DisplayConfig org.gnome.Mutter.DisplayConfig \
+                GetCurrentState 2>/dev/null |
+            python3 -I -c "$MUTTER_EDGE_SPEC" "$EDGE_MODEL" 2>/dev/null; } || true)
+    if [ -z "$spec" ]; then
+        log "touchscreen: the Edge is not among GNOME's monitors, so it was not bound; run this script again with it connected"
+        return 0
+    fi
+    if ! current=$(gsettings get "$schema" output 2>/dev/null); then
+        warn "touchscreen: GNOME has no touchscreen settings here, so it was not bound to the Edge"
+        return 0
+    fi
+    if [ "$current" = "$spec" ]; then
+        log "touchscreen: already bound to the Edge"
+    elif [[ "${current#@as }" =~ [[:alnum:]] ]]; then
+        log "touchscreen: bound to another monitor already, so it was left alone"
+    elif gsettings set "$schema" output "$spec" 2>/dev/null; then
+        log "touchscreen bound to the Edge"
+    else
+        warn "touchscreen: GNOME did not take the binding"
+    fi
+}
+
 # ------------------------------------------------------------------ dispatch
 
 desktop="${XDG_CURRENT_DESKTOP:-}"
@@ -183,8 +362,9 @@ if [ "$session" = "x11" ]; then
     exit 0
 fi
 
+status=0
 case "${desktop,,}" in
-    *kde*|*plasma*)  apply_kwin ;;
+    *kde*|*plasma*)  apply_kwin || status=$?; map_touch_kwin ;;
     *hyprland*)      apply_hyprland ;;
     *sway*|*i3*)     apply_sway ;;
     *cinnamon*)
@@ -192,6 +372,11 @@ case "${desktop,,}" in
         # on X11. A Cinnamon session on X11 has left above already.
         warn "Cinnamon under Wayland offers no way to keep a window out of the panel's window list."
         warn "The kiosk window will appear there; in a Cinnamon session on X11 it would not."
+        ;;
+    *gnome*)
+        warn "GNOME under Wayland offers no way to keep a window out of the overview."
+        warn "The kiosk window will appear there; on X11 it would not."
+        map_touch_gnome
         ;;
     "")
         warn "no XDG_CURRENT_DESKTOP set, cannot tell which compositor this is."
@@ -202,5 +387,6 @@ case "${desktop,,}" in
         warn "The kiosk window may appear in the task list; on X11 it would not."
         ;;
 esac
+[ "$status" = "0" ] || exit "$status"
 
 log "restart the kiosk for the rule to apply: systemctl --user restart edge-kiosk"
