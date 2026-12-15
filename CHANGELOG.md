@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Settings window, System: the row under "Start at login" that lists the
+  services was labelled "Units", like the temperature units further down. It
+  says "Services" again
+
 ## 1.9.1 · 14 December 2026
 
 ### New

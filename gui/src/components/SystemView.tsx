@@ -78,12 +78,12 @@ export function SystemView() {
 
         {status && status.supported && (
           <div className="row">
-            <label>{t("system.units")}</label>
+            <label>{t("system.services")}</label>
             <div className="control">
               <div className="hint">
                 {status.units.length > 0
                   ? status.units.join(", ")
-                  : t("system.units_missing")}
+                  : t("system.services_missing")}
               </div>
             </div>
           </div>
