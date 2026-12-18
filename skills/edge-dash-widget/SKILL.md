@@ -283,7 +283,9 @@ fit next to the others in every theme:
   The module always reports Celsius; the view shows it with
   `Temperatures.format(celsius, decimals, withUnit)`, converts chart values
   with `Temperatures.convert()` and takes the sign from `Temperatures.unit`.
-  Never write "°C" in a view.
+  A hardware reading (processor, graphics card, drive, sensor) uses
+  `formatSystem()`, `convertSystem()` and `systemUnit` instead; they follow
+  `display.system_units` (Edge Dash 1.9.2). Never write "°C" in a view.
 
 ## Texts
 

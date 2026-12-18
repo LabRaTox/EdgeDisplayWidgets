@@ -186,7 +186,14 @@ class Bridge(QObject):
         self._theme = theme_module.load(name, THEMES_DIR)
         self._metrics = theme_module.metrics(name, THEMES_DIR)
         self._effects = theme_module.effects(name, THEMES_DIR, self._theme)
-        self._wallpapers = theme_module.wallpapers(name)
+        # The user's own choices go over the theme: their pictures instead of
+        # the theme's, and their opacity on the theme's tile colour.
+        appearance = cfg.get("appearance") or {}
+        self._wallpapers = (theme_module.own_wallpapers(appearance)
+                            or theme_module.wallpapers(name))
+        if isinstance(appearance, dict) and appearance.get("tile_opacity") is not None:
+            self._theme["card-bg"] = theme_module.with_opacity(
+                self._theme["card-bg"], appearance["tile_opacity"])
         self._load_locale(cfg.get("default_language", "auto"))
         self._display = display_module.settings(
             cfg.get("display"), (cfg.get("modules") or {}).get("weather"))

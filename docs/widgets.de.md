@@ -579,9 +579,17 @@ um. Die Ansicht gibt den Wert über `Temperatures` aus und schreibt nie selbst
 | `Temperatures.convert(21.5)` | `70.7` (eine Zahl, etwa für ein Diagramm) |
 | `Temperatures.unit` | `°F` |
 
+Ein Widget, das Hardware zeigt (Prozessor, Grafikkarte, Laufwerk, einen
+Sensor), nimmt stattdessen `formatSystem()`, `convertSystem()` und
+`systemUnit`, mit denselben Argumenten. Sie folgen dem zweiten Schalter,
+**Systemtemperaturen** (`display.system_units`), der dem ersten gleicht,
+solange der Nutzer ihn nicht eigens einstellt: Viele lesen das Wetter in
+Fahrenheit und Grenzwerte für Hardware in Celsius. Das braucht Edge Dash
+1.9.2.
+
 Steht der Aufruf in einer Bindung, wechselt die Anzeige beim Umschalten sofort.
 Füllt das Widget ein Modell nur einmal in `receive()`, muss es auf
-`Temperatures.onImperialChanged` neu füllen.
+`Temperatures.onImperialChanged` (oder `onSystemImperialChanged`) neu füllen.
 
 Farben, Ecken und Größen für Finger erledigen die Bausteine schon. `import EdgeDash` liefert:
 

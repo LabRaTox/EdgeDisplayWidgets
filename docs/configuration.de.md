@@ -37,6 +37,7 @@ default_theme: "cyberpunk"
 default_language: "auto"   # auto | en | de, gilt für die Anzeige
 
 display: { ... }       # Einbrennschutz, siehe unten
+appearance: { ... }    # eigene Bilder und Deckkraft über jedem Design, siehe unten
 modules: { ... }       # je Modul, siehe unten
 pages:   [ ... ]       # Seitenlayouts, siehe unten
 ```
@@ -117,12 +118,37 @@ Settings-Fenster unter **System**, **Anzeige** ein.
 ```yaml
 display:
   units: metric              # metric (°C) oder imperial (°F)
+  system_units: same         # same, metric oder imperial
 ```
+
+`display.system_units` (**Systemtemperaturen**) legt die Einheit für
+Prozessor, Grafikkarte, Arbeitsspeicher, Sensoren und Sensor-Verlauf eigens
+fest. `same` folgt `units`. Mit `units: imperial` und `system_units: metric`
+steht das Wetter in Fahrenheit und die Hardware in Celsius.
 
 Module melden immer Celsius, und die Anzeige rechnet um. So bleibt der Verlauf
 eines Messwerts in einer Einheit, wenn der Schalter wechselt. Eine
 Konfiguration, die `units` noch beim Wetter-Modul setzt, behält diese Wahl:
 Beim nächsten Speichern wandert sie nach `display`.
+
+### Eigene Bilder und Deckkraft
+
+`appearance` enthält, was über jedem gewählten Design gilt. Beides stellst du
+im Settings-Fenster unter **Design** ein.
+
+```yaml
+appearance:
+  wallpapers:                # Bilder hinter den Seiten, jede Seite das nächste
+    - 3f1c0a9b2e7d4c61.jpg
+  tile_opacity: 80           # Prozent, 0 bis 100; weglassen behält das Design
+```
+
+`wallpapers` ersetzt die Bilder des Designs, bei einer leeren Liste gelten
+die des Designs. Die Namen sind Kopien, die das Settings-Fenster in
+`~/.local/share/edge-dashboard/wallpapers/` ablegt (`EDGE_WALLPAPERS_DIR`
+verlegt den Ordner). Ein hinzugefügtes Bild erscheint sofort, beim Entfernen
+wird die Kopie gelöscht. `tile_opacity` setzt den Alphawert von `--card-bg`
+aus dem Design, die Farbe bleibt die des Designs.
 
 ## Module
 

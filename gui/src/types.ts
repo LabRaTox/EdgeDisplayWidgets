@@ -68,6 +68,7 @@ export interface Settings {
   /** "auto" | "en" | "de" — see AppConfig.default_language. */
   default_language: string;
   display: DisplaySettings;
+  appearance: AppearanceSettings;
   modules: Record<string, ModuleSettings>;
   pages: Page[];
 }
@@ -90,6 +91,16 @@ export interface DisplaySettings {
   gpu: Gpu;
   /** Temperatures on the display: `metric` in °C, `imperial` in °F. */
   units: Units;
+  /** Processor, graphics card, memory and sensors; `same` follows `units`. */
+  system_units: "same" | Units;
+}
+
+/** Over any theme, see AppearanceConfig in backend/config.py. */
+export interface AppearanceSettings {
+  /** Names in the wallpapers folder, one per page in turn. Empty: the theme's own. */
+  wallpapers: string[];
+  /** Percent; `null` keeps the theme's tile colour as it is. */
+  tile_opacity: number | null;
 }
 
 export type Units = "metric" | "imperial";

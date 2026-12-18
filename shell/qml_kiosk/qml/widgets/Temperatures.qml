@@ -9,6 +9,12 @@ import QtQuick
  * through `format()` or `unit`, so the whole display follows the one switch,
  * and the backend's history keeps one unit whatever is shown.
  *
+ * Hardware readings (processor, graphics card, memory, sensors) go through
+ * `formatSystem()`, `convertSystem()` and `systemUnit` instead. They follow
+ * `display.system_units`, which is the same as above unless the user fixed
+ * it: hardware limits are given in Celsius, so someone reading the weather
+ * in Fahrenheit may still want these in Celsius.
+ *
  * The readings carry `display_chip` ("CPU", "GPU", "RAM", "NVMe") and a
  * `primary` flag for the one that represents the component. Several DIMMs
  * report separately, so for those the warmest is the interesting one.
@@ -17,6 +23,13 @@ QtObject {
     /** True when the display shows Fahrenheit. Bindings follow a change at once. */
     readonly property bool imperial: !!bridge.display && bridge.display.units === "imperial"
     readonly property string unit: imperial ? "°F" : "°C"
+
+    /** The same for hardware readings, see `display.system_units`. */
+    readonly property bool systemImperial: {
+        var chosen = bridge.display ? bridge.display.system_units : "same"
+        return chosen === "imperial" || (chosen !== "metric" && imperial)
+    }
+    readonly property string systemUnit: systemImperial ? "°F" : "°C"
 
     function forChip(payload, chip) {
         if (!payload || !payload.available || !payload.readings) return null
@@ -40,9 +53,24 @@ QtObject {
      * left out), with the unit unless `withUnit` is false.
      */
     function format(celsius, decimals, withUnit) {
+        return _text(celsius, decimals, withUnit, imperial)
+    }
+
+    /** `convert()` for a hardware reading. */
+    function convertSystem(celsius) {
+        return systemImperial ? celsius * 9 / 5 + 32 : celsius
+    }
+
+    /** `format()` for a hardware reading. */
+    function formatSystem(celsius, decimals, withUnit) {
+        return _text(celsius, decimals, withUnit, systemImperial)
+    }
+
+    function _text(celsius, decimals, withUnit, fahrenheit) {
         if (celsius === null || celsius === undefined || isNaN(celsius)) return "–"
-        var value = convert(Number(celsius))
+        var value = Number(celsius)
+        if (fahrenheit) value = value * 9 / 5 + 32
         var text = decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
-        return withUnit === false ? text : text + unit
+        return withUnit === false ? text : text + (fahrenheit ? "°F" : "°C")
     }
 }

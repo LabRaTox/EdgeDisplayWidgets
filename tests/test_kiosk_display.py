@@ -86,6 +86,17 @@ def test_units_take_only_known_values():
     assert settings({"units": "kelvin"})["units"] == "metric"
 
 
+def test_system_units_follow_unless_set_apart():
+    assert DEFAULTS["system_units"] == "same"
+    assert settings(None)["system_units"] == "same"
+    assert settings({"system_units": "metric"})["system_units"] == "metric"
+    assert settings({"system_units": "imperial"})["system_units"] == "imperial"
+    assert settings({"system_units": "kelvin"})["system_units"] == "same"
+    assert AppConfig.model_validate({}).display.system_units == "same"
+    with pytest.raises(ValueError):
+        AppConfig.model_validate({"display": {"system_units": "kelvin"}})
+
+
 def test_units_set_on_the_weather_module_still_count():
     # Before the switch under System, the weather module had its own `units`.
     assert settings(None, {"units": "imperial"})["units"] == "imperial"

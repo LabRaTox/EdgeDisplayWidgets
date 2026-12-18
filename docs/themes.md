@@ -136,6 +136,10 @@ mint-night/
   readable `--card-bg` needs an opacity of about 0.8. This needs Edge Dash
   1.7.4, so set `min_app_version`.
 
+Pictures and a tile opacity the user picks under **Theme** go over any
+theme, its own wallpapers and `--card-bg` included (see `appearance` in
+configuration.md).
+
 Installing and removing happen under **Plugins → Designs**, choosing under
 **Design**. If the active theme is removed, the display switches to `clean`.
 The kiosk registers the fonts in `fonts/` once the theme is chosen. The rules

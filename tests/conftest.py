@@ -1,4 +1,4 @@
-"""Keeps every test away from this machine's config, installed widgets, store login and notes.
+"""Keeps every test away from this machine's config, installed widgets, wallpapers, store login and notes.
 
 The plugins folder and the token file default to places under the home
 directory. A test that installs or signs in would otherwise write there, and
@@ -18,6 +18,7 @@ def _sandbox_plugins_and_token(tmp_path_factory: pytest.TempPathFactory,
                                monkeypatch: pytest.MonkeyPatch) -> None:
     base = tmp_path_factory.mktemp("edge-home")
     monkeypatch.setenv("EDGE_PLUGINS_DIR", str(base / "plugins"))
+    monkeypatch.setenv("EDGE_WALLPAPERS_DIR", str(base / "wallpapers"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(base / "config"))
     # The notes file lives under the data directory.
     monkeypatch.setenv("XDG_DATA_HOME", str(base / "data"))

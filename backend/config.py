@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from . import wallpapers
 
 LogLevel = Literal["TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -70,6 +72,30 @@ class DisplayConfig(BaseModel):
     #: Celsius, `imperial` in Fahrenheit. Modules report Celsius regardless;
     #: the kiosk converts.
     units: Literal["metric", "imperial"] = "metric"
+    #: Processor, graphics card, memory and sensors: `same` follows `units`,
+    #: the others fix them in Celsius or Fahrenheit. Hardware limits are
+    #: given in Celsius, so someone reading the weather in Fahrenheit may
+    #: still want these in Celsius.
+    system_units: Literal["same", "metric", "imperial"] = "same"
+
+
+class AppearanceConfig(BaseModel):
+    """The user's own choices that apply over whatever theme is picked."""
+
+    #: Pictures behind the pages, one per page in turn, as names in the
+    #: wallpapers folder (see `backend/wallpapers.py`). Empty: the theme's own.
+    wallpapers: list[str] = Field(default_factory=list)
+    #: How opaque a tile is, in percent. `None` keeps what the theme says.
+    #: Only the alpha of the theme's `--card-bg` changes, not its colour.
+    tile_opacity: int | None = Field(default=None, ge=0, le=100)
+
+    @field_validator("wallpapers")
+    @classmethod
+    def _known_names(cls, value: list[str]) -> list[str]:
+        bad = [name for name in value if not wallpapers.SAFE_NAME.match(name)]
+        if bad:
+            raise ValueError(f"not a wallpaper name: {bad[0]!r}")
+        return value
 
 
 class ModuleConfig(BaseModel):
@@ -186,6 +212,7 @@ class AppConfig(BaseModel):
     # keeps to itself, so what the window may change has to be server-side.
     default_language: str = "auto"
     display: DisplayConfig = Field(default_factory=DisplayConfig)
+    appearance: AppearanceConfig = Field(default_factory=AppearanceConfig)
     modules: dict[str, ModuleConfig] = Field(default_factory=dict)
     pages: list[PageConfig] = Field(default_factory=list)
 

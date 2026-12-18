@@ -29,11 +29,14 @@ DEFAULTS: dict = {
     },
     "gpu": "auto",
     "units": "metric",
+    "system_units": "same",
 }
 #: Values of `gpu`; see webflags.choose_gpu.
 GPUS = ("auto", "nvidia", "amd", "intel")
 #: Values of `units`; Fahrenheit is `imperial`.
 UNITS = ("metric", "imperial")
+#: Values of `system_units`: `same` follows `units`.
+SYSTEM_UNITS = ("same", "metric", "imperial")
 
 
 def _clock(value: object, fallback: str) -> str:
@@ -79,6 +82,8 @@ def settings(raw: object, weather: object = None) -> dict:
         },
         "gpu": block.get("gpu") if block.get("gpu") in GPUS else d["gpu"],
         "units": block.get("units") if block.get("units") in UNITS else d["units"],
+        "system_units": (block.get("system_units") if block.get("system_units") in SYSTEM_UNITS
+                         else d["system_units"]),
     }
 
 

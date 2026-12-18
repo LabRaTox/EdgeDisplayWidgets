@@ -35,6 +35,7 @@ default_theme: "cyberpunk"   # cyberpunk | clean | steampunk | light | toxic | n
 default_language: "auto"     # auto | en | de, for the display
 
 display: { ... }       # burn-in protection (below)
+appearance: { ... }    # own pictures and tile opacity over any theme (below)
 modules: { ... }       # per-module settings (next section)
 pages:   [ ... ]       # page layouts (last section)
 ```
@@ -114,12 +115,37 @@ processor, graphics card, sensors, history and weather. It is set under
 ```yaml
 display:
   units: metric              # metric (°C) or imperial (°F)
+  system_units: same         # same, metric or imperial
 ```
+
+`display.system_units` (**System temperatures**) sets the unit for the
+processor, graphics card, memory, sensors and sensor history on its own.
+`same` follows `units`. With `units: imperial` and `system_units: metric`
+the weather is in Fahrenheit and the hardware in Celsius.
 
 Modules always report Celsius and the display converts, so the history of a
 reading stays in one unit when the switch changes. A config that still sets
 `units` on the weather module keeps that choice: it is moved to `display` at
 the next save.
+
+### Own pictures and tile opacity
+
+`appearance` holds what applies over whichever theme is picked. Both are set
+under **Theme** in the settings window.
+
+```yaml
+appearance:
+  wallpapers:                # pictures behind the pages, one per page in turn
+    - 3f1c0a9b2e7d4c61.jpg
+  tile_opacity: 80           # percent, 0 to 100; leave out to keep the theme's
+```
+
+`wallpapers` takes the place of the theme's own pictures; with an empty list
+the theme's apply. The names are copies the settings window keeps in
+`~/.local/share/edge-dashboard/wallpapers/` (`EDGE_WALLPAPERS_DIR` moves the
+folder). A picture added there is shown at once, and removing it deletes the
+copy. `tile_opacity` sets the alpha of the theme's `--card-bg`, the colour
+stays the theme's.
 
 ## Module configuration
 

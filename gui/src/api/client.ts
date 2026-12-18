@@ -143,6 +143,19 @@ export const api = {
       { method: "POST" },
     ),
 
+  /** Keeps a copy of the picture and shows it after the others, at once. */
+  addWallpaper: (file: File) =>
+    request<{ ok: boolean; name: string; settings: Settings }>("/api/wallpapers", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+    }),
+  removeWallpaper: (name: string) =>
+    request<{ ok: boolean; settings: Settings }>(`/api/wallpapers/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    }),
+  wallpaperUrl: (name: string) => `${API_BASE}/api/wallpapers/${encodeURIComponent(name)}`,
+
   autostart: () => request<AutostartStatus>("/api/autostart"),
   gpus: () => request<GpuList>("/api/system/gpus"),
   /**

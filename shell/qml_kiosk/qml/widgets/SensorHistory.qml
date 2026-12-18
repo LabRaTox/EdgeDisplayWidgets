@@ -43,9 +43,9 @@ MetricWidget {
     /** Temperatures are kept in Celsius and shown in the unit set under System. */
     readonly property bool celsius: history !== null && history.unit === "°C"
     readonly property var values: history && history.points
-                                  ? history.points.map(function (p) { return celsius ? Temperatures.convert(p[1]) : p[1] })
+                                  ? history.points.map(function (p) { return celsius ? Temperatures.convertSystem(p[1]) : p[1] })
                                   : []
-    readonly property string unit: history ? (celsius ? Temperatures.unit : history.unit) : ""
+    readonly property string unit: history ? (celsius ? Temperatures.systemUnit : history.unit) : ""
     readonly property real last: values.length ? values[values.length - 1] : NaN
 
     heading: (options && options.label) || (history ? history.label : bridge.tr("widget.sensor_history.title"))

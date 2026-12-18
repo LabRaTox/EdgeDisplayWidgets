@@ -2,11 +2,39 @@
 
 ## Unreleased
 
+### New
+
+- **Your own background pictures and tile opacity.** Under Theme in the
+  settings window, add pictures to lay behind the pages, one per page in
+  turn, and set how opaque the tiles are. Both apply over any theme: your
+  pictures replace the theme's, and the opacity changes only how much shows
+  through the tiles, the colour stays the theme's. The pictures are copied,
+  so moving the originals does no harm ([#9](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/9))
+- **System temperatures in their own unit.** Under System, Display a second
+  switch sets the processor, graphics card, memory, sensors and sensor
+  history to Celsius or Fahrenheit on their own, so the weather can read in
+  °F while the hardware stays in °C. "Same as above" is the default and
+  changes nothing. Store widgets that show hardware can follow it with
+  `Temperatures.formatSystem()` ([#15](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/15))
+
 ### Fixed
 
 - Settings window, System: the row under "Start at login" that lists the
   services was labelled "Units", like the temperature units further down. It
-  says "Services" again
+  says "Services" again ([#16](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/16))
+- **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
+  function named `goto`, so the quick actions deck did not load, and with it
+  the whole strip. The function is now called `goToPage` ([#11](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/11))
+- **On Ubuntu the installer said the system PySide6 fits, and the kiosk then
+  could not load.** Debian and Ubuntu ship the QML modules apart from PySide6.
+  The installer now loads every QML module the kiosk imports. If one is
+  missing, it asks: install the packages it names (recommended, keeps H.264)
+  or take PySide6 from PyPI. `--kiosk-pyside=system` or `pypi` decides
+  beforehand ([#13](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/13))
+- **On GNOME, logging out could stall the next session** for a minute or
+  two, with apps waiting on the desktop portal. Closing the page shortcuts'
+  portal session at logout started the portal again; it no longer does
+  ([#12](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/12))
 
 ## 1.9.1 · 14 December 2026
 

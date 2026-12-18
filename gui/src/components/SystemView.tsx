@@ -147,6 +147,24 @@ function DisplayCard() {
         </div>
 
         <div className="row">
+          <label htmlFor="system-units">{t("system.system_units")}</label>
+          <div className="control">
+            <select
+              id="system-units"
+              value={draft.system_units ?? "same"}
+              onChange={(e) =>
+                set({ system_units: e.target.value as DisplaySettings["system_units"] })
+              }
+            >
+              <option value="same">{t("system.system_units_same")}</option>
+              <option value="metric">{t("system.units_metric")}</option>
+              <option value="imperial">{t("system.units_imperial")}</option>
+            </select>
+            <div className="hint">{t("system.system_units_help")}</div>
+          </div>
+        </div>
+
+        <div className="row">
           <label htmlFor="pixel-shift">{t("system.pixel_shift")}</label>
           <div className="control">
             <input

@@ -67,7 +67,7 @@ Item {
             entries.push({
                 "chip": String(r.display_chip || r.chip || "").toLowerCase(),
                 "label": String(r.display_label || r.label || ""),
-                "value": Temperatures.format(r.temp_c, 1),
+                "value": Temperatures.formatSystem(r.temp_c, 1),
                 "valueColor": String(colorFor(r.temp_c)),
                 "primary": r.primary === true
             })
@@ -88,7 +88,7 @@ Item {
     Text {
         id: valueProbe
         visible: false
-        text: Temperatures.imperial ? "-148.0°F" : "-99.9°C"
+        text: Temperatures.systemImperial ? "-148.0°F" : "-99.9°C"
         font.pixelSize: 17
         font.family: root.theme ? root.theme["font-mono"] : "monospace"
     }

@@ -22,6 +22,9 @@ import re
 
 from views import plugin_layout
 
+# `backend` is on the path once `views` is imported.
+from backend import wallpapers as own_pictures
+
 #: The root font size the stylesheets were written against. Every `rem` is
 #: relative to this, so it is the conversion factor for every size taken from
 #: there.
@@ -236,6 +239,37 @@ def wallpapers(name: str) -> list[str]:
     """The pictures an installed theme lays behind the pages, as URLs."""
     plugin = plugin_layout.load(name) if SAFE_NAME.match(name or "") else None
     return [path.as_uri() for path in plugin.wallpaper_files] if plugin is not None else []
+
+
+def own_wallpapers(appearance: object) -> list[str]:
+    """The user's own pictures from the config's `appearance` block, as URLs."""
+    if not isinstance(appearance, dict):
+        return []
+    return own_pictures.uris(appearance.get("wallpapers"))
+
+
+def with_opacity(colour: str, percent: object) -> str:
+    """A QML colour with its alpha set to `percent`, the hue left alone.
+
+    Takes what `load()` hands out: `#AARRGGBB`, or `#RRGGBB` and `#RGB` from
+    a theme that wrote plain hex. Anything else, a colour name say, is left
+    as it is rather than guessed at. `percent` outside 0 to 100 or not a
+    number also leaves the colour alone.
+    """
+    if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 <= percent <= 100:
+        return colour
+    hex_digits = colour[1:] if colour.startswith("#") else ""
+    if not re.fullmatch(r"[0-9a-fA-F]+", hex_digits):
+        return colour
+    if len(hex_digits) == 3:
+        rgb = "".join(c * 2 for c in hex_digits)
+    elif len(hex_digits) == 6:
+        rgb = hex_digits
+    elif len(hex_digits) == 8:
+        rgb = hex_digits[2:]
+    else:
+        return colour
+    return f"#{int(percent * 255 / 100 + 0.5):02x}{rgb.lower()}"
 
 
 def font_files(name: str) -> list[pathlib.Path]:

@@ -34,8 +34,8 @@ cd gui && npm run build                   # type check and build the frontend
 
 * **Never test against the user's real setup.** `config.local.yaml` is the
   user's live config; the settings API writes to it. Tests and hand-started
-  backends use `EDGE_CONFIG` and `EDGE_PLUGINS_DIR` pointing at a temporary
-  folder and a different port. Do not stop, restart or kill the user's
+  backends use `EDGE_CONFIG`, `EDGE_PLUGINS_DIR` and `EDGE_WALLPAPERS_DIR`
+  pointing at a temporary folder and a different port. Do not stop, restart or kill the user's
   running services unless asked.
 * **No continuous animation in the kiosk.** Every moving surface redraws the
   whole window and costs about 20 CPU points.

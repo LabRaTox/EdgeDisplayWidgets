@@ -476,6 +476,30 @@ textarea:disabled {
   border: 1px solid var(--border);
 }
 
+/* Own wallpapers on the theme page */
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wallpaper-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.wallpaper-tile img {
+  width: 100%;
+  /* The display's own shape, 2560 × 720, so the crop shows as it will. */
+  aspect-ratio: 32 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
 /* Repeating rows (lists, YouTube entries, headers) */
 .list-row {
   display: flex;

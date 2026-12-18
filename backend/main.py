@@ -30,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from pydantic import BaseModel
 
-from . import autostart, gpus, host, plugin_layout, plugins, store
+from . import autostart, gpus, host, plugin_layout, plugins, store, wallpapers
 from .config import AppConfig, ModuleConfig, load_config
 from .hub import Hub
 from .joplin import JoplinError
@@ -393,6 +393,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
         "default_theme": cfg.default_theme,
         "default_language": cfg.default_language,
         "display": cfg.display.model_dump(),
+        "appearance": cfg.appearance.model_dump(),
         "modules": modules,
         "pages": [p.model_dump() for p in cfg.pages],
     }
@@ -1661,6 +1662,46 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if new_cfg.display.gpu != old_gpu:
             await asyncio.to_thread(gpus.restart_kiosk)
         return view
+
+    # The user's own pictures. Adding and removing one takes effect at once,
+    # like installing a plugin: the file and its place in the config belong
+    # together, and a draft would leave copies behind that nothing uses.
+    @app.post("/api/wallpapers")
+    async def add_wallpaper(request: Request) -> JSONResponse:
+        """Keep a copy of the picture in the body and show it after the others."""
+        data = await request.body()
+        if len(data) > wallpapers.MAX_BYTES:
+            raise HTTPException(status_code=413, detail="the picture is larger than 20 MB")
+        try:
+            name = await asyncio.to_thread(wallpapers.save, data)
+        except wallpapers.WallpaperError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=f"cannot keep the picture: {exc}") from exc
+        names = list(current_cfg().appearance.wallpapers)
+        if name not in names:
+            names.append(name)
+        view = await apply_settings({"appearance": {"wallpapers": names}})
+        return JSONResponse({"ok": True, "name": name, "settings": view}, headers=_NO_STORE)
+
+    @app.delete("/api/wallpapers/{name}")
+    async def remove_wallpaper(name: str) -> JSONResponse:
+        """Take a picture off the pages and delete its copy."""
+        if not wallpapers.SAFE_NAME.match(name):
+            raise HTTPException(status_code=404, detail="no such picture")
+        names = [n for n in current_cfg().appearance.wallpapers if n != name]
+        view = await apply_settings({"appearance": {"wallpapers": names}})
+        with contextlib.suppress(OSError):
+            wallpapers.delete(name)
+        return JSONResponse({"ok": True, "settings": view}, headers=_NO_STORE)
+
+    @app.get("/api/wallpapers/{name}")
+    async def wallpaper_file(name: str) -> FileResponse:
+        """A picture, for the preview in the settings window."""
+        found = wallpapers.path(name)
+        if found is None:
+            raise HTTPException(status_code=404, detail="no such picture")
+        return FileResponse(found)
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket) -> None:

@@ -139,6 +139,10 @@ mint-night/
   Größe anlegen. Damit Text lesbar bleibt, braucht `--card-bg` eine Deckkraft
   von rund 0,8. Braucht Edge Dash 1.7.4, setze also `min_app_version`.
 
+Eigene Bilder und eine Deckkraft, die jemand unter **Design** wählt, gehen
+über jedes Theme, auch über dessen Bilder und `--card-bg` (siehe `appearance`
+in configuration.de.md).
+
 Installiert und entfernt wird unter **Plugins → Designs**, ausgewählt unter
 **Design**. Wird das aktive Theme entfernt, wechselt die Anzeige zu `clean`.
 Schriften aus `fonts/` meldet der Kiosk an, sobald das Theme gewählt wird.

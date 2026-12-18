@@ -561,9 +561,16 @@ converts. The view shows the value through `Temperatures` and never writes
 | `Temperatures.convert(21.5)` | `70.7` (a number, for a chart, say) |
 | `Temperatures.unit` | `°F` |
 
+A widget that shows hardware (a processor, a graphics card, a drive, a
+sensor) uses `formatSystem()`, `convertSystem()` and `systemUnit` instead,
+with the same arguments. They follow the second switch, **System
+temperatures** (`display.system_units`), which is the same as the first
+unless the user set it apart: many read the weather in Fahrenheit and
+hardware limits in Celsius. This needs Edge Dash 1.9.2.
+
 When the call sits in a binding, the display changes as soon as the user
 switches. A widget that fills a model only once in `receive()` has to refill
-it on `Temperatures.onImperialChanged`.
+it on `Temperatures.onImperialChanged` (or `onSystemImperialChanged`).
 
 The building blocks already take care of colours, corners and sizes for fingers. `import EdgeDash` provides:
 
