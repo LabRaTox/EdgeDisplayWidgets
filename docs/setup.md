@@ -170,7 +170,9 @@ H.264 and AAC. Otherwise it creates `.venv-kiosk` with PySide6 from PyPI (about
 on Python, the installer only names the system libraries, with the command.
 YouTube plays over VP9 and Opus then; only videos that exist in H.264 alone
 do not play in this build. On Arch the installer names the packages for the
-system PySide6 instead.
+system PySide6 instead. A system PySide6 also has to load the kiosk's QML
+modules, which Debian and Ubuntu ship as `qml6-module-*` packages of their
+own: if one is missing, the installer stops and names the packages.
 
 ## Afterwards
 
