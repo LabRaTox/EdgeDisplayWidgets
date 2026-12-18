@@ -17,6 +17,13 @@
 #   --no-build      skip building the settings window
 #   --no-start      install everything, but do not enable or start the services
 #   --no-autostart  start now, but do not enable them for the next login
+#   --kiosk-pyside=system  the kiosk runs on the distribution's PySide6, or
+#                   the installer stops and names the packages
+#   --kiosk-pyside=pypi    the kiosk gets PySide6 from PyPI (about 700 MB,
+#                   no H.264), whatever the system has
+#   Without it the system's PySide6 is taken when it can run the kiosk, PyPI
+#   when it is missing or too old, and the installer asks when it is recent
+#   but lacks QML modules.
 
 set -euo pipefail
 
@@ -28,12 +35,14 @@ UNITS=(edge-dashboard.service edge-kiosk.service)
 DO_BUILD=1
 DO_START=1
 DO_ENABLE=1
+KIOSK_PYSIDE=auto
 for arg in "$@"; do
     case "$arg" in
         --no-build) DO_BUILD=0 ;;
         --no-start) DO_START=0 ;;
         --no-autostart) DO_ENABLE=0 ;;
-        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \?//'; exit 0 ;;
+        --kiosk-pyside=system|--kiosk-pyside=pypi) KIOSK_PYSIDE=${arg#*=} ;;
+        -h|--help) sed -n '2,27p' "$0" | sed 's/^# \?//'; exit 0 ;;
         *) printf 'unknown option: %s\n' "$arg" >&2; exit 2 ;;
     esac
 done
@@ -152,9 +161,11 @@ PY
 }
 
 # Nothing when the kiosk's QML modules and QtWebEngineQuick all load,
-# otherwise the first problem, for the hint.
+# otherwise the first problem, for the hint. A check that dies without a
+# word is a problem too, not a pass.
 kiosk_qml_problem() {
-    QT_QPA_PLATFORM=offscreen /usr/bin/python3 - "$KIOSK_QML_IMPORTS" 2>/dev/null <<'PY'
+    local out
+    out=$(QT_QPA_PLATFORM=offscreen /usr/bin/python3 - "$KIOSK_QML_IMPORTS" 2>/dev/null <<'PY'
 import sys
 try:
     import PySide6.QtWebEngineQuick  # noqa: F401
@@ -173,16 +184,67 @@ component.setData(source.encode(), QUrl())
 if component.isError():
     print(component.errors()[0].description())
 PY
+    ) || out=${out:-"the check of the QML modules did not finish"}
+    printf '%s' "$out"
 }
 
-if system_pyside_fits; then
+# Whether someone can be asked. Under `curl | bash` stdin is the pipe, but
+# the terminal the command was typed in is still there as /dev/tty.
+can_ask() { (: </dev/tty) 2>/dev/null; }
+
+# The system's PySide6 is recent, but QML modules are missing. Installing
+# them keeps H.264; PyPI works without root but has no H.264. Returns 0 for
+# PyPI, stops for the packages.
+choose_pypi_over_packages() {
+    local problem="$1" packages answer
+    packages=$(pkg_hint "$KIOSK_PACKAGES_ARCH" "$KIOSK_QML_DEBIAN" "$KIOSK_QML_FEDORA")
+    if [ "$KIOSK_PYSIDE" = system ] || ! can_ask; then
+        fail "PySide6 of the system is recent enough, but the kiosk cannot load: ${problem}
+    Better: install the missing packages and run the installer again. Videos
+    keep H.264, it takes little space, and updates come with the system:
+        ${packages}
+    Without root: run it with --kiosk-pyside=pypi for PySide6 from PyPI
+    (about 700 MB, no H.264, so videos only in VP9, updated by the installer)."
+    fi
+    {
+        printf '\nPySide6 of the system is recent enough, but the kiosk cannot load:\n    %s\n\n' "$problem"
+        printf '  1) install the missing packages (recommended). Videos keep H.264,\n'
+        printf '     it takes little space, and updates come with the system:\n'
+        printf '       %s\n' "$packages"
+        printf '  2) take PySide6 from PyPI instead. Needs no root, but about 700 MB,\n'
+        printf '     no H.264 (videos only in VP9), and updated only by this installer\n\n'
+        printf 'Choose 1 or 2 [1]: '
+    } >/dev/tty
+    read -r answer </dev/tty || answer=""
+    case "$answer" in
+        2) return 0 ;;
+        *) fail "install the packages, then run the installer again:
+        ${packages}" ;;
+    esac
+}
+
+USE_SYSTEM=0
+if [ "$KIOSK_PYSIDE" != pypi ] && system_pyside_fits; then
     PROBLEM=$(kiosk_qml_problem)
-    [ -z "$PROBLEM" ] || fail "PySide6 of the system is recent enough, but the kiosk cannot load: ${PROBLEM}
-    $(pkg_hint "$KIOSK_PACKAGES_ARCH" "$KIOSK_QML_DEBIAN" "$KIOSK_QML_FEDORA")"
+    if [ -z "$PROBLEM" ]; then
+        USE_SYSTEM=1
+    else
+        choose_pypi_over_packages "$PROBLEM"
+    fi
+elif [ "$KIOSK_PYSIDE" = system ]; then
+    fail "--kiosk-pyside=system, but the system has no PySide6 ${MIN_PYSIDE} or newer with QtQuick, QtWebEngine, QtWebSockets and QtMultimedia.
+    $(pkg_hint "$KIOSK_PACKAGES_ARCH" "python3-pyside6.qtquick python3-pyside6.qtwebenginewidgets python3-pyside6.qtwebsockets python3-pyside6.qtmultimedia python3-yaml $KIOSK_QML_DEBIAN" "$KIOSK_QML_FEDORA python3-pyyaml")"
+fi
+
+if [ "$USE_SYSTEM" = 1 ]; then
     log "PySide6 of the system: fits"
     rm -rf "$KIOSK_VENV"
 else
-    log "no recent PySide6 on the system, installing one for the kiosk (about 700 MB)"
+    if [ "$KIOSK_PYSIDE" = pypi ]; then
+        log "installing PySide6 from PyPI for the kiosk, as asked (about 700 MB)"
+    else
+        log "installing PySide6 from PyPI for the kiosk (about 700 MB)"
+    fi
     KIOSK_PYTHON="${KIOSK_VENV}/bin/python"
     [ -x "$KIOSK_PYTHON" ] || uv venv --quiet --python "$PYTHON_VERSION" "$KIOSK_VENV"
     uv pip install --quiet --python "$KIOSK_PYTHON" "PySide6>=${MIN_PYSIDE}" pyyaml

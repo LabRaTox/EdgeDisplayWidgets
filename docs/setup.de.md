@@ -161,7 +161,16 @@ nicht selbst. Schalter:
 ./scripts/install.sh --no-build      # Einstellungsfenster nicht bauen
 ./scripts/install.sh --no-start      # einrichten, aber nichts starten
 ./scripts/install.sh --no-autostart  # jetzt starten, aber nicht beim Anmelden
+./scripts/install.sh --kiosk-pyside=system  # Kiosk nur mit dem PySide6 des Systems
+./scripts/install.sh --kiosk-pyside=pypi    # Kiosk mit PySide6 von PyPI
 ```
+
+Der Einzeiler reicht Optionen weiter: `curl -fsSL … | bash -s -- --kiosk-pyside=pypi`.
+
+**Empfohlen: das PySide6 der Distribution.** Es spielt H.264 und AAC, braucht
+wenig Platz und wird mit dem System aktualisiert. PySide6 von PyPI ist der
+Weg für Systeme, auf denen es fehlt oder zu alt ist, oder wenn du keine
+Pakete installieren kannst.
 
 Für das Kioskfenster nimmt der Installer das PySide6 **der Distribution**,
 wenn es mindestens 6.10 ist und PyYAML im System-Python liegt. Diese Fassung
@@ -172,8 +181,17 @@ Installer samt Befehl. YouTube läuft damit über VP9 und Opus; nur Videos, die
 es ausschließlich in H.264 gibt, spielt diese Fassung nicht ab. Unter Arch
 nennt der Installer stattdessen die Pakete für das System-PySide6. Ein
 System-PySide6 muss außerdem die QML-Module des Kiosks laden können, die
-Debian und Ubuntu als eigene `qml6-module-*`-Pakete ausliefern: Fehlt eines,
-hält der Installer an und nennt die Pakete.
+Debian und Ubuntu als eigene `qml6-module-*`-Pakete ausliefern. Fehlt eines,
+fragt der Installer, welcher Weg es sein soll:
+
+1. **Fehlende Pakete installieren (empfohlen).** Videos behalten H.264, es
+   braucht wenig Platz, und Updates kommen mit dem System. Der Installer
+   nennt den Befehl; danach den Installer noch einmal starten.
+2. **PySide6 von PyPI.** Braucht kein root, aber etwa 700 MB, spielt kein
+   H.264 und wird nur über den Installer aktualisiert.
+
+Ohne Terminal für die Frage hält er an und nennt beide Wege.
+`--kiosk-pyside=system` oder `--kiosk-pyside=pypi` legt es vorher fest.
 
 ## Danach
 
