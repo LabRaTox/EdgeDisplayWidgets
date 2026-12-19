@@ -14,8 +14,9 @@ import argparse
 import os
 import pathlib
 import sys
+import time
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -27,11 +28,16 @@ sys.path.insert(0, str(HERE))
 import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
 from display import settings as display_settings  # noqa: E402
-from screens import pick_screen  # noqa: E402
+from screens import moved_off, only_screen, pick_screen  # noqa: E402
 from webflags import choose_gpu, hardware_video, has_nvidia  # noqa: E402
 
 DEFAULT_WIDTH = 2560
 DEFAULT_HEIGHT = 720
+
+
+#: On Hyprland, how long after its first frame the window is moved to its
+#: screen; moved at once, it stays tiled (see place()).
+HYPRLAND_MOVE_MS = 100
 
 
 def log(message: str) -> None:
@@ -117,7 +123,6 @@ def main(argv: list[str] | None = None) -> int:
 
     window = engine.rootObjects()[0]
     if not args.show_cursor and not args.windowed:
-        from PySide6.QtCore import Qt
         from PySide6.QtGui import QCursor
         app.setOverrideCursor(QCursor(Qt.CursorShape.BlankCursor))
 
@@ -126,9 +131,53 @@ def main(argv: list[str] | None = None) -> int:
         window.setHeight(args.height // 2)
         window.show()
     else:
+        # Hyprland sets this for the programs it starts.
+        hyprland = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+        # Set while place() waits to move the window on Hyprland, where it is
+        # on another screen on purpose meanwhile.
+        moving: list[bool] = []
+
         def place(screen) -> None:
+            several = len(app.screens()) > 1
+            if several and hyprland and not window.isVisible():
+                # Hyprland with the window rule (no_initial_focus) leaves a
+                # window that asks for full screen before it is mapped tiled,
+                # and moves the pointer and the focus to it. Mapped first, as
+                # an ordinary window where Hyprland puts it, then moved once
+                # its first frame is up, it goes full screen on the Edge and
+                # leaves the focus where it was (Omarchy, Hyprland 0.57).
+                def move() -> None:
+                    moving.clear()
+                    if screen in app.screens():     # not unplugged meanwhile
+                        place(screen)
+
+                seen: list[bool] = []
+
+                def first_frame() -> None:
+                    # Queued from the render thread, so it runs here, and can
+                    # arrive more than once before the disconnect takes.
+                    if seen:
+                        return
+                    seen.append(True)
+                    window.frameSwapped.disconnect(first_frame)
+                    QTimer.singleShot(HYPRLAND_MOVE_MS, move)
+
+                moving[:] = [True]
+                window.frameSwapped.connect(first_frame, Qt.ConnectionType.QueuedConnection)
+                window.show()
+                return
             window.setScreen(screen)
             window.setGeometry(screen.geometry())
+            # Elsewhere with several screens, full screen is asked for before
+            # the window is mapped: Mutter places a mapped window on the main
+            # screen and does not move it to the one asked for afterwards.
+            # With one screen there is nowhere else to go, and the window is
+            # mapped first, because a window asking for full screen before
+            # its first commit aborts cage 0.2 (wlroots 0.19, Ubuntu 26.04:
+            # "wlr_xdg_surface_schedule_configure: Assertion
+            # `surface->initialized' failed"). cage always has one output.
+            if not several and not window.isVisible():
+                window.show()
             window.showFullScreen()
             bridge.set_output(screen.name())
             size = screen.geometry()
@@ -144,12 +193,10 @@ def main(argv: list[str] | None = None) -> int:
             window.setWidth(args.width // 2)
             window.setHeight(args.height // 2)
 
-        screen = pick_screen(app.screens(), args.output, args.width, args.height)
+        screen = (pick_screen(app.screens(), args.output, args.width, args.height)
+                  or only_screen(app.screens(), args.output))
         if screen is not None:
             place(screen)
-        elif len(app.screens()) == 1 and not args.output:
-            # A machine that drives only this display: it is the one.
-            place(app.primaryScreen())
         else:
             wait_windowed()
 
@@ -169,6 +216,30 @@ def main(argv: list[str] | None = None) -> int:
 
         app.screenAdded.connect(on_screen_added)
         app.screenRemoved.connect(on_screen_removed)
+
+        moves: list[float] = []
+
+        def put_back() -> None:
+            """A desktop that moves the window off its output by itself (GNOME
+            across a suspend) leaves Qt's list of screens as it was, so
+            neither handler above runs."""
+            target = moved_off(window.screen(), bridge.output(), app.screens())
+            if target is None or not window.isVisible() or moving:
+                return
+            now = time.monotonic()
+            moves[:] = [t for t in moves if now - t < 60] + [now]
+            if len(moves) > 3:
+                if len(moves) == 4:
+                    log("the desktop keeps moving the window; leaving it where it is")
+                return
+            log(f"the desktop moved the window to {window.screen().name()}; "
+                f"placing it on {target.name()} again")
+            # Hidden first: Mutter does not move a window that is shown (place()).
+            window.hide()
+            place(target)
+
+        # Later, once the move is done; a move back on its own needs nothing.
+        window.screenChanged.connect(lambda _screen: QTimer.singleShot(0, put_back))
 
     log(f"running: {bridge.summary()}")
     return app.exec()
