@@ -131,8 +131,13 @@ def main(argv: list[str] | None = None) -> int:
         window.setHeight(args.height // 2)
         window.show()
     else:
-        # Hyprland sets this for the programs it starts.
-        hyprland = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+        # Hyprland sets the signature for the programs it starts, but the
+        # kiosk runs as a user service and sees only what was imported into
+        # the user manager: all of it with uwsm (Omarchy), otherwise what
+        # the exec-once line from the installer imports, which includes
+        # XDG_CURRENT_DESKTOP.
+        hyprland = (bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+                    or "hyprland" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower())
         # Set while place() waits to move the window on Hyprland, where it is
         # on another screen on purpose meanwhile.
         moving: list[bool] = []

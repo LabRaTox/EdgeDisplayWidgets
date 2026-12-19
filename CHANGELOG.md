@@ -38,13 +38,14 @@
 - **A laptop started without the Edge** had the kiosk full screen on its own
   screen, hiding the desktop. The one-screen rule now skips a laptop's built-in
   panel, and the kiosk waits in a window until the Edge appears
+  ([#17](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/17))
 - **On GNOME the kiosk opened on the main screen** instead of the Edge, while
   its log said it was placed on the Edge. The window is now shown only once it
   is on its screen. With only one screen it is mapped before it asks for full
   screen, which cage 0.2 needs, and on Hyprland it is moved onto the Edge
   once mapped, which keeps it full screen with the window rule. When the
   desktop moves it off the Edge by itself, as GNOME did across a suspend, it
-  goes back
+  goes back ([#17](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/17))
 
 ## 1.9.1 · 14 December 2026
 

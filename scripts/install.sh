@@ -351,7 +351,7 @@ if [ "$DO_ENABLE" = "1" ]; then
         DESKTOP_NAME="${XDG_CURRENT_DESKTOP:-}"
         case "${DESKTOP_NAME,,}" in
             *hyprland*) note "Hyprland does not start user services by itself. Add to hyprland.conf:
-    exec-once = systemctl --user import-environment DISPLAY WAYLAND_DISPLAY; systemctl --user start ${UNITS[*]}" ;;
+    exec-once = systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP; systemctl --user start ${UNITS[*]}" ;;
             *sway*|*i3*) note "${DESKTOP_NAME} does not start user services by itself. Add to its config:
     exec sh -c 'systemctl --user import-environment DISPLAY WAYLAND_DISPLAY; systemctl --user start ${UNITS[*]}'" ;;
         esac
