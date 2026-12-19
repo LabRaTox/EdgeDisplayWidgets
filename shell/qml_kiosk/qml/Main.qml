@@ -13,7 +13,11 @@ import QtQuick.Controls
  */
 ApplicationWindow {
     id: win
-    visible: true
+    // main.py shows the window once it is on its screen (place(),
+    // wait_windowed() or --windowed). Shown here, during engine.load(), it
+    // would be mapped on the default output first, and GNOME's Mutter does
+    // not move a window that is already mapped to the screen set afterwards.
+    visible: false
     width: 2560
     height: 720
     color: theme ? theme["bg"] : "#0a0a0a"
