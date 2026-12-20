@@ -19,6 +19,9 @@
 
 ### Fixed
 
+- A store widget whose view has no `theme` property got no options, no
+  compact variant and no confirmation dialog: the kiosk stopped setting up
+  the tile at the missing property. It now skips it like the others.
 - Settings window, System: the row under "Start at login" that lists the
   services was labelled "Units", like the temperature units further down. It
   says "Services" again ([#16](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/16))

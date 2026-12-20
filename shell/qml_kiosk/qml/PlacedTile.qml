@@ -68,9 +68,10 @@ Tile {
         }
 
         onLoaded: {
-            item.theme = Qt.binding(function () {
-                return tile.theme;
-            });
+            if (item.hasOwnProperty("theme"))
+                item.theme = Qt.binding(function () {
+                    return tile.theme;
+                });
             // Bound, not assigned: the heartbeat
             // strip has to follow the connection.
             if (item.hasOwnProperty("online"))
