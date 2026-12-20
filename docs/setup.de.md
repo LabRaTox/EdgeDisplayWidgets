@@ -112,7 +112,9 @@ Schnipsel in der Syntax der installierten Version (`windowrule` ab 0.53, davor
 `windowrulev2`), der aus `hyprland.conf` eingebunden werden muss (das Skript
 sagt, wie), unter Sway eine `for_window`-Zeile. Sway kennt kein
 skip-taskbar, dort wird das Fenster nur markiert, damit eine Leiste es
-herausfiltern kann. GNOME auf Wayland bietet dafür nichts.
+herausfiltern kann. GNOME auf Wayland bietet dafür nichts. Cinnamon auf
+Wayland ebenfalls nicht, dort steht das Fenster in der Fensterliste der
+Leiste; in einer Cinnamon-Sitzung unter X11 bleibt es draußen.
 
 `EDGE_KIOSK_NO_FOCUS=1 ./scripts/window-rule.sh` lässt das Fenster zusätzlich
 den Tastaturfokus verweigern, damit eine Berührung des Dashboards die Tastatur

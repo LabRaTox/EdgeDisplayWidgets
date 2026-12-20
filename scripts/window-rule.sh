@@ -3,16 +3,17 @@
 # Keep the kiosk window out of the task manager, the pager and Alt+Tab.
 #
 # Why this needs a script at all: under Wayland an application cannot ask for
-# it. xdg-shell has no window types, so Qt's `Qt::Tool` — which the kiosk does
-# set, and which is enough on X11, where it becomes
-# _NET_WM_WINDOW_TYPE_UTILITY — reaches a Wayland compositor as an ordinary
-# toplevel. Only the compositor can mark the window, and every compositor has
-# its own way of being told.
+# it. xdg-shell has no window types, so Qt's `Qt::Tool` reaches a Wayland
+# compositor as an ordinary toplevel. The kiosk does set it, and on X11 that
+# is enough: there it becomes _NET_WM_WINDOW_TYPE_UTILITY. Only the
+# compositor can mark the window, and every compositor has its own way of
+# being told.
 #
 # Handled here:
 #   KDE Plasma (KWin)   a window rule in kwinrulesrc
 #   Hyprland            a windowrule snippet, sourced from hyprland.conf
 #   Sway / i3           a for_window line in a config.d snippet
+#   Cinnamon            nothing it offers under Wayland; a warning
 #   any X11 session     nothing to do, the window already asks for itself
 #   everything else     a warning, the window will show up in the task list
 #
@@ -56,8 +57,9 @@ apply_kwin() {
 
     # Clear out what the deprecated Chromium kiosk wrote under this same id:
     # its rule also pinned output, position, size and fullscreen. Those keys
-    # have to go explicitly — `--delete-group` leaves them in the file — and
-    # left behind they would apply to the Qt window, which places itself.
+    # have to go explicitly, because `--delete-group` leaves them in the
+    # file. Left behind, they would apply to the Qt window, which places
+    # itself.
     local key
     for key in fullscreen fullscreenrule output outputrule position positionrule \
                size sizerule types; do
@@ -185,6 +187,12 @@ case "${desktop,,}" in
     *kde*|*plasma*)  apply_kwin ;;
     *hyprland*)      apply_hyprland ;;
     *sway*|*i3*)     apply_sway ;;
+    *cinnamon*)
+        # Muffin has no window rules under Wayland, and Qt.Tool only works
+        # on X11. A Cinnamon session on X11 has left above already.
+        warn "Cinnamon under Wayland offers no way to keep a window out of the panel's window list."
+        warn "The kiosk window will appear there; in a Cinnamon session on X11 it would not."
+        ;;
     "")
         warn "no XDG_CURRENT_DESKTOP set, cannot tell which compositor this is."
         warn "The kiosk window may appear in the task list."

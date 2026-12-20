@@ -11,8 +11,9 @@ So on a machine with NVIDIA and an AMD or Intel graphics unit next to it
 latter by default. Qt and Chromium share one GL context, so the whole window
 moves, not just the video. Measured with a Twitch stream in a tile: about
 30 % of a core on NVIDIA, 10 % on the AMD unit, and less load on the NVIDIA
-card too. `display.gpu` in the config (System, Display in the settings
-window) changes the choice: `nvidia` stays on the card, `amd` or `intel`
+card too. Not under Cinnamon, which cannot show frames from a second
+unit (SAME_CARD_DESKTOPS). `display.gpu` in the config (System, Display in
+the settings window) changes the choice: `nvidia` stays on the card, `amd` or `intel`
 picks that unit. EDGE_KIOSK_GPU in the kiosk service overrides the config.
 
 Only fills in what is not set already: QTWEBENGINE_CHROMIUM_FLAGS or
@@ -45,6 +46,17 @@ GPUS = {
     "intel": ("0x8086", "iHD"),
 }
 MESA_EGL = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+#: Desktops whose compositor cannot show frames drawn on another graphics
+#: unit. Cinnamon's compositor Muffin, in its Wayland session, closes the
+#: window's connection with "failed to import supplied dmabufs", so `auto`
+#: leaves the window on the card there (issue #20, seen on Linux Mint).
+SAME_CARD_DESKTOPS = ("cinnamon",)
+
+
+def same_card_only(environ: MutableMapping[str, str]) -> bool:
+    """Whether the desktop needs the window on the card it draws with."""
+    desktop = environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    return any(name in desktop for name in SAME_CARD_DESKTOPS)
 
 
 def has_nvidia() -> bool:
@@ -79,8 +91,9 @@ def choose_gpu(
     """
     choice = (environ.get("EDGE_KIOSK_GPU") or configured or "auto").strip().lower()
     if choice == "auto":
-        # Only NVIDIA needs it: elsewhere Mesa drives the window already.
-        candidates = list(GPUS) if nvidia else []
+        # Only NVIDIA needs it: elsewhere Mesa drives the window already. And
+        # not where the desktop cannot take frames from another unit.
+        candidates = list(GPUS) if nvidia and not same_card_only(environ) else []
     else:
         candidates = [choice] if choice in GPUS else []
     # Without Mesa's EGL the window could not start on the other unit.

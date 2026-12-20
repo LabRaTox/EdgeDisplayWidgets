@@ -113,7 +113,9 @@ It writes a KWin rule on Plasma 6 and 5, a window rule snippet on Hyprland
 `windowrulev2` before; it has to be sourced from `hyprland.conf`, the script
 says so), and a `for_window` line for Sway. Sway has no skip-taskbar flag as such, so there the window is
 marked and a bar can filter it. GNOME under Wayland offers no way at all; the
-window will appear in the overview.
+window will appear in the overview. Neither does Cinnamon under Wayland, where
+it appears in the panel's window list; in a Cinnamon session on X11 it stays
+out of it.
 
 `EDGE_KIOSK_NO_FOCUS=1 ./scripts/window-rule.sh` additionally makes the kiosk
 refuse the keyboard focus, so touching the dashboard leaves the keyboard where

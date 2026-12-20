@@ -2,10 +2,12 @@
 
     /usr/bin/python3 -m qml_kiosk [--windowed]
 
-Runs on the system Python, like the WebEngine version it replaces, and reads
-the same config. `--windowed` puts it in a normal window for development;
-without it the window goes fullscreen on the display matching 2560x720 and
-carries no decoration.
+Runs on the system Python with the distribution's PySide6, or on the
+Python in `.venv-kiosk` with PySide6 from PyPI where the system has none
+that fits. It reads the same config as the backend. `--windowed` puts it in
+a normal window for development. Without it the window goes fullscreen and
+without decoration on the Edge, which screens.pick_screen() finds by output
+name, by its 2560x720 resolution or by its model name.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
 from display import settings as display_settings  # noqa: E402
 from screens import moved_off, only_screen, pick_screen  # noqa: E402
-from webflags import choose_gpu, hardware_video, has_nvidia  # noqa: E402
+from webflags import choose_gpu, hardware_video, has_nvidia, same_card_only  # noqa: E402
 
 DEFAULT_WIDTH = 2560
 DEFAULT_HEIGHT = 720
@@ -103,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     node = choose_gpu(os.environ, has_nvidia(), configured)
     if node:
         log(f"rendering on {node} (display.gpu: {configured})")
+    elif has_nvidia() and configured == "auto" and same_card_only(os.environ):
+        log("staying on the NVIDIA card: this desktop cannot show frames from another unit")
     web_view = prepare_web_view(node)
     app = QGuiApplication(sys.argv)
     app.setApplicationName("edge-dashboard")

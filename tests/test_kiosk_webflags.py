@@ -90,6 +90,20 @@ def test_stays_where_it_is(tmp_path):
         assert env == before
 
 
+def test_cinnamon_keeps_the_window_on_the_card(tmp_path):
+    # Muffin cannot import frames drawn on another unit and closes the
+    # connection (issue #20). Asked for by name, the unit is still used.
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    mesa = _mesa(tmp_path)
+    env = {"XDG_CURRENT_DESKTOP": "X-Cinnamon"}
+    assert choose_gpu(env, nvidia=True, drm=drm, mesa_egl=mesa) is None
+    assert env == {"XDG_CURRENT_DESKTOP": "X-Cinnamon"}
+    assert choose_gpu(dict(env), nvidia=True, configured="amd", drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    assert choose_gpu({"XDG_CURRENT_DESKTOP": "KDE"}, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+
+
 def test_a_unit_can_be_named(tmp_path):
     from webflags import choose_gpu
 

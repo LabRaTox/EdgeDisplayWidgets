@@ -94,7 +94,9 @@ NVIDIA card and AMD or Intel graphics in the processor (most Ryzen from the
 7000 series on, most Intel desktop chips), `auto` therefore runs the window on
 the processor graphics. Measured with a Twitch stream in a tile, that took the
 load from about 30 % of a core to 10 %. On a PC with only one unit `auto`
-leaves everything as it is.
+leaves everything as it is. Under Cinnamon `auto` keeps the window on the
+NVIDIA card as well: Cinnamon cannot show frames drawn on a second unit and
+closes the window.
 
 `nvidia` keeps the window on the NVIDIA card, `amd` or `intel` asks for that
 unit. Three variables in the kiosk service (`systemctl --user edit

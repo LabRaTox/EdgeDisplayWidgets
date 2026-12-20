@@ -46,6 +46,11 @@
   once mapped, which keeps it full screen with the window rule. When the
   desktop moves it off the Edge by itself, as GNOME did across a suspend, it
   goes back ([#17](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/17))
+- **Under Cinnamon on Wayland the kiosk crashed at start** on a PC with an
+  NVIDIA card and processor graphics. With `display.gpu: auto` it drew on the
+  processor graphics, and Cinnamon cannot show frames from a second unit, so
+  it closed the window. `auto` now keeps the window on the NVIDIA card under
+  Cinnamon ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
 
 ## 1.9.1 · 14 December 2026
 
