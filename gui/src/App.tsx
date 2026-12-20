@@ -19,7 +19,7 @@ export default function App() {
     void useStore.getState().load();
 
     // The socket is both the liveness signal and the way we hear about
-    // settings written elsewhere — the kiosk saving a layout, a second
+    // settings written elsewhere: the kiosk saving a layout, a second
     // window, or the backend reloading an edited YAML.
     return connectEvents({
       onStatus: (online) => useStore.getState().setOnline(online),

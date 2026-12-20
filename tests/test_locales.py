@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ROOT / "frontend" / "locales"
 QML = ROOT / "shell" / "qml_kiosk" / "qml"
 
-#: `bridge.tr("literal")`. Keys built at runtime end at a dot and are checked
+#: A key passed as a literal string to `bridge.tr`. Keys built at runtime end
+#: at a dot and are checked
 #: separately, since the parser cannot know what is appended.
 TR_CALL = re.compile(r'bridge\.tr\(\s*"([^"]+)"')
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the app icon into every file the settings window ships with.
 
-The icon itself is defined once, in ``backend/brand.py`` — the tray draws
+The icon itself is defined once, in ``backend/brand.py``, and the tray draws
 from the same code. This script exists so the window, its taskbar entry and
 the tray cannot drift apart: run it after changing the shapes there.
 

@@ -2,7 +2,7 @@
 
 None of these touch the real session: `systemctl` is replaced by a recorder,
 and the units are written into a temp directory. The one thing deliberately
-not tested is the D-Bus registration itself — that needs a session bus and a
+not tested is the D-Bus registration itself: that needs a session bus and a
 panel, and mocking dbus-next would only assert that the mock was called.
 """
 
@@ -24,7 +24,7 @@ def test_icon_has_the_requested_size_and_alpha(size: int):
     image = brand.icon_image(size)
     assert image.size == (size, size)
     assert image.mode == "RGBA"
-    # The corners are rounded, so the very first pixel has to be transparent —
+    # The corners are rounded, so the very first pixel has to be transparent;
     # otherwise the icon would sit on a square block of colour in the panel.
     assert image.getpixel((0, 0))[3] == 0
 
@@ -77,7 +77,7 @@ def test_settings_app_is_taken_from_the_environment(tmp_path: Path, monkeypatch)
 
 
 def test_unexecutable_override_is_rejected(tmp_path: Path, monkeypatch):
-    """A path that is not executable is not a launcher — say so instead of
+    """A path that is not executable is not a launcher. Say so instead of
     handing it to Popen, where it would fail long after the click."""
     binary = tmp_path / "edgedash"
     binary.write_text("not a program")
@@ -93,7 +93,7 @@ def test_unexecutable_override_is_rejected(tmp_path: Path, monkeypatch):
         ("en", "", "en"),
         ("auto", "de_DE.UTF-8", "de"),
         ("auto", "en_GB.UTF-8", "en"),
-        ("auto", "fr_FR.UTF-8", "en"),  # no labels for it — fall back
+        ("auto", "fr_FR.UTF-8", "en"),  # no labels for it: fall back
         ("auto", "", "en"),
         ("nonsense", "", "en"),
     ],
@@ -163,7 +163,7 @@ def test_enabling_writes_both_units_and_enables_them(systemctl, tmp_path: Path):
 
     commands = [call[2] for call in systemctl]
     assert "daemon-reload" in commands
-    # Both units in one call, backend first — the window follows what it talks to.
+    # Both units in one call, backend first: the window follows what it talks to.
     enable = next(call for call in systemctl if call[2] == "enable")
     assert enable[3:] == list(autostart.UNITS)
 

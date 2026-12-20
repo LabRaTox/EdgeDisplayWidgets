@@ -4,13 +4,13 @@ Shows that the dashboard is running and opens the settings window on a
 click. The icon reflects whether the kiosk is actually connected: a running
 backend nobody is displaying looks different from a live dashboard.
 
-Implemented over StatusNotifierItem — the D-Bus standard that KDE Plasma,
+Implemented over StatusNotifierItem, the D-Bus standard that KDE Plasma,
 GNOME (with an extension), Waybar and others understand. That keeps a GUI
 toolkit out of the backend: no GTK, no Qt, only ``dbus-next``, which is
 needed for the media module anyway.
 
 Without a session or without a panel (server, TTY) the tray is skipped
-silently — the backend runs on unimpressed.
+silently, and the backend runs on without it.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from . import brand, host
 # The string annotations on the interface methods below are D-Bus type
 # signatures, not Python types: dbus-next reads them off the function to build
 # the interface description. They are not valid annotations and ruff is told
-# so in pyproject.toml, per file — a blanket ignore would hide real typos in
+# so in pyproject.toml, per file. A blanket ignore would hide real typos in
 # the rest of the backend.
 
 WATCHER_NAME = "org.kde.StatusNotifierWatcher"
@@ -112,7 +112,7 @@ def find_settings_app() -> Path | None:
 def _argb_pixmap(image) -> list:
     """Converts an image into the StatusNotifierItem pixmap format.
 
-    Expected is ARGB32 in network byte order — Pillow hands out RGBA, so the
+    Expected is ARGB32 in network byte order. Pillow hands out RGBA, so the
     channels have to be reordered. Done with strided slices over the raw
     buffer rather than a loop over pixels: the panel asks for every offered
     size at once, and at 64x64 that is a quarter of a million pixels per
@@ -342,7 +342,7 @@ class SystemTray:
 
     async def start(self) -> bool:
         if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
-            logger.info("no session bus — tray icon skipped")
+            logger.info("no session bus, tray icon skipped")
             return False
 
         try:
@@ -464,7 +464,7 @@ class SystemTray:
         binary = find_settings_app()
         if binary is None:
             logger.warning(
-                "settings window not found — build it with: "
+                "settings window not found, build it with: "
                 "cd gui && npm run tauri build"
             )
             return

@@ -47,7 +47,10 @@ def offset_minutes(name: str, moment: datetime) -> int | None:
 
 
 def utc_label(minutes: int) -> str:
-    """`+2`, `-5:30`, `+5:45`, as written after "UTC"."""
+    """Format an offset in minutes as it is written after "UTC".
+
+    Whole hours show without minutes (`+2`), others with them (`-5:30`).
+    """
     sign = "+" if minutes >= 0 else "-"
     hours, rest = divmod(abs(minutes), 60)
     return f"{sign}{hours}" + (f":{rest:02d}" if rest else "")

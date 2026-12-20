@@ -189,7 +189,7 @@ def test_resolve_config_path_prefers_local_when_present(tmp_path, monkeypatch):
     monkeypatch.setattr(main_mod, "DEFAULT_CONFIG", fake_default)
     monkeypatch.delenv("EDGE_CONFIG", raising=False)
 
-    # No local file -> falls back to default
+    # Without a local file the default config is used.
     assert main_mod.resolve_config_path() == fake_default
 
     # Once local exists, it wins
@@ -202,7 +202,7 @@ def test_resolve_config_path_prefers_local_when_present(tmp_path, monkeypatch):
 
 
 def test_post_settings_notifies_connected_clients(app):
-    """The editor lives in its own window now — the kiosk learns via the socket."""
+    """The editor lives in its own window, so the kiosk learns of a save through the socket."""
     with TestClient(app) as client, client.websocket_connect("/ws") as ws:
         r = client.post("/api/settings", json={"default_theme": "toxic"})
         assert r.status_code == 200

@@ -30,7 +30,7 @@ def _reset_registry():
 
 
 def test_tuya_sign_is_deterministic_and_uppercase():
-    """Snapshot the signature for a known input — guards against accidental
+    """Snapshot the signature for a known input. This guards against accidental
     changes to the canonical-string format that would break authentication."""
     sig = _tuya_sign(
         client_id="abc123",
@@ -154,7 +154,7 @@ def test_parse_rgb_clamps_and_rejects_bad_input():
 
 
 def test_rgb_to_hsv_known_colors():
-    # Pure red, green, blue, white, black — easy sanity checks.
+    # Pure red, green, blue, white and black: easy sanity checks.
     h, s, v = _rgb_to_hsv(255, 0, 0)
     assert h == 0 and s == 1.0 and v == 1.0
     h, s, v = _rgb_to_hsv(0, 255, 0)
@@ -194,7 +194,7 @@ async def test_tuya_control_color_converts_to_hsv():
 
     p = TuyaProvider(client_id="c", secret="s", uid="u")
     p._signed_request = fake_signed.__get__(p, TuyaProvider)
-    # Pure red → h=0, s=1000, v=1000
+    # Pure red is hue 0 with saturation and value at 1000, Tuya's full scale.
     await p.control({"device": "x"}, "color", "#ff0000")
     cmd = seen["body"]["commands"][0]
     assert cmd["code"] == "colour_data_v2"

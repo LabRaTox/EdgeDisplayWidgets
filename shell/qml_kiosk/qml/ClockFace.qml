@@ -19,7 +19,7 @@ import QtQuick
 Item {
     id: face
     property var theme
-    property string display: "digital"         // analog | digital
+    property string display: "digital"         // "analog" or "digital"
     property string style: "classic"           // the face, see ANALOG / DIGITAL
     property string scheme: "theme"
     property string customFace: ""

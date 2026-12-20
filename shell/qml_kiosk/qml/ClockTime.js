@@ -26,7 +26,8 @@ function wallTime(nowMs, offsetMinutes) {
              day: wall.getDate(), date: wall, offset: offsetMinutes }
 }
 
-// "Buenos Aires" for "America/Argentina/Buenos_Aires".
+// The last part of a zone name, with spaces for underscores: "Buenos Aires"
+// for "America/Argentina/Buenos_Aires".
 function city(zone) {
     if (!zone) return ""
     var parts = zone.split("/")
@@ -40,7 +41,8 @@ function dateText(locale, date, mode, tr) {
     return ""
 }
 
-// "+2", "-5:30", "+5:45".
+// An offset in minutes as signed hours, with the minutes only when there
+// are any: "+2", "−5:30".
 function offsetLabel(minutes) {
     var sign = minutes >= 0 ? "+" : "−"
     var abs = Math.abs(minutes)
@@ -71,7 +73,7 @@ function words(hours, minutes, tr) {
     var minute = rounded % 60
     var nextFrom = parseInt(tr("widget.clock.words_next_from")) || 35
     if (minute >= nextFrom) hour += 1
-    // "ein Uhr", but "fünf nach eins".
+    // One o'clock on the hour has a text of its own: "ein Uhr", but "fünf nach eins".
     var name = minute === 0 && hour % 12 === 1 ? tr("widget.clock.hour_1_full") : tr(HOURS[hour % 12])
     return tr(PHRASES[minute / 5]).replace("{hour}", name)
 }

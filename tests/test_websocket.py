@@ -89,9 +89,8 @@ def test_api_themes_lists_discovered_files(app):
         res = client.get("/api/themes")
         assert res.status_code == 200
         body = res.json()
-        # Theme files live in frontend/css/themes/*.css; the dashboard ships
-        # with cyberpunk, clean, steampunk, light. Anything else found there
-        # is also fair game (the endpoint discovers automatically).
+        # The endpoint lists every file in frontend/css/themes/*.css, so more
+        # themes than these four may come back.
         assert {"cyberpunk", "clean", "steampunk", "light"}.issubset(set(body["themes"]))
         assert body["default"] == "clean"  # comes from the test app fixture
 

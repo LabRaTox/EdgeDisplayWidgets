@@ -8,7 +8,7 @@ and the backend looks the action up in its config and executes it.
 
 That indirection means:
     - The list of executable commands is defined exclusively in
-      ``config.yaml`` / ``config.local.yaml`` — the frontend cannot supply a
+      ``config.yaml`` / ``config.local.yaml``; the frontend cannot supply a
       command string.
     - Shell actions are run via ``subprocess_exec`` (argv list, no shell
       interpreter): no globbing, no variable interpolation, no pipes.
@@ -23,7 +23,7 @@ Deck features
 Actions form a *tree*: a ``kind="folder"`` tile carries nested ``tiles`` that
 the widget opens as a sub-deck. Each action may also declare a ``status``
 probe (shell/http) the module polls so the tile can show live on/off state.
-Probe config (like commands/URLs/headers) is never exposed — only the derived
+Probe config (like commands/URLs/headers) is never exposed; only the derived
 ``state`` reaches the frontend.
 """
 
@@ -53,7 +53,7 @@ _HEX_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 class StatusProbe(BaseModel):
     """How to determine an action's live on/off state.
 
-    The probe output is matched against ``match`` (a regex) when given —
+    The probe output is matched against ``match`` (a regex) when given:
     ``on`` if it matches, else ``off``. Without ``match`` the state is derived
     from success (shell exit 0 / HTTP 2xx). Probe errors yield ``unknown``.
     """
@@ -83,7 +83,7 @@ class StatusProbe(BaseModel):
 
 
 class QuickAction(BaseModel):
-    """One configured tile — an action, or a folder of nested tiles.
+    """One configured tile: an action, or a folder of nested tiles.
 
     ``json`` in YAML maps to ``json_body`` here to avoid shadowing the
     built-in ``BaseModel.json`` method.
@@ -162,17 +162,16 @@ class QuickAction(BaseModel):
         elif self.kind == "http":
             if not self.url:
                 raise ValueError(f"action '{self.id}': kind=http requires `url`")
-        elif self.kind == "folder":
-            if self.command or self.url:
-                raise ValueError(
-                    f"action '{self.id}': kind=folder must not set `command`/`url`"
-                )
+        elif self.kind == "folder" and (self.command or self.url):
+            raise ValueError(
+                f"action '{self.id}': kind=folder must not set `command`/`url`"
+            )
         if self.tiles and self.kind != "folder":
             raise ValueError(f"action '{self.id}': only folders may contain `tiles`")
         return self
 
     def public_view(self) -> dict[str, Any]:
-        """The dict shape sent to the frontend — strictly free of secrets.
+        """Return the tile as the frontend sees it, strictly free of secrets.
 
         Recursive for folders. ``state`` is a placeholder the module overwrites
         with the freshly polled value; the probe config itself never leaves the
@@ -256,11 +255,11 @@ class QuickActionsModule(Module):
             try:
                 self.actions.append(QuickAction.model_validate(raw))
             except Exception as exc:
-                # Don't echo `exc` directly — Pydantic includes the offending
+                # Don't echo `exc` directly: Pydantic includes the offending
                 # input_value, which would leak Authorization headers / URLs.
                 action_id = raw.get("id", "<no id>") if isinstance(raw, dict) else "<not a mapping>"
                 logger.warning(f"quick_actions: skipping invalid action '{action_id}': {type(exc).__name__}")
-        # Prune duplicate ids across the whole tree (folders included) — the
+        # Prune duplicate ids across the whole tree (folders included); the
         # run-by-id lookup would otherwise be non-deterministic. First wins.
         seen: set[str] = set()
 
@@ -268,7 +267,7 @@ class QuickActionsModule(Module):
             kept: list[QuickAction] = []
             for a in items:
                 if a.id in seen:
-                    logger.warning(f"quick_actions: duplicate id '{a.id}' — keeping first")
+                    logger.warning(f"quick_actions: duplicate id '{a.id}', keeping the first")
                     continue
                 seen.add(a.id)
                 if a.kind == "folder":
@@ -289,7 +288,7 @@ class QuickActionsModule(Module):
         The deck's status probes are generic shell/HTTP calls, and running them
         on a clock is why a tile can show a stale state for up to a full
         interval. systemd announces every finished start/stop/restart as a
-        ``JobRemoved`` signal on the Manager interface — one subscription per
+        ``JobRemoved`` signal on the Manager interface. One subscription per
         bus covers *every* unit, so we don't have to guess which probe watches
         which unit. A signal just means "something changed, look again".
 
@@ -297,7 +296,7 @@ class QuickActionsModule(Module):
         permission to subscribe, the poll interval carries on as before.
         """
         if not any(a.status is not None for a in _walk(self.actions)):
-            return  # no live-status tiles — nothing to watch for
+            return  # no live-status tiles, nothing to watch for
         try:
             from dbus_next.aio import MessageBus
             from dbus_next.constants import BusType
@@ -459,7 +458,7 @@ class QuickActionsModule(Module):
     async def _run_shell(self, action: QuickAction) -> dict[str, Any]:
         # `command` is validated to be a non-empty list[str] above. `host`
         # takes an argv list, so there's no shell interpreter between us and
-        # execve — no injection.
+        # execve, so no injection.
         if action.detach:
             # Launch detached and return at once; the process outlives this
             # request, we don't capture output or wait.

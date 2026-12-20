@@ -242,7 +242,7 @@ textarea:disabled {
   color: var(--text-dim);
 }
 
-/* Menu bar — a real one, because this is a window and not a sheet. */
+/* Menu bar: a real one, because this is a window and not a sheet. */
 .menubar {
   display: flex;
   gap: 2px;
@@ -307,7 +307,7 @@ textarea:disabled {
   background: var(--border);
 }
 
-/* Navigation between the settings areas — its own row under the top bar, so
+/* Navigation between the settings areas: its own row under the top bar, so
    it keeps its full width at the window's minimum size. */
 .nav {
   display: flex;
@@ -399,8 +399,8 @@ textarea:disabled {
   margin-top: 4px;
 }
 
-/* A hint that reports something went wrong — a refused autostart switch, a
-   backend that answered with an error. Same size and place as a plain hint,
+/* A hint that reports something went wrong, such as a refused autostart switch
+   or a backend that answered with an error. Same size and place as a plain hint,
    so the layout does not jump when one appears. */
 .hint.warn {
   color: var(--warn);

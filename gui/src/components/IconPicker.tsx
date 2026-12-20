@@ -25,7 +25,7 @@ const COMMON = [
   "fan", "air-conditioning",
 ];
 
-/** A search can match thousands of the ~5900 icons; the grid shows this many. */
+/** A search can match thousands of the roughly 5000 icons; the grid shows this many. */
 const MAX_RESULTS = 300;
 
 /**

@@ -18,7 +18,7 @@ Item {
     property var theme
     property int samples: 60
     property real maxValue: 100
-    property var series: []              // [{ values: [], color: c }]
+    property var series: []              // one object per curve, with its `values` and its `color`
     property var tickFormat: function (v) { return Math.round(v) + "" }
     /*
      * Off: the curve steps once per sample. Sliding costs nothing measurable

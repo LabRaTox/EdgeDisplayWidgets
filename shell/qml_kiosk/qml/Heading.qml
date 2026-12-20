@@ -28,8 +28,9 @@ Text {
     font.family: theme ? theme["font-ui"] : "sans-serif"
     elide: Text.ElideRight
 
-    // `text-shadow: 0 0 6px rgba(...)`. The layer grows itself to fit the
-    // glow, so nothing of it is cut off at the edge of the text.
+    // The theme's glow on the heading (`text-shadow` in its stylesheet). The
+    // layer grows itself to fit the glow, so nothing of it is cut off at the
+    // edge of the text.
     layer.enabled: bridge.effects.heading_glow_color !== ""
     layer.effect: MultiEffect {
         shadowEnabled: true

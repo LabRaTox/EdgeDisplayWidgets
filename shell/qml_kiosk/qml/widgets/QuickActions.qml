@@ -399,7 +399,7 @@ Item {
         property bool isBack: false
         property bool isFolder: false
         property bool needsConfirm: false
-        property string status: ""                  // "on", "off", or empty
+        property string status: ""                  // the live status: "on", "off", or empty without one
         /** "pending", "ok", "err" while a run is in flight or just done. */
         property string state: ""
         property alias flash: flashTimer
@@ -440,7 +440,7 @@ Item {
             }
         }
 
-        // One tile-status
+        // The status dot, top left
         Rectangle {
             visible: tile.status !== ""
             x: 6
@@ -453,7 +453,7 @@ Item {
             opacity: tile.status === "on" ? 1 : 0.4
         }
 
-        // One tile-folder-badge: the folded corner, bottom right
+        // A folder's badge: the folded corner, bottom right
         Canvas {
             visible: tile.isFolder
             anchors.right: parent.right
@@ -498,7 +498,7 @@ Item {
 
             Item { Layout.fillHeight: true }
 
-            Item {                                  // One tile-icon
+            Item {                                  // The icon
                 Layout.alignment: Qt.AlignHCenter
                 // The set size, but never more than the tile has left beside
                 // its label: a large icon on a dense grid would otherwise push
@@ -527,7 +527,7 @@ Item {
                 }
             }
 
-            Text {                                  // One tile-label
+            Text {                                  // The label
                 id: tileLabel
                 text: tile.label
                 color: tile.fg

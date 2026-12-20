@@ -1,9 +1,10 @@
 """Fullscreen player for one embed, YouTube or a Twitch channel, in its own process.
 
-The kiosk window carries no web view. A video needs one, so it gets one for
-exactly as long as it plays: this process starts when a tile is tapped and
-exits when the video is closed, so the memory a Chromium renderer occupies is
-gone afterwards instead of sitting in the kiosk all day.
+The kiosk window only creates a web view for a widget that plays inside its
+tile. Any other video gets one here for exactly as long as it plays: this
+process starts when a tile is tapped and exits when the video is closed, so
+the memory a Chromium renderer occupies is gone afterwards instead of sitting
+in the kiosk all day.
 
     python3 -m qml_kiosk.player --url https://www.youtube-nocookie.com/embed/...
 """

@@ -1,7 +1,7 @@
 """YouTube widget data module.
 
 Resolves a configured list of video / playlist URLs (or bare IDs) to titles
-and thumbnails via YouTube's public oEmbed endpoint — no API key required.
+and thumbnails via YouTube's public oEmbed endpoint; no API key required.
 Results are cached on disk so a kiosk reboot doesn't refetch every entry.
 
 For a playlist the module also lists its videos, from the playlist's public
@@ -52,7 +52,7 @@ PLAYLIST_ID_RE = re.compile(r"^(PL|UU|FL|RD|LL)[A-Za-z0-9_-]{10,}$")
 
 
 def _parse_entry(raw: Any) -> tuple[str, str] | None:
-    """Return (kind, id) for a config entry — accepts URL, bare ID, or dict."""
+    """Return (kind, id) for a config entry given as a URL, a bare ID, or a dict."""
     if isinstance(raw, dict):
         kind = raw.get("kind") or raw.get("type")
         ident = raw.get("id")
@@ -119,7 +119,7 @@ def _parse_url(s: str) -> tuple[str, str] | None:
     m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})", s)
     if m:
         return ("video", m.group(1))
-    # Bare IDs — playlist check first (longer prefix patterns are unambiguous)
+    # Bare IDs: playlist check first (longer prefix patterns are unambiguous)
     if PLAYLIST_ID_RE.match(s):
         return ("playlist", s)
     if VIDEO_ID_RE.match(s):
@@ -190,7 +190,7 @@ class YoutubeModule(Module):
             logger.warning(f"youtube: cache save failed: {exc}")
 
     async def _resolve_all(self) -> None:
-        # Skip the HTTP client entirely when nothing is configured —
+        # Skip the HTTP client entirely when nothing is configured:
         # avoids opening a connection pool we'd immediately tear down.
         if not self.raw_entries and not self.tile_entries:
             self._resolved = []
@@ -240,7 +240,7 @@ class YoutubeModule(Module):
         if meta:
             entry = {"kind": kind, "id": ident, **meta}
         else:
-            # Even unresolved entries are surfaced — the frontend can
+            # Even unresolved entries are surfaced: the frontend can
             # still build a playable link and a fallback thumbnail.
             entry = {
                 "kind": kind,

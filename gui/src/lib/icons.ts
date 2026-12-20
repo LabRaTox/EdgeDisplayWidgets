@@ -29,9 +29,9 @@ const SPRITE_HOST_ID = "tabler-sprite-host";
 const SAFE_NAME = /^[a-z0-9-]+$/;
 
 export interface TablerIcon {
-  /** name */
+  /** The icon's Tabler name, without the `ti:` prefix. */
   n: string;
-  /** space-separated search keywords */
+  /** Search keywords, separated by spaces. */
   k: string;
 }
 
@@ -99,7 +99,7 @@ export function loadTablerSprite(): Promise<boolean> {
 
 let indexPromise: Promise<TablerIcon[]> | null = null;
 
-/** The compact search index: `[{ n: name, k: keywords }, …]`, cached. */
+/** Load the Tabler search index (a name and keywords per icon) once and keep it; a failed load is tried again next time. */
 export function loadTablerIndex(): Promise<TablerIcon[]> {
   if (!indexPromise) {
     indexPromise = fetch(INDEX_URL)

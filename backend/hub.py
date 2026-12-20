@@ -183,7 +183,7 @@ class Hub:
         Modules whose source signals them (MPRIS property changes, D-Bus unit
         state) call this from their own callbacks. Same envelope and same
         last-value cache as the polled path, so clients cannot tell the
-        difference — and a module may mix both.
+        difference, and a module may mix both.
         """
         payload: dict[str, Any] = {
             "module": module_name,
@@ -285,7 +285,7 @@ class Hub:
         self.modules.clear()
         self._last.clear()
 
-        # Apply new config + re-instantiate from registry (no re-discovery — the
+        # Apply new config + re-instantiate from registry (no re-discovery: the
         # module classes are already imported and live in `_REGISTRY`).
         self.config = new_config
         self._instantiate()

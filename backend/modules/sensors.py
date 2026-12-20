@@ -17,7 +17,7 @@ from loguru import logger
 
 from .base import Module, register_module
 
-# Chips we never want — already covered by a dedicated module or known noise.
+# Chips we never want: already covered by a dedicated module, or known noise.
 SKIP_CHIPS = {"nvidia", "amdgpu_top"}
 
 # Prefix match: any chip starting with one of these is dropped entirely.
@@ -30,7 +30,7 @@ KNOWN_INTERESTING = {
     "coretemp",        # Intel CPU package
     "k10temp",         # AMD CPU
     "zenpower",        # AMD Ryzen Tdie/Tctl via zenpower kernel module
-    "amdgpu",          # AMD GPU (until we add a real GPU module for it)
+    "amdgpu",          # AMD GPU (the gpu module reads it as well)
     "nvme",            # NVMe drives
     "acpitz",          # ACPI thermal zones
     "asus",            # ASUS WMI/EC sensors

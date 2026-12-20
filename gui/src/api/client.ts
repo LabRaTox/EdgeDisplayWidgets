@@ -6,8 +6,9 @@
  * pointed at the backend itself.
  *
  * **The Tauri case is why this needs care.** Inside the window the page lives
- * at `http://tauri.localhost/` — protocol `http:`, but no port and a host
- * name with no server behind it, just Tauri's own file server. Treating that
+ * at `tauri://localhost/` on Linux (`http://tauri.localhost/` on Windows):
+ * no port, and a host name with no server behind it, just Tauri's own file
+ * server. Treating that
  * origin as the backend sends every request into the void and leaves the
  * window blank with nothing in the console. Hence: only trust our own origin
  * when it can actually be a backend.
@@ -88,7 +89,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         detail = body.detail ?? body.error ?? detail;
       }
     } catch {
-      /* not JSON — keep the status line */
+      /* Not JSON: keep the status line. */
     }
     throw new ApiError(detail, response.status);
   }
@@ -229,7 +230,7 @@ export const api = {
       { method: "DELETE" },
     ),
 
-  /** The kiosk's translation files — reused so labels stay in one place. */
+  /** The kiosk's translation files, reused so labels stay in one place. */
   locale: (code: string) =>
     request<Record<string, string>>(`/locales/${encodeURIComponent(code)}.json`),
 };
@@ -304,8 +305,8 @@ export async function waitForBackend(timeoutMs = 15000): Promise<boolean> {
  * settings written elsewhere (the kiosk, a second window, a hand-edited YAML
  * that was reloaded).
  *
- * We do not consume the module data stream — this window shows configuration,
- * not measurements — but the socket is the cheapest liveness signal there is,
+ * We do not consume the module data stream (this window shows configuration,
+ * not measurements), but the socket is the cheapest liveness signal there is,
  * and it costs the backend nothing to have one more client.
  */
 export function connectEvents(handlers: {

@@ -9,7 +9,7 @@ from typing import Any, ClassVar, Literal, TypeAlias
 from loguru import logger
 from pydantic import BaseModel
 
-# (module name, payload) -> broadcast; implemented by the hub.
+# Broadcasts a payload under a module's name; the hub provides it.
 EmitFn: TypeAlias = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 
@@ -17,7 +17,7 @@ class SettingField(BaseModel):
     """Declarative descriptor for one editable module setting.
 
     A module lists these in ``settings_schema`` and the Settings UI renders a
-    matching input for each — so a new module option becomes editable by
+    matching input for each, so a new module option becomes editable by
     declaring it here, with no bespoke UI code. This mirrors the registry
     pattern: adding config surface requires zero core changes.
 
@@ -83,7 +83,7 @@ class Module(ABC):
     name: ClassVar[str] = ""
     default_interval: ClassVar[float] = 1.0
     # When True the hub suppresses a broadcast whose data is byte-identical to
-    # the previous one — the module describes *state*, and an unchanged state
+    # the previous one: the module describes *state*, and an unchanged state
     # is not news. Set False for modules whose payload is a *sample stream*:
     # widgets that append every frame to a history buffer (sparklines) need a
     # frame even when the value happens to repeat, or their graph freezes
@@ -108,7 +108,7 @@ class Module(ABC):
         Called by the hub right after instantiation. A module whose source
         signals it (D-Bus property changes, unit state) can then deliver a
         payload the moment it learns about it instead of waiting out the
-        interval — the poll loop keeps running as a slower correction pass.
+        interval. The poll loop keeps running as a slower correction pass.
         """
         self._emitter = emitter
 

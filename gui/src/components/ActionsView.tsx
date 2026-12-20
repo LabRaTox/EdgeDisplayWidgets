@@ -15,7 +15,7 @@ import { SaveBar } from "./SaveBar";
  *
  * On the kiosk this was a long-press edit mode on the widget itself: fine for
  * moving a tile with a finger, painful for typing an argv list or a header.
- * Here the deck stays as the map — click a cell, edit the tile beside it — but
+ * Here the deck stays as the map (click a cell, edit the tile beside it), but
  * the fields get room, and the parts the touch editor could not show at all
  * (status probes, HTTP headers) are editable for the first time.
  */
@@ -77,7 +77,7 @@ export function ActionsView() {
   const saveQuickActions = useStore((s) => s.saveQuickActions);
   const { draft, dirty, state, edit, reset, save } = useDraft(upstream);
 
-  /** Ids of the folders we descended into — empty means the top deck. */
+  /** Ids of the folders we descended into; empty means the top deck. */
   const [path, setPath] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Cell the pointer is currently over while dragging, for the drop hint. */
@@ -143,7 +143,7 @@ export function ActionsView() {
   const cellHeight = deckHeight ? (deckHeight - (rows - 1) * 8) / rows : 0;
   const tileHeight = (span: number) => (cellHeight ? span * cellHeight + (span - 1) * 8 : 0);
 
-  /** Every id in the tree — new tiles must not collide with any of them. */
+  /** Every id in the tree. New tiles must not collide with any of them. */
   const allIds = (tiles: QuickAction[]): string[] =>
     tiles.flatMap((tile) => [tile.id, ...allIds(tile.tiles ?? [])]);
 
@@ -179,7 +179,7 @@ export function ActionsView() {
 
   // Where each tile sits, computed exactly as the widget computes it.
   const { placements, pages } = assignPlacements(tiles, columns, rows);
-  /** Origin cell -> placement, for the tiles on the page this preview shows. */
+  /** The tiles on the page this preview shows, and a lookup from each origin cell ("x,y") to its tile. */
   const onThisPage = placements.filter((entry) => entry.page === 0);
   const placed = new Map(onThisPage.map((entry) => [`${entry.x},${entry.y}`, entry]));
   /** Every cell a tile covers, so no "+" is drawn underneath a wide tile. */

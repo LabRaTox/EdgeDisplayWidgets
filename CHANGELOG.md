@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+These changes come out as 1.9.2 before Christmas.
+
 ### New
 
 - **Your own background pictures and tile opacity.** Under Theme in the
@@ -16,6 +18,15 @@
   °F while the hardware stays in °C. "Same as above" is the default and
   changes nothing. Store widgets that show hardware can follow it with
   `Temperatures.formatSystem()` ([#15](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/15))
+
+### Changed
+
+- Comments in the code reviewed throughout: descriptions that only showed an
+  example or a bare list are now plain sentences that say what the code
+  does, and outdated ones are corrected. Log messages, the installer's
+  warning and the settings window's "no value" mark no longer use a long
+  dash. The widget docs name 1.8.0, not 1.7.5, as the version that brought
+  `bridge.pages` and the page functions.
 
 ### Fixed
 

@@ -14,7 +14,7 @@
 import type { Page, WidgetPlacement } from "../types";
 
 export type Track =
-  /** `2fr`, or `minmax(<min>, 2fr)` when `min` is set. */
+  /** A share of the free space such as `2fr`, written as `minmax(<min>, 2fr)` when `min` is set. */
   | { kind: "fr"; value: number; min?: string }
   | { kind: "px"; value: number }
   /** Anything else, kept verbatim. The kiosk gives it one equal share. */

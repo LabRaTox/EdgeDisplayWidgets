@@ -59,7 +59,7 @@ def _number(path: Path) -> float | None:
 
 
 def pci_name(vendor: str, device: str, ids: Path = PCI_IDS) -> str | None:
-    """`Radeon 610M` for 1002:164e, from the PCI id database.
+    """Look up a card's name by PCI vendor and device id, or None when it is not listed.
 
     The database writes the marketing name in brackets after the chip's code
     name (`Raphael [Radeon 610M]`); that is the one people know. Without
@@ -107,7 +107,10 @@ class AmdCard:
         return _number(self.hwmon / name) if self.hwmon else None
 
     def _labelled(self, prefix: str, label: str) -> float | None:
-        """`temp2_input` when `temp2_label` says `junction`, and so on."""
+        """Read the hwmon input whose label matches, or None.
+
+        For example `temp2_input` when `temp2_label` says `junction`.
+        """
         if not self.hwmon:
             return None
         for path in sorted(self.hwmon.glob(f"{prefix}*_label")):

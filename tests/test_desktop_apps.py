@@ -36,15 +36,15 @@ def test_parse_desktop_strips_field_codes(tmp_path):
 
 
 def test_scan_returns_list():
-    # Smoke test against the real system dirs — must not raise, returns a list.
+    # Smoke test against the real system dirs: must not raise, returns a list.
     apps = scan_desktop_apps()
     assert isinstance(apps, list)
     assert all("name" in a and "exec" in a for a in apps)
 
 
 def test_icon_index_and_resolve(tmp_path, monkeypatch):
-    # A fake icon theme + pixmaps; ensure the index finds them and resolve
-    # maps a name (and absolute path) correctly.
+    # A fake icon theme and a picture outside it: the index finds the theme's
+    # icon, and resolving accepts both a name and an absolute path.
     icons = tmp_path / "icons" / "hicolor" / "64x64" / "apps"
     icons.mkdir(parents=True)
     (icons / "myapp.png").write_bytes(b"x")
@@ -56,7 +56,8 @@ def test_icon_index_and_resolve(tmp_path, monkeypatch):
     import backend.main as m
     monkeypatch.setattr(m, "_icon_index_cache", None)
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    # Point the system root globs at our temp tree by faking the dirs:
+    # XDG_DATA_HOME leads the index to the fake theme; the system themes are
+    # scanned as well.
     orig_build = m.build_icon_index
     idx = orig_build()
     assert idx.get("myapp", "").endswith("hicolor/64x64/apps/myapp.png")

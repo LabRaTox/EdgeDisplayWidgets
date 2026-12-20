@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 from datetime import time
 from pathlib import Path
@@ -46,7 +47,7 @@ def test_shift_visits_every_offset_once_and_steps_one_pixel():
     # Within a lap every move is to a neighbouring pixel, so nothing jumps
     # visibly; only the step from the last back to the first is longer.
     lap = walk[walk.index((-2, -2)):] + walk[: walk.index((-2, -2))]
-    for (x1, y1), (x2, y2) in zip(lap, lap[1:]):
+    for (x1, y1), (x2, y2) in itertools.pairwise(lap):
         assert abs(x1 - x2) + abs(y1 - y2) == 1
 
 

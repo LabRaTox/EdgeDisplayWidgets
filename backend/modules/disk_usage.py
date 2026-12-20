@@ -82,7 +82,7 @@ class DiskUsageModule(Module):
         min_bytes = int(self.min_size_gb * 1024**3)
         for part in partitions:
             # Some mounts (bind mounts, btrfs subvols) report the same device
-            # twice with different mountpoints — keep only the first hit.
+            # twice with different mountpoints; keep only the first hit.
             if part.device and part.device in seen_devices:
                 continue
             try:

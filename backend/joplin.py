@@ -49,7 +49,7 @@ _BOX_TO_MD = re.compile(r"^(\s*)([☐☑]) ", re.M)
 
 
 class JoplinError(Exception):
-    """Something the widget can name: `offline`, `auth` or `refused`."""
+    """A Joplin failure the widget can show, keyed `offline`, `auth` or `refused`."""
 
     def __init__(self, key: str, detail: str = "") -> None:
         super().__init__(f"{key}: {detail}" if detail else key)

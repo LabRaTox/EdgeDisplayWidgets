@@ -5,7 +5,7 @@ The switch in the settings window writes the same units that
 ``disable`` on them. Both paths lead to the same place; whoever used the
 script already sees that state reflected in the switch.
 
-systemd is assumed — the app targets CachyOS and Arch, where it is standard.
+systemd is assumed: every distribution the app installs on uses it.
 What *is* checked is whether a *user instance* is reachable: that depends on
 the session rather than the distribution, and without a bus there would only
 be an incomprehensible error message.
@@ -14,8 +14,8 @@ Deliberately *without* ``--now``: the backend is answering the very request
 that flips the switch, and ``disable --now`` would kill its own process
 mid-response. The switch governs the *next* login, nothing else.
 
-Both units are switched together. Splitting them would offer a state — data
-collection without a display — that nobody asked for, and the kiosk without
+Both units are switched together. Splitting them would offer a state (data
+collection without a display) that nobody asked for, and the kiosk without
 the backend only ever shows its waiting screen.
 """
 
@@ -75,7 +75,7 @@ class AutostartStatus:
     #: Which of the units are installed (~/.config/systemd/user, or the
     #: package's /usr/lib/systemd/user).
     units: list[str]
-    #: Filled when ``supported`` is false — text for the settings window.
+    #: Filled when ``supported`` is false: the reason, shown in the settings window.
     reason: str | None = None
 
     def as_dict(self) -> dict:
@@ -93,7 +93,7 @@ def _installed() -> list[str]:
 
 
 def status() -> AutostartStatus:
-    """Current state — without changing anything."""
+    """Return the current autostart state without changing anything."""
     installed = _installed()
     reason = _unsupported_reason()
     if reason is not None:
@@ -101,7 +101,7 @@ def status() -> AutostartStatus:
             supported=False, enabled=False, units=installed, reason=reason
         )
 
-    # Only "enabled" really means autostart — "linked", "static" and
+    # Only "enabled" really means autostart; "linked", "static" and
     # "disabled" do not. Both units have to be on for the switch to be on:
     # a half-enabled pair would start a kiosk with no backend.
     try:
@@ -140,7 +140,7 @@ def set_enabled(enabled: bool) -> AutostartStatus:
             LOGIN_ENTRY.unlink(missing_ok=True)
         present = _installed()
         if not present:
-            # Nothing to switch off — the goal is already reached.
+            # Nothing to switch off, the goal is already reached.
             return status()
         result = _systemctl("disable", *present)
 
@@ -167,7 +167,7 @@ def kiosk_python() -> str:
 
 
 def _unsupported_reason() -> str | None:
-    """``None`` when it can be switched — otherwise the reason in plain text."""
+    """Return why autostart cannot be switched, in plain text, or ``None`` when it can."""
     try:
         probe = _systemctl("is-system-running")
     except (OSError, subprocess.SubprocessError) as exc:
@@ -214,7 +214,7 @@ def _write_unit(unit: str) -> Path:
 
     uv = shutil.which("uv")
     if uv is None and "__UV__" in text:
-        raise AutostartError("'uv' not found — cannot render the backend unit")
+        raise AutostartError("'uv' not found, cannot render the backend unit")
 
     text = (text.replace("__PROJECT_DIR__", str(ROOT))
             .replace("__UV__", uv or "")

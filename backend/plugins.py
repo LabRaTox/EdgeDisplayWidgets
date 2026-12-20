@@ -51,7 +51,7 @@ class PluginError(Exception):
 
 
 def version_tuple(version: str) -> tuple[int, ...]:
-    """`"1.10.2"` as `(1, 10, 2)`, compared the way the store compares.
+    """Turn a version string into a tuple of numbers, compared the way the store compares.
 
     Digits at the start of each part count, the rest does not: `1.0.0-beta`
     is `1.0.0`. Comparing strings would make `1.10` older than `1.9`.

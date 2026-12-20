@@ -4,9 +4,9 @@
 # identity.
 #
 # Why this is needed when running from a checkout: a Wayland task manager
-# identifies a window by its app id — `edgedash` here — and looks for a
-# matching .desktop file to get the name and the icon from. Installed from the
-# .deb both come along; run out of the repository, neither exists, and the
+# identifies a window by its app id (`edgedash` here) and looks for a
+# matching .desktop file to get the name and the icon from. Installed from a
+# package both come along; run out of the repository, neither exists, and the
 # window shows up in the task list as a question mark.
 #
 # Installs into ~/.local/share, so nothing here needs root and nothing
@@ -22,7 +22,7 @@ ICON_SRC="${PROJECT_DIR}/gui/src-tauri/icons"
 
 # The app id Tauri gives the window, and therefore the base name of both the
 # icon and the .desktop file. It comes from `mainBinaryName` in
-# gui/src-tauri/tauri.conf.json — change one, change the other.
+# gui/src-tauri/tauri.conf.json: change one, change the other.
 APP_ID="edgedash"
 
 BINARY="${PROJECT_DIR}/gui/src-tauri/target/release/${APP_ID}"
@@ -108,7 +108,7 @@ EOF
 log "kiosk window identity written: ${KIOSK_DESKTOP}"
 
 if [ ! -x "$BINARY" ]; then
-    warn "the settings window is not built yet — the entry points at:"
+    warn "the settings window is not built yet, the entry points at:"
     warn "  ${BINARY}"
     warn "build it with: cd gui && npm run tauri build"
 fi

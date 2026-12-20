@@ -1,7 +1,7 @@
 """Top N processes by CPU% (psutil-backed).
 
 `Process.cpu_percent(interval=None)` reports usage since the previous call
-for that Process instance — the first call always returns 0. We prime every
+for that Process instance; the first call always returns 0. We prime every
 existing process on setup and re-prime newcomers each poll, so the widget
 shows realistic numbers from the first frame onwards.
 

@@ -58,8 +58,8 @@ WIDGETS_DIR = ROOT / "widgets"
 STRIP_ITEMS_DIR = ROOT / "shell" / "qml_kiosk" / "qml" / "widgets"
 
 
-# .desktop Exec field codes (https://specifications.freedesktop.org/...) —
-# stripped before turning Exec into an argv list.
+# .desktop Exec field codes (see "The Exec key" in the Desktop Entry
+# Specification), stripped before turning Exec into an argv list.
 _DESKTOP_FIELD_CODES = re.compile(r"%[fFuUdDnNickvm]")
 
 
@@ -105,7 +105,7 @@ _icon_index_cache: dict[str, str] | None = None
 
 
 def build_icon_index() -> dict[str, str]:
-    """Map icon *name* (file stem) → best file path across XDG icon themes.
+    """Map each icon *name* (file stem) to the best file path across XDG icon themes.
 
     Cached after the first build (scanning the theme dirs is the slow part).
     Used to resolve a .desktop ``Icon=`` name to an actual image we can serve.
@@ -207,7 +207,7 @@ def scan_desktop_apps() -> list[dict[str, Any]]:
 
 
 def app_version() -> str:
-    """Single source of truth for the app version — the installed package
+    """Single source of truth for the app version: the installed package
     metadata (i.e. pyproject's ``version``), falling back to the module
     constant when running from a non-installed checkout."""
     try:
@@ -311,7 +311,11 @@ def _secret_paths(module_name: str) -> list[tuple[str, ...]]:
 
 
 def _walk_to_parent(d: dict[str, Any], path: tuple[str, ...]) -> tuple[dict[str, Any] | None, str]:
-    """Descend `path[:-1]` into `d`; return (parent_dict, last_key) or (None, _)."""
+    """Find the dict that holds the last key of `path` inside `d`.
+
+    Returns that dict and the last key, or (None, "") when a step on the way is
+    missing or not a dict.
+    """
     cur: Any = d
     for p in path[:-1]:
         cur = cur.get(p) if isinstance(cur, dict) else None
@@ -331,7 +335,7 @@ def _mask_secrets(dumped: dict[str, Any], module_name: str) -> None:
 def _strip_unchanged_secrets(body: dict[str, Any]) -> None:
     """Drop incoming secret fields still at the mask sentinel, in place.
 
-    A masked value means "the user didn't touch this" — removing it from the
+    A masked value means "the user didn't touch this"; removing it from the
     patch lets the deep-merge keep the currently-stored secret instead of
     overwriting it with literal ``***``.
     """
@@ -372,7 +376,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
 
     Sensitive fields from `quick_actions` (commands, URLs, auth headers) and
     `smart_lights` (API keys, OAuth client secrets) are scrubbed before
-    being exposed — even though the dashboard binds to localhost by default,
+    being exposed. Even though the dashboard binds to localhost by default,
     treating `/api/settings` as a security boundary keeps a future
     `host: 0.0.0.0` flip from leaking tokens.
     """
@@ -385,7 +389,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
                 for a in dumped["actions"] if isinstance(a, dict)
             ]
         # Mask secret fields (API keys, OAuth secrets) declared in each module's
-        # settings schema — even on localhost, treating /api/settings as a
+        # settings schema. Even on localhost, treating /api/settings as a
         # boundary keeps a future host: 0.0.0.0 flip from leaking tokens.
         _mask_secrets(dumped, name)
         modules[name] = dumped
@@ -439,7 +443,7 @@ class RatingPayload(BaseModel):
 
 
 class PagePayload(BaseModel):
-    #: next, previous, first, or show with `index` (from 0).
+    #: One of PAGE_ACTIONS; `show` turns to the page at `index`, counted from 0.
     action: str
     index: int | None = None
 
@@ -628,12 +632,12 @@ def _write_private(path: Path, text: str) -> None:
 
 
 def _quit_dashboard() -> None:
-    """Tray → Quit: take the kiosk down, then ourselves.
+    """Handle Quit in the tray menu: take the kiosk down, then ourselves.
 
     Leaving the kiosk running would park it on its waiting screen forever,
     which reads as a crash rather than as "you switched it off". SIGINT is
     what the unit sends too (`KillSignal=SIGINT`), so uvicorn shuts down the
-    same way it would on `systemctl stop` — cleanly, and with an exit code
+    same way it would on `systemctl stop`: cleanly, and with an exit code
     that keeps `Restart=on-failure` from bringing it straight back.
     """
     logger.info("quit requested from the tray")
@@ -727,12 +731,13 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     # ------------------------------------------------------------- CORS
     #
-    # The kiosk is served from this very origin and needs nothing here. The
-    # settings window is a separate application: inside its Tauri frame the
-    # page lives under `tauri://localhost` (Linux/WebKitGTK also uses
-    # `http://tauri.localhost`), so every call to the backend is cross-origin
-    # and the webview blocks it unless we say otherwise — silently, which
-    # looks exactly like a dead backend from the outside.
+    # The kiosk needs nothing here: it is a Qt window, not a page from
+    # another origin. The settings window is a separate application: inside
+    # its Tauri frame the page lives under `tauri://localhost`
+    # (Linux/WebKitGTK also uses `http://tauri.localhost`), so every call to
+    # the backend is cross-origin and the webview blocks it unless we say
+    # otherwise. It does so silently, which looks exactly like a dead backend
+    # from the outside.
     #
     # Nothing is opened up by this: the server binds 127.0.0.1, so no one
     # outside the machine can reach it in the first place.
@@ -778,7 +783,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if parsed.hostname not in _ALLOWED_HOSTS:
             return False
         # A different port on the same host is a different application. That
-        # matters when the server is reachable from outside — someone else's
+        # matters when the server is reachable from outside: someone else's
         # service on this machine could then relay a request. While we are
         # bound to loopback only, every such origin is by definition a program
         # the user runs themselves, and requiring an exact port match would
@@ -841,7 +846,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/config")
     async def get_config() -> JSONResponse:
-        """Frontend fetches pages, theme, and active modules at boot."""
+        """Version, default theme, pages and running modules, read by the display at start."""
         cfg_now = current_cfg()
         hub_now = current_hub()
         return JSONResponse(
@@ -1015,7 +1020,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/widgets")
     async def get_widgets() -> JSONResponse:
-        """List the widgets declared in widgets/.
+        """List the built-in widgets declared in widgets/, then the installed ones.
 
         Used by the Layout-Editor to populate the 'add widget' picker. Drop
         a new ``<name>.json`` and it appears here.
@@ -1566,7 +1571,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     @app.post("/api/autostart")
     def set_autostart(payload: AutostartPayload) -> JSONResponse:
-        """Body: `{enabled: bool}` — switches both user units together."""
+        """Switch both user units on or off together. Body: `{enabled: bool}`."""
         try:
             state = autostart.set_enabled(payload.enabled)
         except autostart.AutostartUnavailable as exc:
@@ -1579,7 +1584,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/settings")
     async def get_settings() -> JSONResponse:
-        """Editable subset of the config (modules + default_theme + pages)."""
+        """Editable subset of the config, with secrets masked (see `_settings_view`)."""
         return JSONResponse(_settings_view(current_cfg()), headers=_NO_STORE)
 
     @app.get("/api/modules/schema")
@@ -1607,7 +1612,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if not isinstance(body, dict):
             raise HTTPException(status_code=400, detail="expected an object")
 
-        # Secret fields left at the mask sentinel mean "unchanged" — drop them
+        # Secret fields left at the mask sentinel mean "unchanged"; drop them
         # so the deep-merge keeps the stored secret instead of writing "***".
         _strip_unchanged_secrets(body)
         # GET /api/settings scrubs the actions down to id/label/icon, so a
@@ -1709,7 +1714,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         # origin check by hand. Cross-Site WebSocket Hijacking would otherwise
         # let a malicious tab subscribe to the data stream from the same
         # browser profile. The settings window passes this as `tauri.localhost`
-        # (see _ALLOWED_HOSTS) — it needs the socket to know whether the
+        # (see _ALLOWED_HOSTS). It needs the socket to know whether the
         # backend is alive and to hear about settings saved elsewhere.
         origin = ws.headers.get("origin")
         host = ws.headers.get("host")
@@ -1778,7 +1783,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/quick_actions/config")
     async def get_quick_actions_config() -> JSONResponse:
-        """Full quick_actions config — includes commands, URLs, headers, etc.
+        """Full quick_actions config, including commands, URLs and headers.
 
         Distinct from /api/settings (which scrubs these for safety): the
         editor GUI needs the unscrubbed values to round-trip without data
@@ -1865,7 +1870,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     async def run_quick_action(action_id: str) -> JSONResponse:
         """Look up the action by id in the configured allowlist and execute.
 
-        The frontend never sends commands or URLs — only the opaque id. The
+        The frontend never sends commands or URLs, only the opaque id. The
         actual command / URL / headers stay server-side in the config.
         """
         mod = current_hub().modules.get("quick_actions")
@@ -1973,7 +1978,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         app.mount("/vendor", _RevalidatingStaticFiles(directory=str(vendor_dir)),
                   name="vendor")
     else:
-        logger.warning(f"vendor directory not found at {vendor_dir} — icons unavailable")
+        logger.warning(f"vendor directory not found at {vendor_dir}, icons unavailable")
 
     @app.get("/player.html")
     async def player_page() -> Response:
@@ -1995,7 +2000,7 @@ app = create_app()
 
 
 def page_command(args: list[str], port: int) -> int:
-    """`edge-dashboard page next|previous|first|<number>`, for a key binding.
+    """Run `edge-dashboard page next|previous|first|<number>`, for a key binding.
 
     Pages are counted from 1 here, as people count them. Talks to the
     running backend and returns the exit code.

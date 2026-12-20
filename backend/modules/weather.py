@@ -1,4 +1,4 @@
-"""Weather module — Open-Meteo (no API key) with 10-minute cache.
+"""Weather module: Open-Meteo (no API key), polled every 10 minutes.
 
 Resilient by design: any fetch error keeps serving the previous response
 with ``stale: true``, so a transient outage doesn't blank the widget.
@@ -60,7 +60,11 @@ _POSTCODE = re.compile(r"\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d|\d{4,
 
 
 def _place_label(place: dict[str, Any]) -> str:
-    """How a place reads on the tile: "Bloomington, IL", "Mainz, Rhineland-Palatinate"."""
+    """The place as the tile shows it: its name and its state or region.
+
+    US states are shortened to their postal abbreviation ("Bloomington, IL"). The
+    region is left out when it has the same name as the place, as with Berlin.
+    """
     name = place.get("name") or ""
     region = place.get("admin1") or ""
     if place.get("country_code") == "US":
@@ -167,7 +171,11 @@ _LOCAL_LANGUAGE = {
 
 
 def _same_region(a: str, b: str) -> bool:
-    """"Hamburg" and "Freie und Hansestadt Hamburg", "Kanton Zürich" and "Zürich"."""
+    """Whether two state names mean the same region.
+
+    True when either is empty or one contains the other, ignoring case and a
+    leading "Kanton": "Hamburg" matches "Freie und Hansestadt Hamburg".
+    """
     a, b = (x.casefold().removeprefix("kanton ").strip() for x in (a, b))
     return not a or not b or a in b or b in a
 

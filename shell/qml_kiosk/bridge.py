@@ -2,7 +2,8 @@
 
 The kiosk stays a display. It reads the same `config.local.yaml` the rest of
 the system writes, subscribes to the backend's WebSocket, and hands both to
-QML. No state of its own, nothing written back.
+QML. It keeps no state of its own and never writes the config; widgets that
+save something do so through the backend's REST API (see `api`).
 """
 
 from __future__ import annotations
@@ -58,7 +59,7 @@ class Bridge(QObject):
     pagesChanged = Signal()
     themeChanged = Signal()
     onlineChanged = Signal()
-    #: module name, payload. Kept for widgets that listen to it directly.
+    #: The module name and its payload. Kept for widgets that listen to it directly.
     dataArrived = Signal(str, "QVariant")
     #: Only the module name. A payload in a signal is converted to a JS
     #: object for every handler, before the handler can even look at the
@@ -441,7 +442,7 @@ class Bridge(QObject):
         The settings window points an `<svg><use>` at a fragment of the sprite
         and lets CSS colour it. QML draws whole files, so the symbol is cut
         out of the sprite once, with the colour written in, and kept in the
-        cache directory. `app:` icons come from the backend as before.
+        cache directory. `app:` icons are served by the backend's icon route.
         """
         if not icon:
             return ""
@@ -484,9 +485,10 @@ class Bridge(QObject):
     def openVideo(self, url: str) -> None:
         """Play one video in a separate window, in a process of its own.
 
-        The kiosk window has no web view in it. Rather than pulling one in
-        in for the rare video, the player is started here and ends when the
-        window is closed, so nothing of it stays behind.
+        A web view in the kiosk window is only created for a widget that
+        plays inside its tile. Every other video gets the player started
+        here, which ends when its window is closed, so nothing of it stays
+        behind.
         """
         if self._player is not None and self._player.state() != QProcess.NotRunning:
             return

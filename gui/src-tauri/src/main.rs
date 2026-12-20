@@ -3,8 +3,8 @@
 
 fn main() {
     // WebKitGTK's DMABUF renderer takes the window down on a number of Wayland
-    // systems at startup — on this development machine (CachyOS, webkit2gtk-4.1)
-    // reliably with "Error 71 (protocol error) dispatching to Wayland display",
+    // systems at startup. On this development machine (CachyOS, webkit2gtk-4.1)
+    // it failed reliably with "Error 71 (protocol error) dispatching to Wayland display",
     // before anything was drawn. Without that renderer it starts cleanly.
     //
     // Only set when nothing is prescribed: whoever wants the acceleration and

@@ -36,7 +36,7 @@ Item {
     property bool statusError: false
     // The folder whose name is being edited, "" when none.
     property string renaming: ""
-    property string menu: ""                       // "palette", "move" or ""
+    property string menu: ""                       // the open menu: "palette", "move", or "" for none
     property point menuAt: Qt.point(0, 0)
 
     // Open a menu under its button; the right edge lines up with the button's.

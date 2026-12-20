@@ -100,7 +100,7 @@ class PageShortcuts:
         self.language = language
         self.bus: MessageBus | None = None
         self.session = ""
-        #: Request path -> future for its Response signal.
+        #: The future waiting for each Request object's Response signal, by request path.
         self._waiting: dict[str, asyncio.Future] = {}
         self._task: asyncio.Task | None = None
         self._pending: set[asyncio.Task] = set()

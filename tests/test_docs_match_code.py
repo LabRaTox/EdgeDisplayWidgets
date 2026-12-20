@@ -23,7 +23,8 @@ DOCS = READMES + sorted((ROOT / "docs").glob("*.md"))
 sys.path.insert(0, str(ROOT / "shell" / "qml_kiosk"))
 from views import SHARED, view_path  # noqa: E402
 
-#: `| `widget` | `module`, `module` | what it shows |`
+#: A row of a widget table: the widget id in backticks in the first cell, the
+#: modules it uses in the second.
 ROW = re.compile(r"^\| `([a-z_]+)` \| ([^|]+) \|", re.M)
 
 #: A path into the repository, in backticks.
@@ -78,7 +79,8 @@ def test_every_widget_in_a_manifest_can_be_drawn():
     assert not missing, f"no QML view for: {missing}"
 
 
-#: `readonly property var moduleNames: ["a", "b"]`
+#: The `moduleNames` list a QML view declares, as in
+#: `readonly property var moduleNames: ["a", "b"]`; the group is the list's inside.
 MODULE_NAMES = re.compile(r"readonly\s+property\s+var\s+moduleNames\s*:\s*\[([^\]]*)\]")
 
 
@@ -99,7 +101,8 @@ def test_manifest_modules_match_the_view():
         )
 
 
-#: `| `--accent` | what it colours |`, several per cell in places.
+#: A theme variable named in backticks in the docs table, such as `--accent`.
+#: Some cells name several.
 THEME_VAR = re.compile(r"`--([a-z0-9-]+)`")
 
 

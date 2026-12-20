@@ -3,8 +3,8 @@
  *
  * The canonical copy of the configuration lives in the backend, so this store
  * mirrors rather than owns it: every view edits a local draft and posts it,
- * and whatever comes back — from the response or from the `settings` frame on
- * the socket — replaces the mirror. That matters because this window is not
+ * and whatever comes back (from the response or from the `settings` frame on
+ * the socket) replaces the mirror. That matters because this window is not
  * the only writer: the backend also rewrites the config when someone edits
  * the YAML and reloads, and a second window would write it too.
  */
@@ -23,7 +23,7 @@ import type {
 } from "./types";
 
 interface StoreState {
-  /** False until the first successful load — views show nothing before that. */
+  /** False until the first successful load. Views show nothing before that. */
   ready: boolean;
   /** True while the services are being started on our behalf. */
   starting: boolean;

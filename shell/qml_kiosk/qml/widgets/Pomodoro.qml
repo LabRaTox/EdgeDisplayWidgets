@@ -287,7 +287,7 @@ Item {
                        : Qt.rgba(1, 1, 1, 0.06)
         border.width: 1
         border.color: primary ? color : (theme ? theme["card-border"] : "#222222")
-        scale: area.pressed ? 0.97 : 1                           // :active
+        scale: area.pressed ? 0.97 : 1                           // shrinks a little while pressed
         Behavior on scale { NumberAnimation { duration: 80 } }
 
         Text {

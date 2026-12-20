@@ -1,21 +1,21 @@
-"""The app icon — defined once, drawn two ways.
+"""The app icon, defined once and drawn two ways.
 
 The tray icon, the settings window's favicon and the wordmark next to it are
 meant to be the same picture. The geometry therefore lives here as plain
 ratios, and both outputs derive from it:
 
-* :func:`icon_image` draws with Pillow — that is what the tray needs, since
+* :func:`icon_image` draws with Pillow. That is what the tray needs, since
   it hands its icons to the panel as pixmaps over D-Bus.
-* :func:`icon_svg` writes the same rectangles as SVG — that is what the
+* :func:`icon_svg` writes the same rectangles as SVG. That is what the
   settings window needs. ``scripts/make-icon.py`` puts the file in ``gui/``.
 
-The motif: a dashboard grid — two tiles side by side, one wide tile below
+The motif is a dashboard grid: two tiles side by side, one wide tile below
 them, and a sparkline along the bottom. Deliberately *not* the real widget
 layout: at 16 pixels a faithful grid collapses into noise, three tiles and a
 line stay readable.
 
 Body, gradient and corner radius are the same as DECK//SWITCH's icon on
-purpose — the two applications are a pair and should look like one. What
+purpose: the two applications are a pair and should look like one. What
 distinguishes them is only what sits on the body: uneven dashboard tiles
 here, an even key grid there.
 """
@@ -32,7 +32,7 @@ from PIL import Image, ImageDraw
 GRADIENT_TOP = (59, 130, 246)
 GRADIENT_BOTTOM = (139, 92, 246)
 TILE_COLOR = (255, 255, 255)
-#: The sparkline steps back — it is decoration, not a tile.
+#: The sparkline steps back: it is decoration, not a tile.
 LINE_ALPHA = 185
 
 #: With the backend down the icon is desaturated rather than reshaped: the
@@ -42,7 +42,7 @@ OFFLINE_GRAY = (122, 122, 132)
 # -- Geometry (everything as a fraction of the edge length) ----------------
 
 #: Tiles per row, as relative widths. Row one is split in two, row two is a
-#: single wide tile — that asymmetry is the whole motif.
+#: single wide tile. That asymmetry is the whole motif.
 ROW_WEIGHTS = ((1, 1), (1,))
 CASE_RADIUS = 0.24
 #: Distance between the body's edge and the motif.
@@ -67,7 +67,7 @@ def _shapes(size: int) -> tuple[list[tuple[int, int, int, int, int]], tuple]:
     exactly one. Computed in fractions, that gap disappears when drawing and
     the tiles merge into one white block.
 
-    The values are width and height — *not* end coordinates. Pillow draws
+    The values are width and height, *not* end coordinates. Pillow draws
     rectangles inclusive of their end point, so a plain ``x + width`` would
     be one pixel too wide and close the gaps just the same.
     """
@@ -117,7 +117,7 @@ def _mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[in
 
 
 def icon_image(size: int, *, online: bool = True) -> Image.Image:
-    """The icon as an image — for the tray, which sends pixmaps over D-Bus."""
+    """Draw the icon as an image, for the tray, which sends pixmaps over D-Bus."""
     if online:
         top, bottom = GRADIENT_TOP, GRADIENT_BOTTOM
     else:
@@ -125,7 +125,7 @@ def icon_image(size: int, *, online: bool = True) -> Image.Image:
 
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
 
-    # Draw the gradient row by row and mask it with the rounded shape —
+    # Draw the gradient row by row and mask it with the rounded shape:
     # Pillow cannot fill a rounded_rectangle with a gradient.
     gradient = Image.new("RGBA", (size, size))
     pen = ImageDraw.Draw(gradient)
@@ -148,7 +148,7 @@ def icon_image(size: int, *, online: bool = True) -> Image.Image:
         )
 
     # The sparkline is translucent and therefore has to be *blended* onto the
-    # body. ``ImageDraw`` replaces the pixels instead — drawn directly it
+    # body. ``ImageDraw`` replaces the pixels instead; drawn directly it
     # would tear a half-transparent hole through the icon, showing the
     # panel's background through it.
     overlay = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -164,7 +164,7 @@ def icon_image(size: int, *, online: bool = True) -> Image.Image:
 
 
 def icon_svg(size: int = 64) -> str:
-    """The same icon as SVG — source for the favicon and the header logo."""
+    """Return the same icon as SVG text, the source for the favicon and the header logo."""
     tiles, line = _shapes(size)
 
     def rect(x, y, width, height, radius, opacity=1.0) -> str:

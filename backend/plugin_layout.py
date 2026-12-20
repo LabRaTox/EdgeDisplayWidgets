@@ -69,7 +69,7 @@ def plugins_dir() -> Path:
 
 
 def inside(base: Path, relative: object) -> Path | None:
-    """`base / relative`, if that is a file that stays inside `base`."""
+    """Return `base / relative` if that is a file inside `base`, else None."""
     if not isinstance(relative, str) or not relative or relative.startswith("/"):
         return None
     candidate = (base / relative).resolve()

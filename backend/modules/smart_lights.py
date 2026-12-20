@@ -1,4 +1,4 @@
-"""Smart lights aggregator — Govee Developer API + Tuya IoT Cloud.
+"""Smart lights aggregator for the Govee Developer API and Tuya IoT Cloud.
 
 Both providers are wrapped in a small ``LightProvider`` abstraction so the
 module produces one unified ``devices`` list. Each device is namespaced by
@@ -6,7 +6,7 @@ module produces one unified ``devices`` list. Each device is namespaced by
 happen to reuse local IDs.
 
 Credentials live in the per-module config; ``_settings_view`` in ``main.py``
-strips them before exposing settings to the frontend so API keys / secrets
+masks them before exposing settings to the frontend so API keys / secrets
 never travel beyond the backend.
 """
 
@@ -90,7 +90,7 @@ class LightProvider(ABC):
 
 
 class GoveeProvider(LightProvider):
-    """Govee Developer API v1 — https://developer-api.govee.com/v1.
+    """Govee Developer API v1, at https://developer-api.govee.com/v1.
 
     Free tier: ~10 000 requests/day. The module's default 30 s poll keeps
     well under that limit even with a dozen devices.
@@ -207,7 +207,7 @@ def _tuya_sign(
     return sig.hexdigest().upper()
 
 
-# Tuya regional endpoints — pick the one closest to where the Smart Life
+# Tuya regional endpoints. Pick the one closest to where the Smart Life
 # account was created. Most EU users land on EU central.
 TUYA_REGIONS = {
     "eu": "https://openapi.tuyaeu.com",
@@ -218,7 +218,7 @@ TUYA_REGIONS = {
 
 
 class TuyaProvider(LightProvider):
-    """Tuya IoT Cloud — used by Antela, Smart Life, Tuya Smart, and dozens of OEMs."""
+    """Tuya IoT Cloud, used by Antela, Smart Life, Tuya Smart, and dozens of OEMs."""
 
     name = "tuya"
 
@@ -445,7 +445,7 @@ class SmartLightsModule(Module):
     async def poll(self) -> dict[str, Any]:
         merged: list[dict[str, Any]] = []
         errors: dict[str, str | None] = {}
-        # All possible providers — we report 'not configured' for ones the
+        # All possible providers: we report 'not configured' for ones the
         # user hasn't filled in yet, so the widget surface stays honest.
         for name in ("govee", "tuya"):
             provider = self.providers.get(name)
@@ -464,7 +464,7 @@ class SmartLightsModule(Module):
                 errors[name] = f"{type(exc).__name__} {status}" if status else type(exc).__name__
 
         self._meta_by_id = {d["id"]: d.get("_meta", {}) for d in merged}
-        # Strip _meta from the public payload — frontend doesn't need it.
+        # Strip _meta from the public payload; the frontend doesn't need it.
         self._devices = [{k: v for k, v in d.items() if k != "_meta"} for d in merged]
         return {"devices": self._devices, "errors": errors}
 
@@ -479,7 +479,7 @@ class SmartLightsModule(Module):
             return {"ok": False, "error": f"provider '{provider_name}' not configured"}
         meta = self._meta_by_id.get(device_id)
         if meta is None:
-            # First control before the first poll completes — refresh once.
+            # First control before the first poll completes: refresh once.
             await self.poll()
             meta = self._meta_by_id.get(device_id)
         if meta is None:

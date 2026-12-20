@@ -22,8 +22,9 @@ _MINMAX = re.compile(r"minmax\([^,]+,\s*" + _NUM + r"fr\)")
 #: a run of non-space characters. A plain split would cut `minmax(0, 1fr)` in
 #: two and count it as two tracks.
 _TOKEN = re.compile(r"minmax\([^)]*\)|\S+")
-#: `repeat(3, 1fr)`, written out before the tokens are read. The settings
-#: window counts it as three tracks, so the kiosk has to as well.
+#: A `repeat(n, tracks)` call, expanded into n copies of its tracks before the
+#: tokens are read. The settings window counts `repeat(3, 1fr)` as three
+#: tracks, so the kiosk has to as well.
 _REPEAT = re.compile(r"repeat\(\s*(\d+)\s*,\s*((?:[^()]|\([^()]*\))*)\)")
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 from backend.modules.base import Module, SettingField, register_module
 
@@ -16,7 +16,7 @@ NEW_MOON_EPOCH_DAYS = 6.0
 class MoonPhaseModule(Module):
     name = "moon-phase"
     default_interval = 3600.0
-    settings_schema = [
+    settings_schema: ClassVar[list[SettingField]] = [
         SettingField(
             key="southern",
             type="bool",

@@ -5,7 +5,7 @@
  * (menus, window title, banners), and it pulls the *dashboard's* translation
  * file from the backend at startup. Module settings label themselves with
  * keys like `settings.mod.disk_usage.mounts`, which live in
- * frontend/locales/<code>.json — fetching them means a new module's labels
+ * frontend/locales/<code>.json. Fetching them means a new module's labels
  * appear here the moment the backend knows about them, with no second copy to
  * keep in sync.
  *
@@ -38,7 +38,7 @@ function detect(): Language {
       return stored as Language;
     }
   } catch {
-    /* private mode — fall through to the browser's preference */
+    /* Private mode: fall through to the browser's preference. */
   }
   for (const raw of navigator.languages ?? [navigator.language]) {
     const short = String(raw).slice(0, 2).toLowerCase();
@@ -67,7 +67,7 @@ export async function setLanguage(language: Language): Promise<void> {
   try {
     localStorage.setItem(STORAGE_KEY, language);
   } catch {
-    /* not fatal — the choice just won't outlive the window */
+    /* Not fatal: the choice just won't outlive the window. */
   }
   await i18n.changeLanguage(language);
   await loadDashboardStrings(language);

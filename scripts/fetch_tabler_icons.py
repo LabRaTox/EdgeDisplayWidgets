@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Vendor Tabler Icons for the Quick Actions icon picker.
+"""Vendor Tabler Icons for the kiosk and the settings window's icon picker.
 
 Downloads a *pinned* Tabler release and writes two self-hosted assets into
-``frontend/vendor/tabler/`` so the kiosk has no runtime dependency on a CDN
-(same philosophy as the self-hosted emoji-picker):
+``frontend/vendor/tabler/``, so neither window depends on a CDN at run time
+(the emoji picker is self-hosted for the same reason):
 
-    tabler-sprite.svg   the full outline sprite — referenced from the UI via
-                        <use href=".../tabler-sprite.svg#tabler-NAME">
-    icons-index.json    a compact search index: {version, icons:[{n, k}]}
-                        where `n` is the icon name and `k` is a space-joined
-                        keyword blob (name words + tags + category) the picker
-                        filters on.
+    tabler-sprite.svg   the full outline sprite, one <symbol> per icon with
+                        the id `tabler-NAME`. The kiosk reads single symbols
+                        out of it; the settings window puts it into its page
+                        and draws icons with <use href="#tabler-NAME">.
+    icons-index.json    the search index for the picker: a `version` and a
+                        list `icons`, one entry per icon with its name `n`
+                        and `k`, the lowercased words of its name, its tags
+                        and its category joined by spaces.
 
 Re-run after bumping ``TABLER_VERSION`` to update the vendored copy.
 
@@ -38,7 +40,7 @@ OUT_DIR = Path(__file__).resolve().parent.parent / "frontend" / "vendor" / "tabl
 def _fetch(url: str) -> bytes:
     print(f"  GET {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "edge-dashboard-fetch"})
-    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 (pinned host)
+    with urllib.request.urlopen(req, timeout=30) as resp:
         return resp.read()
 
 
@@ -52,7 +54,8 @@ def _build_index(meta_raw: bytes) -> dict:
             continue
         tags = info.get("tags", []) or []
         category = info.get("category", "") or ""
-        # Keyword blob: name (with dashes as spaces) + tags + category, deduped.
+        # The search words: the name with dashes as spaces, the tags and the
+        # category, lowercased and each word only once.
         words = []
         for chunk in [name.replace("-", " "), *tags, category]:
             for w in str(chunk).lower().split():

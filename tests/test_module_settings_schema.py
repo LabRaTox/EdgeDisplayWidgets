@@ -5,7 +5,7 @@ Settings view masks configured secrets, an unchanged (masked) value is kept on
 save, and a freshly typed value overwrites the stored one.
 
 The fixture registers a handful of modules that declare a ``settings_schema``
-and configures them *disabled* — the schema comes from the registered class, so
+and configures them *disabled*: the schema comes from the registered class, so
 the endpoint still exposes it, while the hub skips instantiation (no network).
 """
 

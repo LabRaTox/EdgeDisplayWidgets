@@ -182,8 +182,8 @@ async def test_run_shell_timeout():
 
 @pytest.mark.asyncio
 async def test_shell_uses_argv_no_shell_interpretation():
-    """A literal `$HOME` argument must reach the program unchanged — proving
-    we're not piping through a shell."""
+    """A literal `$HOME` argument must reach the program unchanged, which
+    shows that no shell is involved."""
     mod = QuickActionsModule({
         "actions": [{"id": "echo", "kind": "shell",
                      "command": [sys.executable, "-c",
@@ -308,7 +308,7 @@ async def test_duplicate_ids_pruned_across_tree():
         "actions": [
             {"id": "x", "kind": "shell", "command": ["true"]},
             {"id": "f", "kind": "folder", "tiles": [
-                {"id": "x", "kind": "shell", "command": ["false"]},  # dup → pruned
+                {"id": "x", "kind": "shell", "command": ["false"]},  # same id as above: dropped
                 {"id": "y", "kind": "shell", "command": ["true"]},
             ]},
         ],

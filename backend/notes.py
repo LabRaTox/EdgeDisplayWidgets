@@ -1,4 +1,4 @@
-"""Notes persistence — JSON file under XDG_DATA_HOME.
+"""Notes persistence in a JSON file under XDG_DATA_HOME.
 
 Stores plain-text notes and the folders they are sorted into, one file for
 the whole dashboard. The frontend talks to this via REST (`/api/notes`), not

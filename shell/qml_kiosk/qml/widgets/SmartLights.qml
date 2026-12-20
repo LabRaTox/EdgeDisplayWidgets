@@ -33,7 +33,7 @@ Item {
 
     property string note: ""
     property string errors: ""
-    /** id -> what we last asked for, until the next poll confirms it. */
+    /** What we last asked for, by device id, until the next poll confirms it. */
     property var optimistic: ({})
     /** The device set the cards were built from, to spot a real change. */
     property string deviceKey: ""

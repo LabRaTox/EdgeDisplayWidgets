@@ -21,7 +21,8 @@ def _reset_registry():
 def _make_chip(root: Path, slot: int, chip_name: str, temps: dict[int, tuple[str, int]]) -> None:
     """Build a fake `/sys/class/hwmon/hwmonN` directory.
 
-    `temps` is {idx: (label_or_empty, milli_celsius)}.
+    `temps` maps each temperature input's index to its label (empty for
+    none) and its reading in thousandths of a degree Celsius.
     """
     d = root / f"hwmon{slot}"
     d.mkdir(parents=True)
@@ -82,7 +83,7 @@ async def test_skips_blacklisted_chips(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_returns_unavailable_when_no_hwmon(tmp_path: Path):
-    # Empty directory -> nothing to discover
+    # An empty directory has no chips to discover.
     mod = SensorsModule({"hwmon_root": str(tmp_path)})
     await mod.setup()
     data = await mod.poll()

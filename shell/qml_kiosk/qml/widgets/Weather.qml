@@ -12,8 +12,8 @@ import "../WeatherCodes.js" as Codes
  * than the tile, and shrinks a little before it scrolls; boxes that end up
  * narrower than the tile share its width rather than huddling on the left.
  *
- * The glyph table follows open-meteo's WMO code list, with a night variant
- * for the codes where it matters. The labels come from the locale file, so
+ * The glyphs come from WeatherCodes.js, which follows open-meteo's WMO code
+ * list with a night variant for the codes where it matters. The labels come from the locale file, so
  * the strings stay in one place.
  */
 Item {
@@ -374,7 +374,7 @@ Item {
             }
         }
 
-        Item { Layout.fillHeight: true }           // margin-top: auto on the strips
+        Item { Layout.fillHeight: true }           // pushes the strips to the bottom
 
         // The hourly strip, flickable because the panel is a touchscreen
         ListView {

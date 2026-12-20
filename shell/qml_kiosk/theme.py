@@ -347,8 +347,9 @@ def effects(name: str, themes_dir: pathlib.Path, colours: dict | None = None) ->
         decls = {k: v.strip() for k, v in _DECL.findall(block)}
 
         if rule == "body::after" and "background" in decls:
-            # repeating-linear-gradient(180deg, transparent 0, transparent 2px,
-            #                           colour 2px, colour 3px)
+            # The scanlines are a repeating linear gradient: transparent up to
+            # one stop, the line colour up to the last. The last stop is the
+            # period, the gap between the last two is the line thickness.
             gradient = decls["background"]
             if "repeating-linear-gradient" in gradient:
                 colour_match = _COLOUR.search(gradient)

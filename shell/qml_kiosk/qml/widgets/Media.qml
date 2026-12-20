@@ -94,7 +94,8 @@ Item {
         post("/api/media/shuffle", { enabled: !(payload && payload.shuffle) })
     }
     function cycleLoop() {
-        // None -> Track -> Playlist -> None, as the MPRIS spec orders them.
+        // Steps the repeat mode on: None, Track, Playlist, then None again, in the
+        // order the MPRIS spec gives them.
         var cycle = { "None": "Track", "Track": "Playlist", "Playlist": "None" }
         post("/api/media/loop", { status: cycle[payload ? payload.loop_status : "None"] || "Track" })
     }
@@ -348,8 +349,8 @@ Item {
         border.color: primary ? accent
                     : (toggle && on) ? accent
                                      : (theme ? theme["card-border"] : "#222222")
-        opacity: enabled ? 1 : 0.3                     // button:disabled
-        scale: press.pressed && enabled ? 0.94 : 1     // button:active
+        opacity: enabled ? 1 : 0.3                     // dimmed while disabled
+        scale: press.pressed && enabled ? 0.94 : 1     // shrinks a little while pressed
         Behavior on scale { NumberAnimation { duration: 150 } }
         Behavior on border.color { ColorAnimation { duration: 150 } }
 

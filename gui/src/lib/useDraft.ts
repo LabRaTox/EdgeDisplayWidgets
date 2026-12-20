@@ -6,7 +6,7 @@
  * templates, where a half-typed value is a broken value. So a view edits a
  * draft, and only a deliberate Save reaches the backend.
  *
- * The upstream value can change underneath us — someone edits the YAML, or a
+ * The upstream value can change underneath us: someone edits the YAML, or a
  * second window saves. When that happens and the draft is untouched, we adopt
  * the new value silently; when it is touched, we leave the edit alone rather
  * than throwing away typing nobody asked us to discard.

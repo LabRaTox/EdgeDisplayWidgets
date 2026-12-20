@@ -3,7 +3,7 @@
 //! Deliberately thin: all the logic lives in the Python backend, which runs as
 //! its own process and is reached over HTTP on 127.0.0.1 (see
 //! `backend/main.py`). The same interface therefore runs unchanged in a
-//! browser tab against the same backend — useful while developing, and the
+//! browser tab against the same backend. That is useful while developing, and it is the
 //! reason the kiosk needs no part of this.
 
 use std::collections::HashSet;

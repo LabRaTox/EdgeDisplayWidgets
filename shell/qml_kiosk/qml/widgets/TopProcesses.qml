@@ -69,7 +69,7 @@ Item {
         font.family: root.theme ? root.theme["font-mono"] : "monospace"
     }
     readonly property int cpuWidth: cpuProbe.implicitWidth
-    readonly property int memWidth: memProbe.implicitWidth + 4   // rightPadding
+    readonly property int memWidth: memProbe.implicitWidth + 4   // plus the rows' rightPadding
 
     ColumnLayout {
         anchors.fill: parent

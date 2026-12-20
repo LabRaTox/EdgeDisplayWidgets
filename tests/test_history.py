@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from backend.history import MAX_POINTS, MINUTE, History, extract
 
-
 SYSTEM = {
     "cpu": {"percent": 12.5, "freq_mhz": 3600.0, "count": 32},
     "ram": {"percent": 40.0, "used": 1, "total": 2},

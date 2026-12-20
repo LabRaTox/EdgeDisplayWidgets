@@ -47,7 +47,8 @@ def test_metrics_read_the_tile_rules():
 def test_effects_scanlines_and_glow():
     colours = theme_module.load("cyberpunk", THEMES)
     fx = theme_module.effects("cyberpunk", THEMES, colours)
-    # repeating-linear-gradient(..., transparent 2px, colour 2px, colour 3px)
+    # The scanline gradient is transparent for 2 px and coloured up to 3 px,
+    # so a 1 px line every 3 px.
     assert fx["scanline_period"] == 3.0
     assert fx["scanline_thickness"] == 1.0
     assert fx["glow_blur"] == 12.0
@@ -65,7 +66,8 @@ def test_effects_cut_corner():
 
 def test_effects_offset_shadow():
     fx = theme_module.effects("light", THEMES, theme_module.load("light", THEMES))
-    # box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15)
+    # The light theme's `box-shadow: 0 1px 2px` is a shadow 1 px down with a
+    # 2 px blur.
     assert (fx["glow_dx"], fx["glow_dy"], fx["glow_blur"]) == (0.0, 1.0, 2.0)
 
 

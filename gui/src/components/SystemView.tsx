@@ -12,7 +12,7 @@ import { SaveBar } from "./SaveBar";
  *
  * The autostart switch writes systemd user units and enables them, which is
  * why it saves immediately instead of going through the SaveBar: there is no
- * draft to keep — either the units are enabled or they are not, and the
+ * draft to keep: either the units are enabled or they are not, and the
  * answer comes back from `systemctl`, not from our own state.
  */
 export function SystemView() {

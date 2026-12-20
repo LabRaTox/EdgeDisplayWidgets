@@ -169,7 +169,7 @@ class _Player:
         self.can_prev: bool = True
         self.can_seek: bool = True
         self.shuffle: bool = False
-        self.loop_status: str = "None"  # None | Track | Playlist
+        self.loop_status: str = "None"  # MPRIS LoopStatus: None, Track or Playlist
         self.last_active_ts: float = 0.0
 
 
@@ -178,7 +178,7 @@ class MediaModule(Module):
     name = "media"
     # MPRIS pushes: PlaybackStatus, Metadata and the Can* flags all arrive as
     # PropertiesChanged signals, so the payload goes out the moment it changes.
-    # The only property that never signals is Position — and the widget
+    # The only property that never signals is Position, and the widget
     # extrapolates that from `position_ts` + `rate` on its own. What is left
     # for the clock is a slow correction pass that catches drift and seeks
     # performed by other applications.
@@ -343,7 +343,7 @@ class MediaModule(Module):
         ):
             with contextlib.suppress(Exception):
                 setattr(player, attr, bool(await getattr(iface, getter)()))
-        # Shuffle / LoopStatus are optional in the MPRIS spec — many players
+        # Shuffle / LoopStatus are optional in the MPRIS spec; many players
         # omit them. Failing reads stay at their defaults.
         with contextlib.suppress(Exception):
             player.shuffle = bool(await iface.get_shuffle())
@@ -426,7 +426,7 @@ class MediaModule(Module):
 
     # ---------------------------------------------------------- payload
     async def poll(self) -> dict[str, Any]:
-        """Correction pass — the interesting updates arrive via signals."""
+        """Return the current payload as a correction pass; most updates arrive via signals."""
         return await self._build_payload()
 
     async def _build_payload(self) -> dict[str, Any]:

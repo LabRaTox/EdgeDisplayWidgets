@@ -20,7 +20,7 @@ from loguru import logger
 
 from . import host
 
-#: PCI vendor id -> name used in `display.gpu`.
+#: Maps a PCI vendor id to the name `display.gpu` uses for that maker.
 VENDORS = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel"}
 KIOSK_UNIT = "edge-kiosk.service"
 

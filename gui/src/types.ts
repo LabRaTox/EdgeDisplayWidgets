@@ -26,7 +26,7 @@ export interface SettingField {
   depends_on: Record<string, unknown> | null;
 }
 
-/** Everything under `modules.<name>` — the common keys plus whatever the module adds. */
+/** Everything under `modules.<name>`: the common keys plus whatever the module adds. */
 export interface ModuleSettings {
   enabled: boolean;
   interval: number | null;
@@ -65,7 +65,7 @@ export interface Page {
 
 export interface Settings {
   default_theme: string;
-  /** "auto" | "en" | "de" — see AppConfig.default_language. */
+  /** The kiosk's language: "auto", "en" or "de" (see AppConfig.default_language). */
   default_language: string;
   display: DisplaySettings;
   appearance: AppearanceSettings;
@@ -114,7 +114,7 @@ export interface GpuList {
 }
 
 /**
- * A quick-action tile as `/api/quick_actions/config` returns it — the
+ * A quick-action tile as `/api/quick_actions/config` returns it: the
  * unscrubbed shape, commands and headers included. `/api/settings` deliberately
  * strips those, which is why the editor uses the dedicated endpoint.
  *
@@ -198,7 +198,7 @@ export interface Health {
   clients: number;
 }
 
-/** `/api/widgets` — the available widgets and the variants they declare. */
+/** What `/api/widgets` returns: the available widgets and the variants they declare. */
 export interface WidgetsResponse {
   widgets: string[];
   /** The ones among `widgets` that were installed from the store. */
@@ -211,7 +211,7 @@ export interface WidgetsResponse {
   options: Record<string, SettingField[]>;
 }
 
-/** `/api/autostart` — whether the dashboard starts itself at login. */
+/** What `/api/autostart` returns: whether the dashboard starts itself at login. */
 export interface AutostartStatus {
   /** False when there is no systemd user session to switch anything in. */
   supported: boolean;
@@ -291,7 +291,7 @@ export interface StoreVersion {
 
 export interface StoreEntry {
   slug: string;
-  /** `widget` or `theme`. */
+  /** What the plugin is: `widget` or `theme`. */
   kind: string;
   name: string;
   summary: string;

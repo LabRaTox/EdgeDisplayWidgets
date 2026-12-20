@@ -1,4 +1,4 @@
-"""Heartbeat — proof-of-life producer; doubles as a kiosk connection indicator."""
+"""Heartbeat: a proof-of-life producer that doubles as a kiosk connection indicator."""
 
 from __future__ import annotations
 

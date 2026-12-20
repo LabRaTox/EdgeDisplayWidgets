@@ -158,7 +158,8 @@ Item {
 
     // -- the countdown ------------------------------------------------------------
 
-    // "" none, "pick" choosing, "run" counting, "done" sounding.
+    // What the countdown is doing: "" when there is none, "pick" while the
+    // minutes are chosen, "run" while it counts, "done" while the gong sounds.
     property string countdownState: ""
     property double countdownEnd: 0
     property double countdownTotal: 0

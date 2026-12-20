@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PKGBUILD = (ROOT / "packaging" / "aur" / "PKGBUILD").read_text(encoding="utf-8")
 
-#: pyproject dependency -> the Arch package that provides it.
+#: The Arch package that provides each dependency in pyproject.toml.
 ARCH_PACKAGES = {
     "fastapi": "python-fastapi",
     "uvicorn": "uvicorn",
