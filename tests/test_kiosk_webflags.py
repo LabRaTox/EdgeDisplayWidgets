@@ -97,11 +97,28 @@ def test_cinnamon_keeps_the_window_on_the_card(tmp_path):
 
     drm = _drm(tmp_path, [NVIDIA, AMD])
     mesa = _mesa(tmp_path)
-    env = {"XDG_CURRENT_DESKTOP": "X-Cinnamon"}
+    env = {"XDG_CURRENT_DESKTOP": "X-Cinnamon", "WAYLAND_DISPLAY": "wayland-0"}
     assert choose_gpu(env, nvidia=True, drm=drm, mesa_egl=mesa) is None
-    assert env == {"XDG_CURRENT_DESKTOP": "X-Cinnamon"}
+    assert env == {"XDG_CURRENT_DESKTOP": "X-Cinnamon", "WAYLAND_DISPLAY": "wayland-0"}
     assert choose_gpu(dict(env), nvidia=True, configured="amd", drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
-    assert choose_gpu({"XDG_CURRENT_DESKTOP": "KDE"}, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    kde = {"XDG_CURRENT_DESKTOP": "KDE", "WAYLAND_DISPLAY": "wayland-0"}
+    assert choose_gpu(kde, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+
+
+def test_cinnamon_on_x11_uses_the_other_unit(tmp_path):
+    # The X server takes frames from another unit, Muffin on Wayland does not.
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    mesa = _mesa(tmp_path)
+    x11 = {"XDG_CURRENT_DESKTOP": "X-Cinnamon", "XDG_SESSION_TYPE": "x11", "DISPLAY": ":0"}
+    assert choose_gpu(x11, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    # Through XWayland the window stayed black on the other unit.
+    xwayland = {"XDG_CURRENT_DESKTOP": "X-Cinnamon", "XDG_SESSION_TYPE": "wayland", "QT_QPA_PLATFORM": "xcb"}
+    assert choose_gpu(xwayland, nvidia=True, drm=drm, mesa_egl=mesa) is None
+    # A WAYLAND_DISPLAY left over from a Wayland login does not count on X11.
+    stale = {"XDG_CURRENT_DESKTOP": "X-Cinnamon", "XDG_SESSION_TYPE": "x11", "WAYLAND_DISPLAY": "wayland-0"}
+    assert choose_gpu(stale, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
 
 
 def test_a_unit_can_be_named(tmp_path):

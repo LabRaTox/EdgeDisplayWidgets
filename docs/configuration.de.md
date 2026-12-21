@@ -97,9 +97,10 @@ PC mit NVIDIA-Karte und AMD- oder Intel-Grafik im Prozessor (die meisten Ryzen
 ab der 7000er-Serie, die meisten Intel-Desktop-Chips) lässt `auto` das Fenster
 deshalb auf der Grafik im Prozessor laufen. Gemessen mit einem Twitch-Stream in
 einer Kachel sank die Last damit von etwa 30 % eines Kerns auf 10 %. Auf einem
-PC mit nur einer Einheit ändert `auto` nichts. Unter Cinnamon lässt `auto` das
-Fenster ebenfalls auf der NVIDIA-Karte: Cinnamon kann keine Bilder anzeigen,
-die auf einer zweiten Einheit gezeichnet wurden, und schließt das Fenster.
+PC mit nur einer Einheit ändert `auto` nichts. In der Wayland-Sitzung von
+Cinnamon lässt `auto` das Fenster ebenfalls auf der NVIDIA-Karte: Cinnamon kann
+dort keine Bilder anzeigen, die auf einer zweiten Einheit gezeichnet wurden,
+und schließt das Fenster. Cinnamon unter X11 kann das.
 
 `nvidia` hält das Fenster auf der NVIDIA-Karte, `amd` oder `intel` verlangt
 diese Einheit. Drei Variablen im Kiosk-Dienst (`systemctl --user edit

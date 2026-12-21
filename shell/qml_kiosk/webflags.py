@@ -49,14 +49,29 @@ MESA_EGL = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
 #: Desktops whose compositor cannot show frames drawn on another graphics
 #: unit. Cinnamon's compositor Muffin, in its Wayland session, closes the
 #: window's connection with "failed to import supplied dmabufs", so `auto`
-#: leaves the window on the card there (issue #20, seen on Linux Mint).
+#: leaves the window on the card there (issue #20, seen on Linux Mint). On
+#: X11 the X server takes the frames, and the other unit works there.
 SAME_CARD_DESKTOPS = ("cinnamon",)
+
+
+def on_wayland(environ: MutableMapping[str, str]) -> bool:
+    """Whether the session is a Wayland one, XWayland included.
+
+    Through XWayland the frames reach Muffin the same way, and the window
+    stayed black on the other unit in issue #20. XDG_SESSION_TYPE decides
+    when it is set: the user manager can outlive a Wayland login and still
+    carry its WAYLAND_DISPLAY into an X11 session.
+    """
+    session = environ.get("XDG_SESSION_TYPE", "").lower()
+    if session:
+        return session == "wayland"
+    return bool(environ.get("WAYLAND_DISPLAY"))
 
 
 def same_card_only(environ: MutableMapping[str, str]) -> bool:
     """Whether the desktop needs the window on the card it draws with."""
     desktop = environ.get("XDG_CURRENT_DESKTOP", "").lower()
-    return any(name in desktop for name in SAME_CARD_DESKTOPS)
+    return on_wayland(environ) and any(name in desktop for name in SAME_CARD_DESKTOPS)
 
 
 def has_nvidia() -> bool:

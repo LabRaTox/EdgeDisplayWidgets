@@ -63,8 +63,9 @@ These changes come out as 1.9.2 before Christmas.
 - **Under Cinnamon on Wayland the kiosk crashed at start** on a PC with an
   NVIDIA card and processor graphics. With `display.gpu: auto` it drew on the
   processor graphics, and Cinnamon cannot show frames from a second unit, so
-  it closed the window. `auto` now keeps the window on the NVIDIA card under
-  Cinnamon ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
+  it closed the window. `auto` now keeps the window on the NVIDIA card in
+  Cinnamon's Wayland session. On X11 it stays on the processor graphics
+  ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
 
 ## 1.9.1 · 14 December 2026
 
