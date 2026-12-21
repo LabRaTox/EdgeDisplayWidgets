@@ -362,6 +362,30 @@ Die Gruppe `[edge-dashboard-kiosk]` in `~/.config/kwinrulesrc` hält das
 Fenster aus der Fensterliste heraus. Sie enthält keine Geometrie und wird von
 `scripts/window-rule.sh` geschrieben.
 
+### Gerätemodus
+
+Normalerweise ist der Edge ein Monitor wie jeder andere, und der Kiosk liegt
+als Vollbildfenster darauf. Im Gerätemodus lässt der Desktop den Edge in Ruhe,
+und nur das Dashboard nutzt ihn: Dort öffnet sich kein Fenster, der Mauszeiger
+verirrt sich nicht dorthin, und Touch geht nur an das Dashboard.
+
+Das übernimmt [edgedash-device](https://github.com/rtylerdavis/edgedash-device),
+ein eigenes Projekt. Dessen README nennt die erprobten Systeme. Im
+Einstellungsfenster steht es unter **System**, **Gerätemodus**:
+
+1. **Diesen Rechner prüfen** lädt die Version von edgedash-device, die diese
+   Version von Edge Dash nennt, vergleicht die Prüfsumme und lässt sie den
+   Rechner ansehen. Geändert wird dabei nichts. Kann der Gerätemodus hier nicht
+   laufen, steht der Grund auf der Karte.
+2. **Einrichten** startet den Installer. Der Desktop fragt nach dem Passwort,
+   und der Edge zeigt einen Code, der auf der Karte eingegeben wird. So trifft
+   es nicht aus Versehen einen anderen Bildschirm. Ein Neustart ist nicht
+   nötig.
+3. **Entfernen** macht den Edge wieder zu einem normalen Monitor.
+
+Version und Prüfsumme stehen in `backend/device_mode.py`. Entpackt wird nach
+`~/.cache/edge-dashboard/device-mode/`.
+
 ## Sprachen
 
 Die Texte liegen in `frontend/locales/<code>.json` und werden beim Start

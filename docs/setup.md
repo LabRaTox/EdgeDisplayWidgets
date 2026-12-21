@@ -378,6 +378,29 @@ The `[edge-dashboard-kiosk]` group in `~/.config/kwinrulesrc` keeps the window
 out of the task list. It carries no geometry and is written by
 `scripts/window-rule.sh`.
 
+### Device mode
+
+Normally the Edge is a monitor like any other, with the kiosk as a full-screen
+window on it. In device mode the desktop leaves the Edge alone and only the
+dashboard uses it: no window opens there, the pointer cannot wander onto it,
+and touch goes to the dashboard only.
+
+[edgedash-device](https://github.com/rtylerdavis/edgedash-device) does this, a
+project of its own. Its README lists the tried setups. In the settings window
+it is under **System**, **Device mode**:
+
+1. **Check this computer** downloads the release of edgedash-device that this
+   version of Edge Dash names, compares its checksum and lets it look at the
+   computer. It changes nothing. If device mode cannot work here, the card
+   says why.
+2. **Set up** starts its installer. The desktop asks for the password, and the
+   Edge shows a code to type into the card, so that no other screen is taken
+   by mistake. No restart is needed.
+3. **Remove** turns the Edge back into an ordinary monitor.
+
+`backend/device_mode.py` holds the release's version and checksum. The release
+is unpacked to `~/.cache/edge-dashboard/device-mode/`.
+
 ## Languages
 
 UI strings live in `frontend/locales/<code>.json`, read at boot by the kiosk

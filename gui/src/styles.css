@@ -406,6 +406,40 @@ textarea:disabled {
   color: var(--warn);
 }
 
+/* The device mode card: the installer's own words, and the field for the code. */
+.device-text {
+  max-width: 70ch;
+  white-space: pre-line;
+}
+
+.device-text.ok {
+  color: var(--ok);
+}
+
+.device-actions {
+  margin-top: 8px;
+}
+
+.device-actions:empty {
+  display: none;
+}
+
+.device-log summary {
+  margin-top: 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.device-log pre {
+  margin: 6px 0 0;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 11px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
 .row {
   display: grid;
   grid-template-columns: minmax(160px, 260px) 1fr;

@@ -222,6 +222,58 @@ export interface AutostartStatus {
   reason: string | null;
 }
 
+/** One thing edgedash-device has to say, in English and German. */
+export interface DeviceModeText {
+  id: string;
+  text: Record<string, string>;
+}
+
+/** Its answer to whether device mode can work on this computer. */
+export interface DeviceModeCheck {
+  possible: boolean;
+  installed: boolean;
+  /** Null when it is not installed, or from before the numbered releases. */
+  installed_version: string | null;
+  /** Why it is not possible. */
+  reasons: DeviceModeText[];
+  /** What is untried here, which stops nothing. */
+  notes: DeviceModeText[];
+  /** What an install adds to the system. */
+  packages: { names: string[]; command: string[]; restart: boolean };
+  connector: string | null;
+}
+
+/** An install or uninstall, under way or as it ended. */
+export interface DeviceModeJob {
+  action: "install" | "uninstall";
+  running: boolean;
+  /** Null until it has ended. */
+  ok: boolean | null;
+  id: string;
+  text: Record<string, string> | null;
+  waits_for_code: boolean;
+  /** Counts how often the installer asked for the code. */
+  attempt: number;
+  /** What someone has typed on the Edge itself so far. */
+  digits: string;
+  notes: DeviceModeText[];
+  reasons: DeviceModeText[];
+  /** What went wrong outside the installer. */
+  error: string | null;
+  log: string[];
+}
+
+/** What `/api/device-mode` returns. */
+export interface DeviceModeStatus {
+  /** The edgedash-device release this version of Edge Dash installs. */
+  release: string;
+  /** Null until the release or an installed copy is there to ask. */
+  check: DeviceModeCheck | null;
+  /** The installed copy is older than the release. */
+  update: boolean;
+  job: DeviceModeJob | null;
+}
+
 /** A manifest text: one string, or one per language code. */
 export type Localized = string | Record<string, string>;
 

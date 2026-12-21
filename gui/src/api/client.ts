@@ -16,6 +16,7 @@
 
 import type {
   AutostartStatus,
+  DeviceModeStatus,
   GpuList,
   DeviceStart,
   Health,
@@ -169,6 +170,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ enabled }),
     }),
+
+  /** The Edge as a device of its own. Downloads nothing. */
+  deviceMode: () => request<DeviceModeStatus>("/api/device-mode"),
+  /** Fetches the release first if it is not here yet. */
+  checkDeviceMode: () => request<DeviceModeStatus>("/api/device-mode/check", { method: "POST" }),
+  /** Starts the installer; how it goes is in `deviceMode().job`. */
+  changeDeviceMode: (action: "install" | "uninstall", language: "en" | "de") =>
+    request<unknown>("/api/device-mode", {
+      method: "POST",
+      body: JSON.stringify({ action, language }),
+    }),
+  /** The code the Edge shows. An empty one cancels. */
+  answerDeviceMode: (code: string) =>
+    request<unknown>("/api/device-mode/code", { method: "POST", body: JSON.stringify({ code }) }),
 
   // The store. Every call goes through the backend, which holds the token
   // and does the unpacking; this window never talks to the store itself.
