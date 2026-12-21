@@ -43,6 +43,11 @@ warn() { printf '\033[1;33m!! \033[0m %s\n' "$*" >&2; }
 # turns every text field on the kiosk into a read-only one.
 NO_FOCUS="${EDGE_KIOSK_NO_FOCUS:-0}"
 
+# The dashboard is laid out for the Edge's 2560x720 at scale 1, and where the
+# script can, it sets the Edge to that. EDGE_KIOSK_KEEP_SCALE=1 leaves the
+# Edge's scale alone.
+KEEP_SCALE="${EDGE_KIOSK_KEEP_SCALE:-0}"
+
 # --------------------------------------------------------------- KDE Plasma
 
 apply_kwin() {
@@ -167,6 +172,10 @@ apply_hyprland() {
 apply_hyprland_lua() {
     local dir="$1"
     local module="${dir}/edge-dashboard.lua"
+    local scale_line=""
+    [ "$KEEP_SCALE" = "1" ] ||
+        scale_line='    hl.monitor({ output = monitor.name, mode = "preferred", position = "auto", scale = 1 })
+'
     {
         echo "-- Written by scripts/window-rule.sh. Loaded from hyprland.lua with:"
         echo "--     require(\"edge-dashboard\")"
@@ -185,11 +194,17 @@ apply_hyprland_lua() {
         # matched. Hyprland keeps the binding across replugs, and binding in
         # monitor.added pulls the pointer and the focus to the Edge while the
         # kiosk runs (Omarchy, Hyprland 0.57), so it is bound again only when
-        # the Edge turns up on another connector. The touch node is the
-        # second of the Edge's two input nodes, hence the "-1". The Edge is
-        # also set to scale 1: the dashboard is laid out for its 2560x720,
-        # and Hyprland's "auto" scale picked 1.6 for it (CachyOS).
-        cat <<'LUA'
+        # the Edge turns up on another connector. The Edge has two input
+        # nodes with the same name, and Hyprland adds "-1" to the second.
+        # Which of them is the touch node depends on the order they come up
+        # in: the second on Omarchy, while on another machine the touch node
+        # has the lower event number. So both are bound; the other one takes
+        # no touch input. The Edge is also set to scale 1: the dashboard is
+        # laid out for its 2560x720, and Hyprland's "auto" scale picked 1.6
+        # for it (CachyOS). An omitted mode or position means "preferred" and
+        # "auto" to Hyprland, not "as before", so a setup that places the
+        # Edge itself keeps this line out with EDGE_KIOSK_KEEP_SCALE=1.
+        cat <<LUA
 
 local edge_dashboard_bound
 local function edge_dashboard_edge(monitor)
@@ -203,8 +218,9 @@ local function edge_dashboard_edge(monitor)
         return
     end
     edge_dashboard_bound = monitor.name
-    hl.monitor({ output = monitor.name, mode = "preferred", position = "auto", scale = 1 })
-    hl.device({ name = "wch.cn-touchscreen-1", output = monitor.name })
+${scale_line}    for _, touch in ipairs({ "wch.cn-touchscreen", "wch.cn-touchscreen-1" }) do
+        hl.device({ name = touch, output = monitor.name })
+    end
 end
 if hl.get_monitors then
     for _, monitor in ipairs(hl.get_monitors()) do
@@ -216,7 +232,11 @@ if hl.on then
 end
 LUA
     } > "$module"
-    log "Hyprland Lua rule written: ${module} (the Edge at scale 1, its touchscreen bound to it)"
+    if [ "$KEEP_SCALE" = "1" ]; then
+        log "Hyprland Lua rule written: ${module} (the Edge's touchscreen bound to it, its scale left alone)"
+    else
+        log "Hyprland Lua rule written: ${module} (the Edge at scale 1, its touchscreen bound to it)"
+    fi
 
     if grep -qsE "require[ (]*[\"']edge-dashboard[\"']" "${dir}/hyprland.lua"; then
         if command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1; then

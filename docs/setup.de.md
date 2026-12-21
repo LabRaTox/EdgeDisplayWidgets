@@ -107,22 +107,26 @@ ruft es auf:
 systemctl --user restart edge-kiosk    # gilt für danach geöffnete Fenster
 ```
 
-Unter Plasma 6 und 5 schreibt es eine KWin-Regel, unter Hyprland einen
-Schnipsel in der Syntax der installierten Version (`windowrule` ab 0.53, davor
-`windowrulev2`), der aus `hyprland.conf` eingebunden werden muss (das Skript
-sagt, wie), unter Sway eine `for_window`-Zeile. Mit der Lua-Konfiguration von
-Hyprland (`hyprland.lua`, wie unter Omarchy) schreibt es die Regel stattdessen
-als `~/.config/hypr/edge-dashboard.lua`, die `hyprland.lua` mit
-`require("edge-dashboard")` lädt. Dieses Modul bindet auch den Touchscreen des
-Edge an den Edge, gefunden über seinen Modellnamen; ohne das ordnet Hyprland
-den Touchscreen dem Monitor mit dem Fokus zu, und Tipps auf den Edge landen
-auf dem Hauptbildschirm. Außerdem stellt es den Edge auf Skalierung 1, weil
-das Dashboard für seine 2560x720 ausgelegt ist und ihm die automatische
-Skalierung von Hyprland weniger Platz lässt. Sway kennt kein
-skip-taskbar, dort wird das Fenster nur markiert, damit eine Leiste es
-herausfiltern kann. GNOME auf Wayland bietet dafür nichts. Cinnamon auf
-Wayland ebenfalls nicht, dort steht das Fenster in der Fensterliste der
-Leiste; in einer Cinnamon-Sitzung unter X11 bleibt es draußen.
+Unter Plasma 6 und 5 schreibt es eine KWin-Regel, unter Sway eine
+`for_window`-Zeile. Unter Hyprland schreibt es einen Schnipsel für
+`hyprland.conf`, passend zur installierten Version. Mit der Lua-Konfiguration
+(`hyprland.lua`, etwa unter Omarchy) schreibt es stattdessen das Modul
+`~/.config/hypr/edge-dashboard.lua`. In beiden Fällen sagt das Skript, welche
+Zeile in die Konfiguration gehört.
+
+Das Lua-Modul erledigt zwei Dinge mehr:
+
+- Es ordnet den Touchscreen dem Edge zu. Sonst landen Tipps auf dem Edge auf
+  dem Monitor mit dem Fokus.
+- Es stellt den Edge auf Skalierung 1, denn das Dashboard ist für 2560x720
+  gebaut. Dabei setzt es auch Auflösung und Position auf die Vorgaben von
+  Hyprland. Wer den Edge in der eigenen Konfiguration einrichtet, startet das
+  Skript mit `EDGE_KIOSK_KEEP_SCALE=1` und stellt die Skalierung dort ein.
+
+Nicht überall lässt sich das Fenster ausblenden. Sway kennt das nicht, dort
+wird das Fenster nur markiert, damit eine Leiste es herausfiltern kann. GNOME
+und Cinnamon bieten unter Wayland nichts dafür, das Fenster erscheint in der
+Übersicht oder in der Fensterliste. Unter X11 bleibt es draußen.
 
 `EDGE_KIOSK_NO_FOCUS=1 ./scripts/window-rule.sh` lässt das Fenster zusätzlich
 den Tastaturfokus verweigern, damit eine Berührung des Dashboards die Tastatur

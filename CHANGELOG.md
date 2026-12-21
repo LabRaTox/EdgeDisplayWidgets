@@ -70,14 +70,16 @@ These changes come out as 1.9.2 before Christmas.
   0.55 and later with `hyprland.lua` (Omarchy, for one) load neither
   `hyprland.conf` nor its `windowrule` lines. The script now writes the rule
   as a Lua module there, for `hyprland.lua` to load with
-  `require("edge-dashboard")`
+  `require("edge-dashboard")` ([#21](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/21))
 - **On Hyprland, taps on the Edge landed on the main screen.** The Edge's
   touchscreen names no output, so Hyprland maps it to the focused monitor.
   The Lua module now binds it to the monitor whose description names the
-  Edge, also when the Edge is plugged in later
+  Edge, also when the Edge is plugged in later ([#21](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/21))
 - **On Hyprland the Edge could come up scaled** (1.6 on CachyOS, from its
   automatic scale), which left the dashboard only 1600x450. The Lua module
-  sets the Edge to scale 1
+  sets the Edge to scale 1. That also sets the Edge's mode and position to
+  Hyprland's defaults, so a config that places the Edge itself runs the
+  script with `EDGE_KIOSK_KEEP_SCALE=1` ([#21](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/21))
 
 ## 1.9.1 · 14 December 2026
 
