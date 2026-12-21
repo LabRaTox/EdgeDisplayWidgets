@@ -11,7 +11,9 @@
 #
 # Handled here:
 #   KDE Plasma (KWin)   a window rule in kwinrulesrc
-#   Hyprland            a windowrule snippet, sourced from hyprland.conf
+#   Hyprland            a windowrule snippet, sourced from hyprland.conf, or
+#                       with a Lua config (hyprland.lua, 0.55 on) a Lua module
+#                       for it to require
 #   Sway / i3           a for_window line in a config.d snippet
 #   Cinnamon            nothing it offers under Wayland; a warning
 #   any X11 session     nothing to do, the window already asks for itself
@@ -117,6 +119,14 @@ apply_hyprland() {
     local snippet="${dir}/edge-dashboard.conf"
     [ -d "$dir" ] || mkdir -p "$dir"
 
+    # Hyprland 0.55 brought a Lua config. With hyprland.lua it neither reads
+    # hyprland.conf nor takes the windowrule lines, so the rule is a Lua
+    # module there, which hyprland.lua loads with require.
+    if [ -f "${dir}/hyprland.lua" ]; then
+        apply_hyprland_lua "$dir"
+        return
+    fi
+
     # Hyprland 0.53 replaced `windowrulev2 = effect, class:...` with
     # `windowrule = effect on, match:class ...` and refuses the old form.
     # Older releases do not know the new one, so the version decides.
@@ -151,6 +161,70 @@ apply_hyprland() {
     else
         warn "add this line to ${dir}/hyprland.conf, it is not sourced yet:"
         warn "    source = ${snippet}"
+    fi
+}
+
+apply_hyprland_lua() {
+    local dir="$1"
+    local module="${dir}/edge-dashboard.lua"
+    {
+        echo "-- Written by scripts/window-rule.sh. Loaded from hyprland.lua with:"
+        echo "--     require(\"edge-dashboard\")"
+        echo "hl.window_rule({"
+        echo "    name = \"${RULE_ID}\","
+        echo "    match = { class = \"^(${APP_ID})\$\" },"
+        # Without no_focus the window behaves normally and only stays from
+        # taking the focus when it appears.
+        [ "$NO_FOCUS" = "1" ] && echo "    no_focus = true,"
+        echo "    no_initial_focus = true,"
+        echo "})"
+        # The Edge's touchscreen names no output, so Hyprland maps it to the
+        # focused monitor and a tap on the Edge lands on the main screen. It
+        # is bound to the monitor whose description names the Edge; the
+        # description ends in the serial number, so only the model is
+        # matched. Hyprland keeps the binding across replugs, and binding in
+        # monitor.added pulls the pointer and the focus to the Edge while the
+        # kiosk runs (Omarchy, Hyprland 0.57), so it is bound again only when
+        # the Edge turns up on another connector. The touch node is the
+        # second of the Edge's two input nodes, hence the "-1". The Edge is
+        # also set to scale 1: the dashboard is laid out for its 2560x720,
+        # and Hyprland's "auto" scale picked 1.6 for it (CachyOS).
+        cat <<'LUA'
+
+local edge_dashboard_bound
+local function edge_dashboard_edge(monitor)
+    if not monitor or not monitor.name then
+        return
+    end
+    if not (monitor.description or ""):find("XENEON EDGE", 1, true) then
+        return
+    end
+    if edge_dashboard_bound == monitor.name then
+        return
+    end
+    edge_dashboard_bound = monitor.name
+    hl.monitor({ output = monitor.name, mode = "preferred", position = "auto", scale = 1 })
+    hl.device({ name = "wch.cn-touchscreen-1", output = monitor.name })
+end
+if hl.get_monitors then
+    for _, monitor in ipairs(hl.get_monitors()) do
+        edge_dashboard_edge(monitor)
+    end
+end
+if hl.on then
+    hl.on("monitor.added", edge_dashboard_edge)
+end
+LUA
+    } > "$module"
+    log "Hyprland Lua rule written: ${module} (the Edge at scale 1, its touchscreen bound to it)"
+
+    if grep -qsE "require[ (]*[\"']edge-dashboard[\"']" "${dir}/hyprland.lua"; then
+        if command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1; then
+            log "Hyprland reloaded"
+        fi
+    else
+        warn "add this line to ${dir}/hyprland.lua, it is not loaded yet:"
+        warn "    require(\"edge-dashboard\")"
     fi
 }
 

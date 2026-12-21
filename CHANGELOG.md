@@ -66,6 +66,18 @@ These changes come out as 1.9.2 before Christmas.
   it closed the window. `auto` now keeps the window on the NVIDIA card in
   Cinnamon's Wayland session. On X11 it stays on the processor graphics
   ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
+- **With Hyprland's Lua config the window rule was never read.** Hyprland
+  0.55 and later with `hyprland.lua` (Omarchy, for one) load neither
+  `hyprland.conf` nor its `windowrule` lines. The script now writes the rule
+  as a Lua module there, for `hyprland.lua` to load with
+  `require("edge-dashboard")`
+- **On Hyprland, taps on the Edge landed on the main screen.** The Edge's
+  touchscreen names no output, so Hyprland maps it to the focused monitor.
+  The Lua module now binds it to the monitor whose description names the
+  Edge, also when the Edge is plugged in later
+- **On Hyprland the Edge could come up scaled** (1.6 on CachyOS, from its
+  automatic scale), which left the dashboard only 1600x450. The Lua module
+  sets the Edge to scale 1
 
 ## 1.9.1 · 14 December 2026
 
