@@ -31,7 +31,7 @@ import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
 from display import settings as display_settings  # noqa: E402
 from screens import moved_off, only_screen, pick_screen  # noqa: E402
-from webflags import choose_gpu, hardware_video, has_nvidia, same_card_only  # noqa: E402
+from webflags import choose_gpu, hardware_video, has_nvidia, stays_on_card  # noqa: E402
 
 DEFAULT_WIDTH = 2560
 DEFAULT_HEIGHT = 720
@@ -105,8 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     node = choose_gpu(os.environ, has_nvidia(), configured)
     if node:
         log(f"rendering on {node} (display.gpu: {configured})")
-    elif has_nvidia() and configured == "auto" and same_card_only(os.environ):
-        log("staying on the NVIDIA card: this desktop cannot show frames from another unit")
+    elif has_nvidia() and configured == "auto" and (why := stays_on_card(os.environ)):
+        log(f"staying on the NVIDIA card: {why}")
     web_view = prepare_web_view(node)
     app = QGuiApplication(sys.argv)
     app.setApplicationName("edge-dashboard")

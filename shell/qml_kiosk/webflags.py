@@ -12,7 +12,8 @@ latter by default. Qt and Chromium share one GL context, so the whole window
 moves, not just the video. Measured with a Twitch stream in a tile: about
 30 % of a core on NVIDIA, 10 % on the AMD unit, and less load on the NVIDIA
 card too. Not under Cinnamon, which cannot show frames from a second
-unit (SAME_CARD_DESKTOPS). `display.gpu` in the config (System, Display in
+unit (SAME_CARD_DESKTOPS), and not in device mode with the Edge on the
+NVIDIA card (edge_on_nvidia). `display.gpu` in the config (System, Display in
 the settings window) changes the choice: `nvidia` stays on the card, `amd` or `intel`
 picks that unit. EDGE_KIOSK_GPU in the kiosk service overrides the config.
 
@@ -24,6 +25,7 @@ switches out.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import MutableMapping
 from pathlib import Path
 
@@ -74,6 +76,51 @@ def same_card_only(environ: MutableMapping[str, str]) -> bool:
     return on_wayland(environ) and any(name in desktop for name in SAME_CARD_DESKTOPS)
 
 
+#: PCI vendor id of NVIDIA, as /sys/class/drm/cardN/device/vendor has it.
+NVIDIA_VENDOR = "0x10de"
+#: A connector name such as DP-2 or HDMI-A-1.
+CONNECTOR_NAME = re.compile(r"[A-Za-z]+(-[A-Za-z]+)*-[0-9]+")
+
+
+def edge_on_nvidia(environ: MutableMapping[str, str], drm: Path = Path("/sys/class/drm")) -> bool:
+    """Whether device mode shows the Edge through an NVIDIA card.
+
+    edgedash-device (issue #14) runs the kiosk in cage on a DRM lease and
+    sets EDGE_CONNECTOR in the kiosk service. cage shows the frames on the
+    card the Edge is plugged into. With the Edge on an RTX and the kiosk on
+    the AMD unit, frames from the other unit showed pixel errors whenever
+    the whole window changed, as when the page menu opens its overview. So
+    `auto` keeps the kiosk on the NVIDIA card there.
+    """
+    connector = environ.get("EDGE_CONNECTOR", "").strip()
+    if not CONNECTOR_NAME.fullmatch(connector):
+        return False
+    def unplugged(entry: Path) -> bool:
+        try:
+            return (entry / "status").read_text().strip() != "connected"
+        except OSError:
+            return True
+
+    # Two cards can each have a connector of that name: the one with the
+    # Edge plugged in first.
+    for entry in sorted(drm.glob(f"card*-{connector}"), key=lambda e: (unplugged(e), e.name)):
+        card = entry.name.split("-", 1)[0]
+        try:
+            return (drm / card / "device" / "vendor").read_text().strip() == NVIDIA_VENDOR
+        except OSError:
+            return False
+    return False
+
+
+def stays_on_card(environ: MutableMapping[str, str], drm: Path = Path("/sys/class/drm")) -> str | None:
+    """Why `auto` leaves the window on the NVIDIA card, or None."""
+    if same_card_only(environ):
+        return "this desktop cannot show frames from another unit"
+    if edge_on_nvidia(environ, drm):
+        return "device mode shows the Edge through it"
+    return None
+
+
 def has_nvidia() -> bool:
     return os.path.isdir("/proc/driver/nvidia")
 
@@ -107,8 +154,8 @@ def choose_gpu(
     choice = (environ.get("EDGE_KIOSK_GPU") or configured or "auto").strip().lower()
     if choice == "auto":
         # Only NVIDIA needs it: elsewhere Mesa drives the window already. And
-        # not where the desktop cannot take frames from another unit.
-        candidates = list(GPUS) if nvidia and not same_card_only(environ) else []
+        # not where the frames cannot go to another unit (stays_on_card).
+        candidates = list(GPUS) if nvidia and stays_on_card(environ, drm) is None else []
     else:
         candidates = [choice] if choice in GPUS else []
     # Without Mesa's EGL the window could not start on the other unit.

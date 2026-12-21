@@ -96,7 +96,10 @@ the processor graphics. Measured with a Twitch stream in a tile, that took the
 load from about 30 % of a core to 10 %. On a PC with only one unit `auto`
 leaves everything as it is. In Cinnamon's Wayland session `auto` keeps the
 window on the NVIDIA card as well: Cinnamon cannot show frames drawn on a
-second unit there and closes the window. Cinnamon on X11 can.
+second unit there and closes the window. Cinnamon on X11 can. The same goes
+for device mode with the Edge on the NVIDIA card: the kiosk then stays on
+that card, since frames from the processor graphics showed pixel errors
+there.
 
 `nvidia` keeps the window on the NVIDIA card, `amd` or `intel` asks for that
 unit. Three variables in the kiosk service (`systemctl --user edit

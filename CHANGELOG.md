@@ -66,6 +66,13 @@ These changes come out as 1.9.2 before Christmas.
   it closed the window. `auto` now keeps the window on the NVIDIA card in
   Cinnamon's Wayland session. On X11 it stays on the processor graphics
   ([#20](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/20))
+- **Pixel errors in device mode with the Edge on an NVIDIA card.** With
+  [edgedash-device](https://github.com/rtylerdavis/edgedash-device), the
+  kiosk runs in cage on the card the Edge is plugged into. With
+  `display.gpu: auto` it drew on the processor graphics, and opening the
+  page menu's overview showed pixel errors. `auto` now keeps the kiosk on
+  the NVIDIA card when device mode shows the Edge through it
+  ([#14](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/14))
 - **With Hyprland's Lua config the window rule was never read.** Hyprland
   0.55 and later with `hyprland.lua` (Omarchy, for one) load neither
   `hyprland.conf` nor its `windowrule` lines. The script now writes the rule

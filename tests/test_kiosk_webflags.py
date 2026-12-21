@@ -121,6 +121,35 @@ def test_cinnamon_on_x11_uses_the_other_unit(tmp_path):
     assert choose_gpu(stale, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
 
 
+def test_device_mode_keeps_the_window_on_the_edges_card(tmp_path):
+    # cage on a lease from the RTX showed pixel errors with frames from the
+    # AMD unit (issue #14). With the Edge on the AMD unit, it still moves.
+    from webflags import choose_gpu
+
+    drm = _drm(tmp_path, [NVIDIA, AMD])
+    mesa = _mesa(tmp_path)
+    for card, device in (("card1", "0000:01:00.0"), ("card0", "0000:13:00.0")):
+        (drm / card).mkdir()
+        (drm / card / "device").symlink_to(tmp_path / "devices" / device)
+    (drm / "card1-DP-2").mkdir()
+    (drm / "card0-DP-4").mkdir()
+
+    on_rtx = {"EDGE_CONNECTOR": "DP-2"}
+    assert choose_gpu(on_rtx, nvidia=True, drm=drm, mesa_egl=mesa) is None
+    assert on_rtx == {"EDGE_CONNECTOR": "DP-2"}
+    assert choose_gpu(dict(on_rtx), nvidia=True, configured="amd", drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    on_amd = {"EDGE_CONNECTOR": "DP-4"}
+    assert choose_gpu(on_amd, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+    # The same name on both cards: the one the Edge is plugged into counts.
+    (drm / "card0-DP-2").mkdir()
+    (drm / "card0-DP-2" / "status").write_text("disconnected\n")
+    (drm / "card1-DP-2" / "status").write_text("connected\n")
+    assert choose_gpu({"EDGE_CONNECTOR": "DP-2"}, nvidia=True, drm=drm, mesa_egl=mesa) is None
+    # A name that is no connector, or one that is not there, changes nothing.
+    for odd in ("../card1-DP-2", "*", "DP-9"):
+        assert choose_gpu({"EDGE_CONNECTOR": odd}, nvidia=True, drm=drm, mesa_egl=mesa) == "/dev/dri/renderD129"
+
+
 def test_a_unit_can_be_named(tmp_path):
     from webflags import choose_gpu
 

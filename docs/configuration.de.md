@@ -100,7 +100,9 @@ einer Kachel sank die Last damit von etwa 30 % eines Kerns auf 10 %. Auf einem
 PC mit nur einer Einheit ändert `auto` nichts. In der Wayland-Sitzung von
 Cinnamon lässt `auto` das Fenster ebenfalls auf der NVIDIA-Karte: Cinnamon kann
 dort keine Bilder anzeigen, die auf einer zweiten Einheit gezeichnet wurden,
-und schließt das Fenster. Cinnamon unter X11 kann das.
+und schließt das Fenster. Cinnamon unter X11 kann das. Dasselbe gilt im
+Gerätemodus mit dem Edge an der NVIDIA-Karte: Der Kiosk bleibt dann auf dieser
+Karte, weil Bilder von der Grafik im Prozessor dort Pixelfehler zeigten.
 
 `nvidia` hält das Fenster auf der NVIDIA-Karte, `amd` oder `intel` verlangt
 diese Einheit. Drei Variablen im Kiosk-Dienst (`systemctl --user edit
