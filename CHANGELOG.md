@@ -80,6 +80,17 @@ These changes come out as 1.9.2 before Christmas.
   sets the Edge to scale 1. That also sets the Edge's mode and position to
   Hyprland's defaults, so a config that places the Edge itself runs the
   script with `EDGE_KIOSK_KEEP_SCALE=1` ([#21](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/21))
+- **On KDE Plasma and GNOME, taps on the Edge could land on another screen.**
+  The Edge's touchscreen names no output, so the desktop mapped it to the main
+  monitor or a laptop's own panel. `scripts/window-rule.sh`, which the
+  installer runs, now binds it to the Edge: the touchscreen's target display
+  on Plasma, and on GNOME the Edge's entry in
+  `org.gnome.desktop.peripherals.touchscreen`. A binding already set is left
+  alone ([#22](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/22))
+- **On GNOME the Edge came up at 125 %,** its automatic scale, with the
+  dashboard laid out for 2048x576 and a quarter too large. On Plasma and GNOME
+  `scripts/window-rule.sh` now sets the Edge to 100 %, which GNOME asks to
+  keep. `EDGE_KIOSK_KEEP_SCALE=1` leaves the scale alone ([#22](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/22))
 
 ## 1.9.1 · 14 December 2026
 

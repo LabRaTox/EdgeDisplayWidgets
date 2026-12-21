@@ -15,9 +15,13 @@
 #                       with a Lua config (hyprland.lua, 0.55 on) a Lua module
 #                       for it to require
 #   Sway / i3           a for_window line in a config.d snippet
+#   GNOME               nothing it offers; a warning
 #   Cinnamon            nothing it offers under Wayland; a warning
 #   any X11 session     nothing to do, the window already asks for itself
 #   everything else     a warning, the window will show up in the task list
+#
+# On KDE Plasma and GNOME it also binds the Edge's touchscreen to the Edge
+# and sets the Edge to 100 %, see map_touch_* and scale_* below.
 #
 # Idempotent: the rule has a fixed id and is rewritten on every run. Other
 # rules are left alone.
@@ -265,6 +269,319 @@ apply_sway() {
     command -v swaymsg >/dev/null && swaymsg reload >/dev/null 2>&1 && log "sway reloaded"
 }
 
+# -------------------------------------------------------------- touchscreen
+#
+# The Edge's touchscreen names no output, so the desktop picks one for it,
+# usually the main monitor or a laptop's own panel, and a tap on the Edge
+# lands there. KWin and Mutter are told that it belongs to the Edge. A
+# mapping that is already set, by the user or by an earlier run, is left
+# alone. Both functions only warn when something is missing: the window rule
+# matters more than this.
+
+# The Edge's touch controller, and the model name in the Edge's EDID.
+TOUCH_VENDOR="27c0"
+TOUCH_PRODUCT="0859"
+EDGE_MODEL="XENEON EDGE"
+
+# The connector the Edge is plugged into, such as DP-2: the one whose EDID
+# carries the model name, which it does as plain text.
+edge_connector() {
+    local edid name
+    for edid in /sys/class/drm/card*-*/edid; do
+        if grep -qaF "$EDGE_MODEL" "$edid" 2>/dev/null; then
+            name="${edid%/edid}"
+            name="${name##*/}"
+            echo "${name#card*-}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+kwin_device_prop() {
+    { busctl --user get-property org.kde.KWin "$1" org.kde.KWin.InputDevice "$2" 2>/dev/null |
+        cut -d' ' -f2-; } || true
+}
+
+# After a login KWin binds the touchscreen from what kcminputrc keeps for it,
+# the output's UUID, while outputName reads empty. This prints the connector
+# that kept binding names, found among the UUIDs kscreen-doctor lists, or
+# nothing: no binding kept, no kscreen-doctor, or a screen not connected.
+kwin_saved_output() {
+    local kread name uuid
+    kread=$(command -v kreadconfig6 || command -v kreadconfig5 || true)
+    if [ -z "$kread" ] || ! command -v kscreen-doctor >/dev/null; then
+        return 0
+    fi
+    name=$(kwin_device_prop "$1" name)
+    name="${name#\"}"
+    name="${name%\"}"
+    [ -n "$name" ] || return 0
+    uuid=$("$kread" --file kcminputrc --group Libinput --group "$((16#$TOUCH_VENDOR))" \
+        --group "$((16#$TOUCH_PRODUCT))" --group "$name" --key OutputUuid 2>/dev/null || true)
+    [ -n "$uuid" ] || return 0
+    { kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk -v uuid="$uuid" '$1 == "Output:" && $4 == uuid { print $3; exit }'; } || true
+}
+
+# The touchscreen's target display as KWin has it, without the quotes.
+kwin_output_name() {
+    local name
+    name=$(kwin_device_prop "$1" outputName)
+    name="${name#\"}"
+    echo "${name%\"}"
+}
+
+# Whether Plasma has the connector as one of its screens. An Edge taken out of
+# the desktop as a device (non-desktop, leased) is not one, and KWin takes a
+# binding to it all the same but keeps an empty one, over the one it had.
+# Without kscreen-doctor there is no telling, so it counts as shown.
+kwin_shows_output() {
+    command -v kscreen-doctor >/dev/null || return 0
+    kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk -v connector="$1" '$1 == "Output:" && $3 == connector { found = 1 } END { exit !found }'
+}
+
+# KWin: the touchscreen's target display, the setting System Settings shows
+# under Touchscreen. It is set over KWin's D-Bus interface, as that page does
+# it, so it applies at once and KWin keeps it in kcminputrc.
+map_touch_kwin() {
+    local connector
+    if ! connector=$(edge_connector); then
+        log "touchscreen: the Edge is not connected, so it was not bound; run this script again with it connected"
+        return 0
+    fi
+    if ! kwin_shows_output "$connector"; then
+        log "touchscreen: Plasma does not show the Edge as a screen, so it was not bound; run this script again with the Edge as a monitor"
+        return 0
+    fi
+    local base="/org/kde/KWin/InputDevice" names dev path current saved found=0
+    if ! names=$(busctl --user get-property org.kde.KWin "$base" \
+            org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null); then
+        warn "touchscreen: KWin's input devices could not be read; bind it in System Settings, Touchscreen"
+        return 0
+    fi
+    for dev in $(grep -o 'event[0-9]*' <<< "$names" || true); do
+        path="${base}/${dev}"
+        [ "$(kwin_device_prop "$path" touch)" = "true" ] || continue
+        [ "$(kwin_device_prop "$path" vendor)" = "$((16#$TOUCH_VENDOR))" ] || continue
+        [ "$(kwin_device_prop "$path" product)" = "$((16#$TOUCH_PRODUCT))" ] || continue
+        found=1
+        current=$(kwin_output_name "$path")
+        saved=""
+        [ -n "$current" ] || saved=$(kwin_saved_output "$path")
+        if [ "$current" = "$connector" ]; then
+            log "touchscreen: already bound to the Edge (${connector})"
+        elif [ -n "$current" ] || { [ -n "$saved" ] && [ "$saved" != "$connector" ]; }; then
+            log "touchscreen: bound to ${current:-$saved} already, so it was left alone"
+        elif busctl --user set-property org.kde.KWin "$path" org.kde.KWin.InputDevice \
+                outputName s "$connector" 2>/dev/null &&
+                [ "$(kwin_output_name "$path")" = "$connector" ]; then
+            # Set again when kcminputrc already names the Edge, which
+            # changes nothing there and fills in outputName.
+            if [ "$saved" = "$connector" ]; then
+                log "touchscreen: already bound to the Edge (${connector})"
+            else
+                log "touchscreen bound to the Edge (${connector})"
+            fi
+        else
+            warn "touchscreen: KWin did not take the binding; set it in System Settings, Touchscreen"
+        fi
+    done
+    [ "$found" = "1" ] || log "touchscreen: KWin lists no touchscreen of the Edge, nothing to bind"
+}
+
+# Prints the Edge's entry in Mutter's monitor list as GSettings takes it,
+# ['vendor', 'product', 'serial'], from GetCurrentState as busctl's JSON.
+IFS= read -r -d '' MUTTER_EDGE_SPEC <<'PY' || true
+import json, sys
+
+def quoted(text):
+    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+model = sys.argv[1]
+for monitor in json.load(sys.stdin)["data"][1]:
+    connector, vendor, product, serial = monitor[0]
+    if model in product:
+        print("[" + ", ".join(quoted(t) for t in (vendor, product, serial)) + "]")
+        sys.exit(0)
+sys.exit(1)
+PY
+
+# Mutter: org.gnome.desktop.peripherals.touchscreen names the monitor by
+# vendor, product and serial number, and a connector name does not work
+# there. Mutter reports the three in the form it matches against, so they are
+# taken from it as they are. The serial number goes into the user's own
+# settings and nowhere else: it is not printed, as install output ends up in
+# bug reports.
+map_touch_gnome() {
+    local schema="org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/${TOUCH_VENDOR}:${TOUCH_PRODUCT}/"
+    local spec current
+    if ! command -v gsettings >/dev/null || ! command -v python3 >/dev/null; then
+        warn "touchscreen: gsettings or python3 is missing, so it was not bound to the Edge"
+        return 0
+    fi
+    spec=$( { busctl --user --json=short call org.gnome.Mutter.DisplayConfig \
+                /org/gnome/Mutter/DisplayConfig org.gnome.Mutter.DisplayConfig \
+                GetCurrentState 2>/dev/null |
+            python3 -I -c "$MUTTER_EDGE_SPEC" "$EDGE_MODEL" 2>/dev/null; } || true)
+    if [ -z "$spec" ]; then
+        log "touchscreen: the Edge is not among GNOME's monitors, so it was not bound; run this script again with it connected"
+        return 0
+    fi
+    if ! current=$(gsettings get "$schema" output 2>/dev/null); then
+        warn "touchscreen: GNOME has no touchscreen settings here, so it was not bound to the Edge"
+        return 0
+    fi
+    if [ "$current" = "$spec" ]; then
+        log "touchscreen: already bound to the Edge"
+    elif [[ "${current#@as }" =~ [[:alnum:]] ]]; then
+        log "touchscreen: bound to another monitor already, so it was left alone"
+    elif gsettings set "$schema" output "$spec" 2>/dev/null; then
+        log "touchscreen bound to the Edge"
+    else
+        warn "touchscreen: GNOME did not take the binding"
+    fi
+}
+
+# -------------------------------------------------------------------- scale
+#
+# The dashboard is laid out for the Edge's 2560x720 at 100 %. GNOME picks
+# 125 % for it by itself (Ubuntu, Fedora), which makes it 2048x576 with
+# everything a quarter larger. The Edge is set to 100 % here, on every run:
+# EDGE_KIOSK_KEEP_SCALE=1 (KEEP_SCALE, set at the top) leaves its scale alone.
+
+# Prints the scale of the output named in argv[1] from kscreen-doctor's JSON,
+# or "100" when it is at 100 % already.
+IFS= read -r -d '' KSCREEN_SCALE <<'PY' || true
+import json, sys
+
+for output in json.load(sys.stdin).get("outputs", []):
+    if output.get("name") == sys.argv[1] and output.get("enabled"):
+        scale = float(output.get("scale", 1))
+        print("100" if abs(scale - 1) < 0.001 else f"{round(scale * 100, 1):g}")
+        break
+PY
+
+scale_kwin() {
+    [ "$KEEP_SCALE" = "1" ] && return 0
+    local connector scale
+    connector=$(edge_connector) || return 0
+    if ! command -v kscreen-doctor >/dev/null || ! command -v python3 >/dev/null; then
+        warn "scale: kscreen-doctor or python3 is missing; set the Edge to 100 % in System Settings, Display"
+        return 0
+    fi
+    scale=$( { kscreen-doctor -j 2>/dev/null |
+        python3 -I -c "$KSCREEN_SCALE" "$connector" 2>/dev/null; } || true)
+    if [ -z "$scale" ]; then
+        log "scale: Plasma does not show the Edge as a screen, so its scale was left alone"
+    elif [ "$scale" = "100" ]; then
+        log "scale: the Edge is at 100 % already"
+    elif kscreen-doctor "output.${connector}.scale.1" >/dev/null 2>&1; then
+        log "scale: the Edge set from ${scale} to 100 %"
+    else
+        warn "scale: Plasma did not take 100 % for the Edge; set it in System Settings, Display"
+    fi
+}
+
+# Sets the Edge's logical monitor to scale 1 through Mutter's DisplayConfig,
+# the way GNOME Settings does, and prints what happened as one word: "set
+# <old percentage>", "100", "absent", "mirrored" or "refused". In the logical
+# layout mode the Edge grows by the change, so monitors right of it or below
+# it move along by as much; Mutter checks the result before taking it.
+IFS= read -r -d '' MUTTER_SCALE <<'PY' || true
+import sys
+from gi.repository import Gio, GLib
+
+DEST = "org.gnome.Mutter.DisplayConfig"
+SIDEWAYS = (1, 3, 5, 7)
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+def call(method, args=None, signature=None):
+    params = GLib.Variant(signature, args) if signature else None
+    return bus.call_sync(DEST, "/org/gnome/Mutter/DisplayConfig", DEST, method,
+                         params, None, Gio.DBusCallFlags.NONE, 10000, None).unpack()
+
+
+serial, monitors, logical, props = call("GetCurrentState")
+current, edge, for_lease = {}, None, []
+for spec, modes, monitor_props in monitors:
+    for mode in modes:
+        if mode[6].get("is-current"):
+            current[spec[0]] = mode
+    if sys.argv[1] in spec[2]:
+        edge = spec[0]
+    if monitor_props.get("is-for-lease"):
+        for_lease.append(tuple(spec))
+
+target = next((i for i, lm in enumerate(logical)
+               if any(spec[0] == edge for spec in lm[5])), None)
+if edge is None or target is None or edge not in current:
+    print("absent")
+    sys.exit(0)
+x, y, scale, transform, _primary, specs, _ = logical[target]
+if abs(scale - 1) < 0.001:
+    print("100")
+    sys.exit(0)
+if len(specs) > 1:
+    print("mirrored")
+    sys.exit(0)
+
+width, height = current[edge][1], current[edge][2]
+if transform in SIDEWAYS:
+    width, height = height, width
+mode_logical = props.get("layout-mode", 1) == 1
+old_width, old_height = (round(width / scale), round(height / scale)) if mode_logical else (width, height)
+grow_x, grow_y = width - old_width, height - old_height
+
+layout = []
+for i, (lx, ly, lscale, ltransform, lprimary, lspecs, _) in enumerate(logical):
+    if i == target:
+        lscale = 1.0
+    else:
+        if lx >= x + old_width:
+            lx += grow_x
+        if ly >= y + old_height:
+            ly += grow_y
+    layout.append((lx, ly, lscale, ltransform, lprimary,
+                   [(spec[0], current[spec[0]][0], {}) for spec in lspecs]))
+
+apply_props = {}
+if for_lease:
+    apply_props["monitors-for-lease"] = GLib.Variant("a(ssss)", for_lease)
+if props.get("supports-changing-layout-mode") and "layout-mode" in props:
+    apply_props["layout-mode"] = GLib.Variant("u", props["layout-mode"])
+try:
+    for method in (0, 2):   # verify, then persistent
+        call("ApplyMonitorsConfig", (serial, method, layout, apply_props),
+             "(uua(iiduba(ssa{sv}))a{sv})")
+except GLib.Error:
+    print("refused")
+    sys.exit(0)
+print(f"set {round(scale * 100, 1):g}")
+PY
+
+scale_gnome() {
+    [ "$KEEP_SCALE" = "1" ] && return 0
+    local result
+    if ! command -v python3 >/dev/null || ! python3 -I -c "import gi" 2>/dev/null; then
+        warn "scale: python3 with PyGObject is missing; set the Edge to 100 % in Settings, Displays"
+        return 0
+    fi
+    result=$(python3 -I -c "$MUTTER_SCALE" "$EDGE_MODEL" 2>/dev/null || true)
+    case "$result" in
+        "set "*)
+            log "scale: the Edge set from ${result#set } to 100 %"
+            log "GNOME asks whether to keep the display settings: choose Keep Changes, or it goes back"
+            ;;
+        100)      log "scale: the Edge is at 100 % already" ;;
+        absent)   log "scale: the Edge is not among GNOME's screens, so its scale was left alone" ;;
+        mirrored) log "scale: the Edge mirrors another screen, so its scale was left alone" ;;
+        *)        warn "scale: GNOME did not take 100 % for the Edge; set it in Settings, Displays" ;;
+    esac
+}
+
 # ------------------------------------------------------------------ dispatch
 
 desktop="${XDG_CURRENT_DESKTOP:-}"
@@ -277,8 +594,9 @@ if [ "$session" = "x11" ]; then
     exit 0
 fi
 
+status=0
 case "${desktop,,}" in
-    *kde*|*plasma*)  apply_kwin ;;
+    *kde*|*plasma*)  apply_kwin || status=$?; map_touch_kwin; scale_kwin ;;
     *hyprland*)      apply_hyprland ;;
     *sway*|*i3*)     apply_sway ;;
     *cinnamon*)
@@ -286,6 +604,12 @@ case "${desktop,,}" in
         # on X11. A Cinnamon session on X11 has left above already.
         warn "Cinnamon under Wayland offers no way to keep a window out of the panel's window list."
         warn "The kiosk window will appear there; in a Cinnamon session on X11 it would not."
+        ;;
+    *gnome*)
+        warn "GNOME under Wayland offers no way to keep a window out of the overview."
+        warn "The kiosk window will appear there; on X11 it would not."
+        map_touch_gnome
+        scale_gnome
         ;;
     "")
         warn "no XDG_CURRENT_DESKTOP set, cannot tell which compositor this is."
@@ -296,5 +620,6 @@ case "${desktop,,}" in
         warn "The kiosk window may appear in the task list; on X11 it would not."
         ;;
 esac
+[ "$status" = "0" ] || exit "$status"
 
 log "restart the kiosk for the rule to apply: systemctl --user restart edge-kiosk"
