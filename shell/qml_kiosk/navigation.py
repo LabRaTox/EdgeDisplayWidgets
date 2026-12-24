@@ -29,3 +29,11 @@ def target(action: str, current: int, count: int, index: object = None) -> int |
     if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < count:
         return None
     return index
+
+
+def start_page(pages: list[dict], page_id: object) -> int:
+    """The index of the page with this id, or 0 when it is gone or unset."""
+    for index, page in enumerate(pages):
+        if page_id and page["id"] == page_id:
+            return index
+    return 0

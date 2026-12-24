@@ -2,8 +2,9 @@
 
 The kiosk stays a display. It reads the same `config.local.yaml` the rest of
 the system writes, subscribes to the backend's WebSocket, and hands both to
-QML. It keeps no state of its own and never writes the config; widgets that
-save something do so through the backend's REST API (see `api`).
+QML. It never writes the config; widgets that save something do so through
+the backend's REST API (see `api`). The one thing it keeps itself is the page
+in view, in QSettings, so a restart opens the same page again.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from PySide6.QtCore import (
     QObject,
     QProcess,
     QProcessEnvironment,
+    QSettings,
     QTimer,
     QUrl,
     Signal,
@@ -53,6 +55,11 @@ LOCALES_DIR = ROOT / "frontend" / "locales"
 
 #: For `receivers()`, which wants the signal by its signature.
 SIGNAL_DATA_ARRIVED = "2dataArrived(QString,QVariant)"
+
+#: Where QSettings keeps the id of the page in view.
+PAGE_KEY = "kiosk/page"
+#: How long a page has to stay in view before it is remembered.
+PAGE_SAVE_MS = 1000
 
 
 class Bridge(QObject):
@@ -105,6 +112,16 @@ class Bridge(QObject):
         self._shift_step = 0
         self._shift_due = 0.0
         self._load_config()
+        # Looked up by id, so it survives pages being added or moved.
+        self._start_page = navigation.start_page(self._pages, QSettings().value(PAGE_KEY))
+        self._page = self._start_page
+        # Not saved at once: while the pages are built or torn down, the view
+        # passes through page 0. At exit the timer no longer fires, so the
+        # teardown cannot overwrite the page.
+        self._page_save = QTimer(self)
+        self._page_save.setSingleShot(True)
+        self._page_save.setInterval(PAGE_SAVE_MS)
+        self._page_save.timeout.connect(self._save_page)
         self._url = url or f"ws://127.0.0.1:{self._port}/ws"
 
         # A coarse clock: the night window is minute-exact at best, and the
@@ -250,6 +267,8 @@ class Bridge(QObject):
             self.themeChanged.emit()
         if self._layout() != layout:
             self.pagesChanged.emit()
+            # The same index can be another page now.
+            self._page_save.start()
         if self._display != shown:
             self.displayChanged.emit()
             # A new range or a switched-off shift applies now, not at the
@@ -335,6 +354,20 @@ class Bridge(QObject):
         if index != self._page:
             self._page = index
             self.currentPageChanged.emit()
+            self._page_save.start()
+
+    @Property(int, constant=True)
+    def startPage(self) -> int:
+        """The page to open at start: the one last in view, else the first."""
+        return self._start_page
+
+    def _save_page(self) -> None:
+        if not 0 <= self._page < len(self._pages):
+            return
+        page_id = self._pages[self._page]["id"]
+        store = QSettings()
+        if page_id and store.value(PAGE_KEY) != page_id:
+            store.setValue(PAGE_KEY, page_id)
 
     def navigate(self, action: str, index: object = None) -> None:
         page = navigation.target(action, self._page, len(self._pages), index)

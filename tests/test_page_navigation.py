@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shell" / "qml_kiosk"))
 
-from navigation import target  # noqa: E402
+from navigation import start_page, target  # noqa: E402
 
 from backend import shortcuts  # noqa: E402
 
@@ -35,6 +35,17 @@ from backend import shortcuts  # noqa: E402
 )
 def test_target(action, current, count, index, expected):
     assert target(action, current, count, index) == expected
+
+
+def test_start_page_follows_the_id():
+    pages = [{"id": "home"}, {"id": "media"}, {"id": ""}]
+    assert start_page(pages, "media") == 1
+    assert start_page(pages[::-1], "media") == 1
+    assert start_page([pages[1], pages[0]], "media") == 0   # moved to the front
+    assert start_page(pages, "deleted") == 0
+    assert start_page(pages, None) == 0
+    assert start_page(pages, "") == 0
+    assert start_page([], "home") == 0
 
 
 @pytest.fixture

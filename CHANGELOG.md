@@ -28,6 +28,8 @@ These changes come out as 1.9.2 before Christmas.
 
 ### Changed
 
+- **The display remembers its page.** After a restart it opens the page that
+  was in view last instead of always the first one.
 - Comments in the code reviewed throughout: descriptions that only showed an
   example or a bare list are now plain sentences that say what the code
   does, and outdated ones are corrected. Log messages, the installer's

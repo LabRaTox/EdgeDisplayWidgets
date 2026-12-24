@@ -125,8 +125,8 @@ ApplicationWindow {
         transform: shift
         visible: !win.blackout
         sourceComponent: pagesComponent
-        /** The page that was open, to return to it after the rebuild. */
-        property int wanted: 0
+        /** The page to open: the last one before a restart, or before a rebuild. */
+        property int wanted: bridge.startPage
         onLoaded: item.currentIndex = Math.max(0, Math.min(wanted, item.count - 1))
     }
 

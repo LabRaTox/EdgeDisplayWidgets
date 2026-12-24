@@ -464,8 +464,9 @@ dann die andere Seite geöffnet und das Widget auf eine freie Zelle oder ein
 Feld eingefügt (Rechtsklick, oder `Strg+V`). Ausschneiden entfernt auch das
 Feld; beim Einfügen entsteht wieder eines in derselben Größe, wo sie passt.
 Die Pfeile neben `Seite löschen` oder ein Rechtsklick auf den Reiter einer
-Seite verschieben sie nach links oder rechts. Mit der ersten Seite startet
-der Kiosk.
+Seite verschieben sie nach links oder rechts. Der Kiosk startet mit
+der zuletzt geöffneten Seite, oder mit der ersten, wenn es diese nicht mehr
+gibt.
 
 Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
 es taugt also auch als gewollte Lücke.

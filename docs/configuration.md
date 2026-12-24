@@ -454,7 +454,8 @@ click, or `Ctrl+C` and `Ctrl+X`), open the other page and paste it onto a
 free cell or a space (right click, or `Ctrl+V`). Cut also removes the space;
 paste brings back one of the same size where it fits. The arrows next to
 `Delete page`, or a right click on a page's tab, move a page left or right.
-The first page is the one the kiosk starts on.
+The kiosk starts on the page that was open last, or on the first page if that
+one no longer exists.
 
 A placement with an empty `id` is a space with no widget yet. The kiosk
 leaves it blank, so it also works as a deliberate gap.
