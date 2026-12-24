@@ -37,6 +37,6 @@ pkgbase = edge-dashboard
 	optdepends = joplin-desktop: keep the notes in Joplin (AUR, or the AppImage)
 	optdepends = libnotify: notify-send for quick actions
 	source = edge-dashboard-1.9.2.tar.gz::https://github.com/LabRaTox/EdgeDisplayWidgets/archive/refs/tags/v1.9.2.tar.gz
-	sha256sums = bec7b524fac9e65b3c9e85db662f827e1c88745122d9cb00b404bbee02aab233
+	sha256sums = 8b9765f11f0b86001861c25f6c95660c97b000d55cc5f79924d9683f7179e590
 
 pkgname = edge-dashboard
