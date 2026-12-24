@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-These changes come out as 1.9.2 before Christmas.
+## 1.9.2 · 24 December 2026
 
 ### New
 
