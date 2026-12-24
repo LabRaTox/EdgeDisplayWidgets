@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Steampunk: a moving background.** Behind the pages of the steampunk theme
+  brass gears turn, a small steam engine runs, gauges tremble and steam rises
+  from the pipes, in a loop without a visible seam. The tiles are darker, so
+  text stays readable over it. The film stands still in the night window, and
+  your own background pictures replace it. Measured on a Ryzen 9 7950X3D it
+  costs the display about two points of one processor core where the graphics
+  card decodes the film, and more where it cannot.
+
 ## 1.9.2 · 24 December 2026
 
 ### New

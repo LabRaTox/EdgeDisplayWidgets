@@ -38,7 +38,9 @@ cd gui && npm run build                   # type check and build the frontend
   pointing at a temporary folder and a different port. Do not stop, restart or kill the user's
   running services unless asked.
 * **No continuous animation in the kiosk.** Every moving surface redraws the
-  whole window and costs about 20 CPU points.
+  whole window and costs about 20 CPU points. The one exception is the film
+  behind the steampunk theme (`BackgroundVideo.qml`): 24 frames per second,
+  decoded by the graphics card, measured at about 2 points.
 * **Texts in both languages.** Every visible string goes into
   `frontend/locales/de.json` and `en.json` (store plugins: their own
   `locales/`). Docs exist as `*.md` and `*.de.md`; change both.

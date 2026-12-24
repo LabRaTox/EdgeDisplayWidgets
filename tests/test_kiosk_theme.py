@@ -107,3 +107,18 @@ def test_every_shipped_theme_parses():
         fx = theme_module.effects(path.stem, THEMES, colours)
         assert set(fx) == set(theme_module.NO_EFFECTS)
         assert theme_module.metrics(path.stem, THEMES)["tile_radius"] >= 0
+
+
+def test_a_film_lies_next_to_the_stylesheet(tmp_path):
+    (tmp_path / "brass.css").write_text(":root{}")
+    (tmp_path / "plain.css").write_text(":root{}")
+    (tmp_path / "brass.mp4").write_bytes(b"film")
+    assert theme_module.video("brass", tmp_path) == (tmp_path / "brass.mp4").as_uri()
+    assert theme_module.video("plain", tmp_path) == ""
+
+
+def test_a_film_name_is_no_path(tmp_path):
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "other.mp4").write_bytes(b"film")
+    assert theme_module.video("../other", tmp_path / "themes") == ""
+    assert theme_module.video("", tmp_path / "themes") == ""

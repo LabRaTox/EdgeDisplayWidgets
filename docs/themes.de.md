@@ -68,6 +68,15 @@ Deckkraft liest sich frontal gut und verschwindet bei 30 Grad.
 **Die Anzeige ist 2560x720.** Kacheln sind breit und flach. Ein Theme, das
 vertikal Luft hinzufügt, nimmt sie den Diagrammen weg.
 
+**Ein Film hinter den Seiten.** Ein Video neben dem Stylesheet mit demselben
+Namen, etwa `steampunk.mp4` neben `steampunk.css`, läuft ohne Ton und in
+Schleife hinter den Seiten. Das geht nur bei mitgelieferten Designs, ein Design
+aus dem Store bringt Bilder mit. Nimm 2560x720 und H.264, das letzte Bild muss
+in das erste übergehen. Halte das Video dunkel, die Kacheln brauchen eine
+Deckkraft von etwa 0,8. Jedes Bild zeichnet das ganze Fenster neu, 24 Bilder pro
+Sekunde reichen deshalb. Im Nachtfenster steht der Film still, und eigene Bilder
+ersetzen ihn.
+
 **Animationen bleiben in der Datei.** Der Kiosk setzt keine um, ein
 pulsierender Rand bewegt sich auf dem Display also nicht. Das ist Absicht:
 eine Fläche, die sich dauernd bewegt, kostet auf diesem Rechner rund zwanzig

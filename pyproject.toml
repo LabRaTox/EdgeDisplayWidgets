@@ -42,6 +42,8 @@ packages = ["backend"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# The Blender scene behind steampunk.mp4: a tool run by hand, written compactly.
+extend-exclude = ["scripts/steampunk-video"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

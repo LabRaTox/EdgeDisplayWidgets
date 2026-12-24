@@ -64,6 +64,27 @@ ApplicationWindow {
         page: deck.item ? deck.item.currentIndex : deck.wanted
     }
 
+    // A theme's film, in the same place. It stands still in the night window.
+    Loader {
+        id: film
+        anchors.fill: parent
+        transform: shift
+        visible: !win.blackout
+        function reload() {
+            if (bridge.video === "") source = ""
+            else setSource("BackgroundVideo.qml", { source: bridge.video })
+        }
+        property string shown: bridge.video
+        onShownChanged: reload()
+        Component.onCompleted: reload()
+        Binding {
+            target: film.item
+            when: film.item !== null
+            property: "playing"
+            value: win.visible && !win.dark
+        }
+    }
+
     /*
      * No decoration: this is a display, not a window anyone moves around.
      *

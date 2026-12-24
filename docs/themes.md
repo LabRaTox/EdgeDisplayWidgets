@@ -67,6 +67,14 @@ fine straight on and disappears at 30 degrees.
 **The display is 2560x720.** Widgets are wide and short. A theme that adds
 vertical padding eats the space the charts need.
 
+**A film behind the pages.** A video next to the stylesheet with the same name,
+such as `steampunk.mp4` beside `steampunk.css`, plays behind the pages without
+sound and in a loop. This works for built-in themes only, a store theme brings
+pictures. Make it 2560x720, H.264, with a last frame that leads into the first,
+and keep it dark: the tiles need an opacity of about 0.8. Every frame redraws
+the whole window, so 24 frames per second are enough. The film stands still in
+the night window, and the user's own pictures replace it.
+
 **Animations stay in the file.** The kiosk runs none of them, so a pulsing
 border does not move on the display. That is deliberate: a surface that keeps
 moving costs about twenty points of CPU on this machine, for something nobody

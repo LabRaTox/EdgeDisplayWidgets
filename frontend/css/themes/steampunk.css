@@ -16,7 +16,7 @@
   --card-bg:
     radial-gradient(ellipse at top right, rgba(212, 165, 116, 0.06), transparent 50%),
     radial-gradient(ellipse at bottom left, rgba(139, 58, 58, 0.05), transparent 60%),
-    rgba(40, 26, 22, 0.7);
+    rgba(34, 22, 18, 0.88);   /* dunkel genug für kleinen Text über steampunk.mp4 */
   --card-border: rgba(212, 165, 116, 0.25);
   --font-ui: "Garamond", "Cormorant Garamond", "EB Garamond", Georgia, serif;
   --font-mono: ui-monospace, "JetBrains Mono", monospace;

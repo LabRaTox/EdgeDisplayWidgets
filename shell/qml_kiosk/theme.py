@@ -244,6 +244,15 @@ def wallpapers(name: str) -> list[str]:
     return [path.as_uri() for path in plugin.wallpaper_files] if plugin is not None else []
 
 
+def video(name: str, themes_dir: pathlib.Path) -> str:
+    """The film a built-in theme lays behind the pages, as a URL, or "".
+
+    It lies next to the stylesheet under the same name: `steampunk.mp4`.
+    """
+    path = themes_dir / f"{name}.mp4"
+    return path.as_uri() if SAFE_NAME.match(name or "") and path.is_file() else ""
+
+
 def own_wallpapers(appearance: object) -> list[str]:
     """The user's own pictures from the config's `appearance` block, as URLs."""
     if not isinstance(appearance, dict):

@@ -99,6 +99,7 @@ class Bridge(QObject):
         self._fonts: set[str] = set()
         self._theme: dict = {}
         self._wallpapers: list = []
+        self._video = ""
         self._online = False
         self._retry_ms = 500
         #: The video player, while one is running, and the output it uses.
@@ -209,6 +210,7 @@ class Bridge(QObject):
         appearance = cfg.get("appearance") or {}
         self._wallpapers = (theme_module.own_wallpapers(appearance)
                             or theme_module.wallpapers(name))
+        self._video = "" if self._wallpapers else theme_module.video(name, THEMES_DIR)
         if isinstance(appearance, dict) and appearance.get("tile_opacity") is not None:
             self._theme["card-bg"] = theme_module.with_opacity(
                 self._theme["card-bg"], appearance["tile_opacity"], self._theme["bg"])
@@ -242,7 +244,7 @@ class Bridge(QObject):
         self._pages, self._pin = grid.split_pin(pages)
 
     def _look(self) -> tuple:
-        return (self._theme, self._metrics, self._effects, self._wallpapers)
+        return (self._theme, self._metrics, self._effects, self._wallpapers, self._video)
 
     def _layout(self) -> tuple:
         # The view versions belong to it: an updated store widget has to be
@@ -409,6 +411,11 @@ class Bridge(QObject):
     def wallpapers(self):
         """Pictures behind the pages, one per page in turn. Empty for most themes."""
         return self._wallpapers
+
+    @Property(str, notify=themeChanged)
+    def video(self):
+        """The film behind the pages, or "". The user's own pictures replace it."""
+        return self._video
 
     @Property("QVariant", notify=themeChanged)
     def metrics(self):
