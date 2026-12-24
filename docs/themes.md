@@ -10,7 +10,8 @@ cp frontend/css/themes/clean.css frontend/css/themes/mytheme.css
 
 Pick it under **Design** in the settings window, or set `default_theme:
 mytheme` in the config. No restart, the display switches over as soon as the
-setting is saved.
+setting is saved. Changes to the file of the theme in use show up right away
+as well, so a program can write a theme that follows the desktop's colours.
 
 ## What a theme actually is
 

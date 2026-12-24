@@ -10,7 +10,9 @@ cp frontend/css/themes/clean.css frontend/css/themes/meintheme.css
 
 Auswählen unter **Design** im Einstellungsfenster, oder `default_theme:
 meintheme` in der Konfiguration. Kein Neustart, die Anzeige wechselt, sobald
-gespeichert ist.
+gespeichert ist. Auch Änderungen an der Datei des gewählten Themes erscheinen
+sofort. So kann ein Programm ein Theme schreiben, das den Farben des Desktops
+folgt.
 
 ## Was ein Theme ist
 

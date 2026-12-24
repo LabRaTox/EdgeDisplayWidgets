@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New
+
+- **A theme's file can change while it is in use.** The display watches the
+  stylesheet of the current theme and shows a change right away. A program
+  that follows the desktop's colours can write a theme this way, and working
+  on a theme needs no switching back and forth. Built by
+  [James Smith](https://github.com/JimiSmith).
+
 ### Changed
 
 - **Steampunk: a moving background.** Behind the pages of the steampunk theme
