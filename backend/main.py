@@ -19,7 +19,7 @@ from copy import deepcopy
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import yaml
@@ -28,9 +28,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import autostart, gpus, host, plugin_layout, plugins, store, wallpapers
+from . import autostart, device_mode, gpus, host, plugin_layout, plugins, store, wallpapers
 from .config import AppConfig, ModuleConfig, load_config
 from .hub import Hub
 from .joplin import JoplinError
@@ -428,6 +428,18 @@ class AutostartPayload(BaseModel):
     enabled: bool
 
 
+class DeviceModePayload(BaseModel):
+    action: Literal["install", "uninstall"]
+    #: For the words under the code on the Edge itself.
+    language: Literal["en", "de"] = "en"
+
+
+class DeviceModeCodePayload(BaseModel):
+    #: What the Edge shows, or nothing to cancel. One line of digits: it
+    #: goes to the installer's input as it is.
+    code: str = Field(pattern=r"^[0-9]{0,6}$")
+
+
 class InstallPayload(BaseModel):
     slug: str
     version: str = ""
@@ -687,6 +699,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     logger.info(f"loaded config from {cfg_path}")
 
     hub = Hub(cfg)
+    device = device_mode.DeviceMode()
 
     # The tray icon is opt-in through the environment rather than the config,
     # because it must not appear when the app is merely constructed: the test
@@ -1581,6 +1594,50 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 status_code=500, detail=f"autostart could not be switched: {exc}"
             ) from exc
         return JSONResponse(state.as_dict(), headers=_NO_STORE)
+
+    # ----------------------------------------------------------- Device mode
+    #
+    # Plain functions as above: the check runs a program, and the first one
+    # may download it.
+
+    @app.get("/api/device-mode")
+    def get_device_mode() -> JSONResponse:
+        """The Edge as a device of its own: the check, and an install under way.
+
+        Downloads nothing; `check` is null until the release is here.
+        """
+        try:
+            return JSONResponse(device.status(), headers=_NO_STORE)
+        except device_mode.DeviceModeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.post("/api/device-mode/check")
+    def check_device_mode() -> JSONResponse:
+        """Fetch the release if it is not here yet, and ask it."""
+        try:
+            device_mode.fetch()
+            return JSONResponse(device.status(), headers=_NO_STORE)
+        except device_mode.DeviceModeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.post("/api/device-mode")
+    def change_device_mode(payload: DeviceModePayload) -> JSONResponse:
+        """Start the installer. Body: `{action: "install" | "uninstall", language}`.
+        How it goes is in `job` of `GET /api/device-mode`."""
+        try:
+            device.start(payload.action, payload.language)
+        except device_mode.DeviceModeBusy as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return JSONResponse({"job": device.job()}, headers=_NO_STORE)
+
+    @app.post("/api/device-mode/code")
+    def answer_device_mode(payload: DeviceModeCodePayload) -> JSONResponse:
+        """The code the Edge shows, for the installer. Empty cancels."""
+        try:
+            device.answer(payload.code)
+        except device_mode.DeviceModeBusy as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return JSONResponse({"job": device.job()}, headers=_NO_STORE)
 
     @app.get("/api/settings")
     async def get_settings() -> JSONResponse:

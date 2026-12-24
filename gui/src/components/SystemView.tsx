@@ -5,6 +5,7 @@ import { ApiError, api } from "../api/client";
 import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { AutostartStatus, DisplaySettings, Gpu, GpuList, Units } from "../types";
+import { DeviceModeCard } from "./DeviceModeCard";
 import { SaveBar } from "./SaveBar";
 
 /**
@@ -90,6 +91,7 @@ export function SystemView() {
         )}
       </div>
 
+      <DeviceModeCard />
       <DisplayCard />
     </div>
   );
