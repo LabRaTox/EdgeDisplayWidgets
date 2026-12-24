@@ -172,8 +172,11 @@ def _first_colour(value: str) -> str:
     gradient's first stop is close enough that the difference is not visible
     against the background, and it keeps the parser from needing to
     understand CSS gradients.
+
+    Of several layers the last is the ground the others lie on; steampunk
+    puts two faint glows over its colour.
     """
-    value = value.strip()
+    value = _split_top(value)[-1].strip() if "gradient(" in value else value.strip()
     if value.startswith("linear-gradient"):
         inner = re.findall(r"(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8})", value)
         return _rgba_to_hex(inner[0]) if inner else "#00000000"
@@ -248,28 +251,41 @@ def own_wallpapers(appearance: object) -> list[str]:
     return own_pictures.uris(appearance.get("wallpapers"))
 
 
-def with_opacity(colour: str, percent: object) -> str:
-    """A QML colour with its alpha set to `percent`, the hue left alone.
+def _channels(colour: str) -> tuple[int, int, int, int] | None:
+    """Alpha, red, green, blue of `#AARRGGBB`, `#RRGGBB` or `#RGB`, else None."""
+    digits = colour[1:] if colour.startswith("#") else ""
+    if not re.fullmatch(r"[0-9a-fA-F]+", digits):
+        return None
+    if len(digits) == 3:
+        digits = "".join(c * 2 for c in digits)
+    if len(digits) == 6:
+        digits = "ff" + digits
+    if len(digits) != 8:
+        return None
+    a, r, g, b = (int(digits[i:i + 2], 16) for i in (0, 2, 4, 6))
+    return a, r, g, b
 
-    Takes what `load()` hands out: `#AARRGGBB`, or `#RRGGBB` and `#RGB` from
-    a theme that wrote plain hex. Anything else, a colour name say, is left
-    as it is rather than guessed at. `percent` outside 0 to 100 or not a
-    number also leaves the colour alone.
+
+def with_opacity(colour: str, percent: object, ground: str) -> str:
+    """The tile colour as it looks on the theme's `ground`, at `percent` alpha.
+
+    Most themes paint their tiles as a thin tint: clean is white at 3 %, which
+    reads as a slightly lighter ground. Raising the alpha of that tint would
+    turn the tiles white, so it is laid over the ground first and the result,
+    the colour one sees, gets the alpha.
+
+    Takes what `load()` hands out. A colour that is no hex, a name say, is
+    left as it is rather than guessed at, and so is one with a `percent`
+    outside 0 to 100 or not a number.
     """
     if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 <= percent <= 100:
         return colour
-    hex_digits = colour[1:] if colour.startswith("#") else ""
-    if not re.fullmatch(r"[0-9a-fA-F]+", hex_digits):
+    tint, under = _channels(colour), _channels(ground)
+    if tint is None or under is None:
         return colour
-    if len(hex_digits) == 3:
-        rgb = "".join(c * 2 for c in hex_digits)
-    elif len(hex_digits) == 6:
-        rgb = hex_digits
-    elif len(hex_digits) == 8:
-        rgb = hex_digits[2:]
-    else:
-        return colour
-    return f"#{int(percent * 255 / 100 + 0.5):02x}{rgb.lower()}"
+    share = tint[0] / 255
+    seen = (int(t * share + u * (1 - share) + 0.5) for t, u in zip(tint[1:], under[1:], strict=True))
+    return "#" + "".join(f"{v:02x}" for v in (int(percent * 255 / 100 + 0.5), *seen))
 
 
 def font_files(name: str) -> list[pathlib.Path]:

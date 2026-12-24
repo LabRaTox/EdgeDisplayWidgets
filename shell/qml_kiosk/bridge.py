@@ -211,7 +211,7 @@ class Bridge(QObject):
                             or theme_module.wallpapers(name))
         if isinstance(appearance, dict) and appearance.get("tile_opacity") is not None:
             self._theme["card-bg"] = theme_module.with_opacity(
-                self._theme["card-bg"], appearance["tile_opacity"])
+                self._theme["card-bg"], appearance["tile_opacity"], self._theme["bg"])
         self._load_locale(cfg.get("default_language", "auto"))
         self._display = display_module.settings(
             cfg.get("display"), (cfg.get("modules") or {}).get("weather"))

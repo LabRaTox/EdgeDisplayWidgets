@@ -149,8 +149,8 @@ appearance:
 the theme's apply. The names are copies the settings window keeps in
 `~/.local/share/edge-dashboard/wallpapers/` (`EDGE_WALLPAPERS_DIR` moves the
 folder). A picture added there is shown at once, and removing it deletes the
-copy. `tile_opacity` sets the alpha of the theme's `--card-bg`, the colour
-stays the theme's.
+copy. `tile_opacity` keeps the tile colour as the theme shows it, its
+`--card-bg` laid over its `--bg`, and sets how opaque that is.
 
 ## Module configuration
 

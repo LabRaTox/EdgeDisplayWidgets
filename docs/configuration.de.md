@@ -152,8 +152,8 @@ appearance:
 die des Designs. Die Namen sind Kopien, die das Settings-Fenster in
 `~/.local/share/edge-dashboard/wallpapers/` ablegt (`EDGE_WALLPAPERS_DIR`
 verlegt den Ordner). Ein hinzugefügtes Bild erscheint sofort, beim Entfernen
-wird die Kopie gelöscht. `tile_opacity` setzt den Alphawert von `--card-bg`
-aus dem Design, die Farbe bleibt die des Designs.
+wird die Kopie gelöscht. `tile_opacity` behält die Kachelfarbe, wie das
+Design sie zeigt (`--card-bg` über `--bg`), und legt fest, wie deckend sie ist.
 
 ## Module
 

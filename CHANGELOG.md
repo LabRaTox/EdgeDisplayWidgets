@@ -44,6 +44,8 @@ These changes come out as 1.9.2 before Christmas.
   while rain was forecast, or when temperatures reached two digits below zero.
   The note on an old forecast now moves beside the felt temperature when the
   room is needed, and highs and lows stay side by side.
+- **Steampunk: the tiles were black** instead of the theme's dark brown. The
+  kiosk could not read a tile colour made of several layers.
 - A store widget whose view has no `theme` property got no options, no
   compact variant and no confirmation dialog: the kiosk stopped setting up
   the tile at the missing property. It now skips it like the others.

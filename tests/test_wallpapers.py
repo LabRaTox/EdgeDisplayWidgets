@@ -163,15 +163,25 @@ def test_own_pictures_come_as_urls():
 @pytest.mark.parametrize(
     ("colour", "percent", "expected"),
     [
-        ("#0a00f5ff", 80, "#cc00f5ff"),   # #AARRGGBB from rgba(): alpha replaced
+        ("#08ffffff", 80, "#cc1b1e23"),   # clean: a tint of white stays dark
+        ("#cc1c0c24", 100, "#ff1a0e22"),  # mostly opaque: close to its own colour
         ("#112233", 50, "#80112233"),     # plain hex gains an alpha
         ("#abc", 100, "#ffaabbcc"),
-        ("#0affffff", 0, "#00ffffff"),
+        ("#00ffffff", 0, "#0014171c"),
         ("transparent", 50, "transparent"),  # not a colour we can read: left alone
         ("#112233", 150, "#112233"),
         ("#112233", "80", "#112233"),
         ("#112233", True, "#112233"),
     ],
 )
-def test_the_opacity_changes_only_the_alpha(colour, percent, expected):
-    assert theme_module.with_opacity(colour, percent) == expected
+def test_the_opacity_keeps_the_colour_one_sees(colour, percent, expected):
+    assert theme_module.with_opacity(colour, percent, "#14171c") == expected
+
+
+def test_no_theme_turns_bright_with_an_opacity_of_its_own():
+    themes = ROOT / "frontend" / "css" / "themes"
+    for path in themes.glob("*.css"):
+        theme = theme_module.load(path.stem, themes)
+        tile = theme_module.with_opacity(theme["card-bg"], 100, theme["bg"])
+        for t, g in zip(theme_module._channels(tile)[1:], theme_module._channels(theme["bg"])[1:], strict=True):
+            assert abs(t - g) < 32, path.stem
