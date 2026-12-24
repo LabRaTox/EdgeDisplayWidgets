@@ -206,16 +206,23 @@ class DeviceMode:
     def status(self) -> dict[str, Any]:
         """The state without downloading anything. `check` is None until the
         release or an installed copy is there to ask, and while an install
-        runs, which the answer would only race."""
+        runs, which the answer would only race. A check that fails is told in
+        `check_error`: it must not hide how an install ended."""
         job = self.job()
         check = None
+        check_error = None
         if job is None or not job["running"]:
             script = _release() or _installed_copy()
             if script is not None:
-                check = _check(script)
+                try:
+                    check = _check(script)
+                except DeviceModeError as exc:
+                    logger.warning(f"device mode: {exc}")
+                    check_error = str(exc)
         return {
             "release": RELEASE,
             "check": check,
+            "check_error": check_error,
             "update": bool(check and check["installed"] and _older(check["installed_version"])),
             "job": job,
         }

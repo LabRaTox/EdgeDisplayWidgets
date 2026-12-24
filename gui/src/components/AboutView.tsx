@@ -47,7 +47,12 @@ function Wordmark({ name, accent }: { name: string; accent: string }) {
   );
 }
 
-const CREDITS = [
+const CREDITS: { name: string; what?: string; whatKey?: string; url: string }[] = [
+  {
+    name: "edgedash-device",
+    whatKey: "about.device_mode",
+    url: "https://github.com/rtylerdavis/edgedash-device",
+  },
   { name: "Open-Meteo", what: "Wetterdaten / weather data", url: "https://open-meteo.com" },
   { name: "Tabler Icons", what: "MIT", url: "https://tabler.io/icons" },
   { name: "Qt Quick, PySide6", what: "Kiosk-Fenster / kiosk window", url: "https://www.qt.io" },
@@ -121,7 +126,7 @@ export function AboutView() {
               <div key={entry.name} style={{ display: "contents" }}>
                 <dt>{entry.name}</dt>
                 <dd>
-                  {entry.what} ·{" "}
+                  {entry.whatKey ? t(entry.whatKey) : entry.what} ·{" "}
                   <button
                     type="button"
                     className="linkish"

@@ -1604,21 +1604,19 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     def get_device_mode() -> JSONResponse:
         """The Edge as a device of its own: the check, and an install under way.
 
-        Downloads nothing; `check` is null until the release is here.
+        Downloads nothing; `check` is null until the release is here, and
+        when the check failed, which `check_error` then tells.
         """
-        try:
-            return JSONResponse(device.status(), headers=_NO_STORE)
-        except device_mode.DeviceModeError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return JSONResponse(device.status(), headers=_NO_STORE)
 
     @app.post("/api/device-mode/check")
     def check_device_mode() -> JSONResponse:
         """Fetch the release if it is not here yet, and ask it."""
         try:
             device_mode.fetch()
-            return JSONResponse(device.status(), headers=_NO_STORE)
         except device_mode.DeviceModeError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return JSONResponse(device.status(), headers=_NO_STORE)
 
     @app.post("/api/device-mode")
     def change_device_mode(payload: DeviceModePayload) -> JSONResponse:

@@ -97,8 +97,11 @@ export function DeviceModeCard() {
                   : t("device.state_impossible")}
             </div>
           ) : (
-            status && <div>{t("device.state_unchecked")}</div>
+            status && (
+              <div>{t(status.check_error ? "device.state_failed" : "device.state_unchecked")}</div>
+            )
           )}
+          {!running && status?.check_error && <div className="hint warn">{status.check_error}</div>}
 
           {!running && check && !check.installed && <Texts of={check.reasons} warn />}
           {!running && check && !check.installed && check.possible && (
@@ -122,7 +125,7 @@ export function DeviceModeCard() {
                 disabled={disabled}
                 onClick={() => void act(api.checkDeviceMode)}
               >
-                {busy ? t("device.checking") : t(check ? "device.check_again" : "device.check")}
+                {busy ? t("device.checking") : t(check || status.check_error ? "device.check_again" : "device.check")}
               </button>
             )}
             {check && !check.installed && check.possible && (
@@ -156,7 +159,7 @@ export function DeviceModeCard() {
               </button>
             )}
           </div>
-          {status && !check && !running && (
+          {status && !check && !status.check_error && !running && (
             <div className="hint">{t("device.check_help", { version: status.release })}</div>
           )}
           {error && <div className="hint warn">{error}</div>}

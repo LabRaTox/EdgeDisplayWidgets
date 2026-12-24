@@ -11,8 +11,8 @@ These changes come out as 1.9.2 before Christmas.
   it up, updates it and takes it back. The desktop then leaves the Edge alone:
   no window or pointer ends up on it, and touch stays on the dashboard. The
   work is done by [edgedash-device](https://github.com/rtylerdavis/edgedash-device),
-  a project of its own, which is only downloaded on request, as a fixed
-  release with a checksum ([#14](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/14))
+  a project of its own by Tyler Davis, which is only downloaded on request, as
+  a fixed release with a checksum. The About page names and links it ([#14](https://github.com/LabRaTox/EdgeDisplayWidgets/issues/14))
 - **Your own background pictures and tile opacity.** Under Theme in the
   settings window, add pictures to lay behind the pages, one per page in
   turn, and set how opaque the tiles are. Both apply over any theme: your

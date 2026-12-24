@@ -269,6 +269,8 @@ export interface DeviceModeStatus {
   release: string;
   /** Null until the release or an installed copy is there to ask. */
   check: DeviceModeCheck | null;
+  /** Why the check gave no answer. Null when it did, or was not run. */
+  check_error: string | null;
   /** The installed copy is older than the release. */
   update: boolean;
   job: DeviceModeJob | null;

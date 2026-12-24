@@ -178,7 +178,7 @@ def test_a_download_follows_the_redirect(monkeypatch):
 def test_nothing_is_downloaded_for_the_status(release):
     downloads = release(archive())
     assert device_mode.DeviceMode().status() == {
-        "release": device_mode.RELEASE, "check": None, "update": False, "job": None}
+        "release": device_mode.RELEASE, "check": None, "check_error": None, "update": False, "job": None}
     assert downloads == []
 
 
@@ -216,8 +216,9 @@ def test_an_answer_in_another_form_is_an_error(release, monkeypatch):
     release(archive())
     device_mode.fetch()
     monkeypatch.setattr(device_mode, "FORMAT", 2)
-    with pytest.raises(device_mode.DeviceModeError, match="form"):
-        device_mode.DeviceMode().status()
+    status = device_mode.DeviceMode().status()
+    assert status["check"] is None and status["update"] is False
+    assert "form" in status["check_error"]
 
 
 # ----------------------------------------------------------- the installer
@@ -352,6 +353,33 @@ def test_the_api_from_check_to_done(client, release):
             break
         time.sleep(0.01)
     assert job["id"] == "installed"
+
+
+def test_a_failed_check_does_not_hide_how_the_install_ended(client, release, monkeypatch):
+    """The card would keep showing the install as running, and keep asking."""
+    release(archive())
+    client.post("/api/device-mode", json={"action": "install"})
+    for _ in range(500):
+        if client.get("/api/device-mode").json()["job"]["waits_for_code"]:
+            break
+        time.sleep(0.01)
+
+    def broken(script: Path) -> dict:
+        raise device_mode.DeviceModeError("the check could not run: timed out")
+
+    monkeypatch.setattr(device_mode, "_check", broken)
+    client.post("/api/device-mode/code", json={"code": "123"})
+    for _ in range(500):
+        response = client.get("/api/device-mode")
+        if not response.json()["job"]["running"]:
+            break
+        time.sleep(0.01)
+    status = response.json()
+    assert response.status_code == 200
+    assert (status["job"]["running"], status["job"]["ok"], status["job"]["id"]) == (False, True, "installed")
+    assert status["check"] is None and "timed out" in status["check_error"]
+    # Asking again is answered as well, so the card keeps its button.
+    assert client.post("/api/device-mode/check").json()["check_error"]
 
 
 def test_the_api_says_why_a_fetch_failed(client, release):
