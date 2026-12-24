@@ -197,18 +197,29 @@ Item {
      * A day's high and low sit side by side when the tile is wide enough for
      * every day that way at full size, and one over the other when it is not:
      * side by side saves a whole line of height, which is what lets a wide,
-     * medium-height tile hold both strips.
+     * medium-height tile hold both strips. So when "both" would not fit with
+     * the two stacked, side by side also counts at the smallest size: wide
+     * temperatures such as -10° must not cost the tile its days.
      */
     readonly property real dayInlineNatural: Math.max(56, Math.max(sizeDayName.implicitWidth,
                                                                    2 * sizeDayTemp.implicitWidth + 8,
                                                                    anyDayRain ? sizeRain.implicitWidth : 0) + 16)
     readonly property bool dayInline: dayModel.count > 0
-                                      && dayModel.count * dayInlineNatural + boxGap * (dayModel.count - 1) <= width
+                                      && (inlineFits(1) || (stackedTooTall && inlineFits(minScale)))
+    function inlineFits(scale) {
+        return dayModel.count * dayInlineNatural * scale + boxGap * (dayModel.count - 1) <= width
+    }
+    readonly property bool stackedTooTall: wantsBoth
+        && height - reading.implicitHeight - 2 * gap < minScale * (rowHeight + dayStackedHeight) + gap
     // weekday, icon row, the high and low (one line or two), the rain line
     // when any day has one.
-    readonly property int dayRowHeight: Math.ceil(sizeDay.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
-                                                  + (dayInline ? 0 : 2 + sizeTemp.implicitHeight)
-                                                  + (anyDayRain ? 2 + sizeRain.implicitHeight : 0)) + 12
+    function dayHeight(inline) {
+        return Math.ceil(sizeDay.implicitHeight + 2 + 24 + 2 + sizeTemp.implicitHeight
+                         + (inline ? 0 : 2 + sizeTemp.implicitHeight)
+                         + (anyDayRain ? 2 + sizeRain.implicitHeight : 0)) + 12
+    }
+    readonly property int dayStackedHeight: dayHeight(false)
+    readonly property int dayRowHeight: dayHeight(dayInline)
     // One box's width at scale 1: its widest text and 8 pixels either side.
     readonly property real hourNatural: Math.max(48, Math.max(sizeHour.implicitWidth, sizeHourTemp.implicitWidth,
                                                               anyRain ? sizeRain.implicitWidth : 0) + 16)
@@ -225,8 +236,9 @@ Item {
      * to 0.8 before it scrolls instead.
      *
      * "Both" needs room for two strips. When they do not fit at full size,
-     * the location line gives its room to them; if they still do not fit at
-     * the smallest size, the tile shows the hours. The sums are made from
+     * the location line gives its room to them, then the note on an old
+     * forecast moves up beside the felt temperature; if they still do not fit
+     * at the smallest size, the tile shows the hours. The sums are made from
      * the parts of the header, not from its height, which depends on
      * whether the location shows.
      */
@@ -235,13 +247,15 @@ Item {
     readonly property real minScale: 0.8
     readonly property real maxScale: 1.8
     readonly property real placeRoom: place.text.length > 0 ? place.implicitHeight + 2 + gap : 0
-    readonly property real readingRoom: reading.implicitHeight
-                                        + (staleNote.visible ? gap + staleNote.implicitHeight : 0)
-    readonly property real roomWithPlace: Math.max(0, height - placeRoom - readingRoom - 2 * gap)
-    readonly property real roomWithoutPlace: Math.max(0, height - readingRoom - 2 * gap)
+    readonly property bool stale: ok && payload.stale === true
+    readonly property string staleText: bridge.tr("widget.weather.stale") + " " + ageText(staleAge)
+    readonly property real noteRoom: stale ? gap + staleNote.implicitHeight : 0
+    readonly property real roomWithPlace: Math.max(0, height - placeRoom - reading.implicitHeight - noteRoom - 2 * gap)
+    readonly property real roomWithoutPlace: Math.max(0, height - reading.implicitHeight - noteRoom - 2 * gap)
     readonly property bool wantsBoth: !compact && forecast === "both"
     readonly property bool dropPlace: wantsBoth && roomWithPlace < rowHeight + dayRowHeight + gap
-    readonly property real stripSpace: dropPlace ? roomWithoutPlace : roomWithPlace
+    readonly property bool noteBeside: stale && wantsBoth && roomWithoutPlace < rowHeight + dayRowHeight + gap
+    readonly property real stripSpace: dropPlace ? roomWithoutPlace + (noteBeside ? noteRoom : 0) : roomWithPlace
     readonly property bool bothFit: stripSpace >= minScale * (rowHeight + dayRowHeight) + gap
     readonly property bool showHours: !compact && forecast !== "days"
     readonly property bool showDays: !compact && (forecast === "days" || (wantsBoth && bothFit))
@@ -330,16 +344,30 @@ Item {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
-                    Text {
-                        text: {
-                            if (!root.ok || root.payload.current.apparent_temperature === null
-                                || root.payload.current.apparent_temperature === undefined) return ""
-                            return bridge.tr("widget.weather.feels_like").replace(
-                                "{temp}", root.temp(root.payload.current.apparent_temperature))
+                    RowLayout {
+                        spacing: 12
+                        Layout.fillWidth: true
+                        Text {
+                            text: {
+                                if (!root.ok || root.payload.current.apparent_temperature === null
+                                    || root.payload.current.apparent_temperature === undefined) return ""
+                                return bridge.tr("widget.weather.feels_like").replace(
+                                    "{temp}", root.temp(root.payload.current.apparent_temperature))
+                            }
+                            color: root.theme ? root.theme["fg-muted"] : "#888888"
+                            font.pixelSize: 16         // 0.8rem
+                            font.family: root.theme ? root.theme["font-mono"] : "monospace"
                         }
-                        color: root.theme ? root.theme["fg-muted"] : "#888888"
-                        font.pixelSize: 16             // 0.8rem
-                        font.family: root.theme ? root.theme["font-mono"] : "monospace"
+                        // The note below, when the strips need its line
+                        Text {
+                            visible: root.noteBeside
+                            text: root.staleText
+                            color: root.theme ? root.theme["warn"] : "#ffaa00"
+                            font.pixelSize: 14
+                            font.family: root.theme ? root.theme["font-ui"] : "sans-serif"
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
                     }
                     RowLayout {                        // the day's range
                         spacing: 12
@@ -365,8 +393,8 @@ Item {
             // Shown when the forecast is old
             Text {
                 id: staleNote
-                visible: root.ok && root.payload.stale === true
-                text: bridge.tr("widget.weather.stale") + " " + root.ageText(root.staleAge)
+                visible: root.stale && !root.noteBeside
+                text: root.staleText
                 color: root.theme ? root.theme["warn"] : "#ffaa00"
                 font.pixelSize: 14                     // 0.7rem
                 font.letterSpacing: 0.7                // 0.05em

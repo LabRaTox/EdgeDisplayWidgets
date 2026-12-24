@@ -39,6 +39,11 @@ These changes come out as 1.9.2 before Christmas.
 
 ### Fixed
 
+- **Weather: the days no longer drop out of the forecast now and then.** With
+  hours and days in one tile, the days disappeared when a fetch had failed
+  while rain was forecast, or when temperatures reached two digits below zero.
+  The note on an old forecast now moves beside the felt temperature when the
+  room is needed, and highs and lows stay side by side.
 - A store widget whose view has no `theme` property got no options, no
   compact variant and no confirmation dialog: the kiosk stopped setting up
   the tile at the missing property. It now skips it like the others.
