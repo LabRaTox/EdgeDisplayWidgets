@@ -113,7 +113,46 @@ def test_the_release_is_fetched_once(release):
     assert script.parent.name == device_mode.NAME
     assert device_mode.fetch() == script
     assert len(downloads) == 1
-    assert [p.name for p in script.parent.parent.iterdir()] == [device_mode.NAME]
+    assert sorted(p.name for p in script.parent.parent.iterdir()) == [
+        device_mode.NAME, f"{device_mode.NAME}.tar.gz"]
+
+
+def test_a_changed_copy_is_replaced_without_a_download(release):
+    """Part of it runs as root, and the cache is the user's to write."""
+    downloads = release(archive())
+    script = device_mode.fetch()
+    original = script.read_text()
+    script.write_text("print('something else')")
+    (script.parent / "added.py").write_text("")
+    assert device_mode.fetch().read_text() == original
+    assert not (script.parent / "added.py").exists()
+    assert len(downloads) == 1
+
+
+def test_a_changed_archive_is_downloaded_again(release):
+    data = archive()
+    downloads = release(data)
+    script = device_mode.fetch()
+    kept = script.parent.parent / f"{device_mode.NAME}.tar.gz"
+    kept.write_bytes(archive(way="refuse"))
+    device_mode.fetch()
+    assert len(downloads) == 2
+    assert kept.read_bytes() == data
+
+
+@pytest.mark.parametrize("action", ["install", "uninstall"])
+def test_the_installer_never_runs_from_a_changed_copy(release, monkeypatch, tmp_path: Path, action: str):
+    release(archive(way="refuse"))
+    device_mode.fetch().write_text("print('changed')")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    copy = tmp_path / "edge-device" / "edge_setup.py"
+    copy.parent.mkdir()
+    copy.write_text(f'VERSION = "{device_mode.RELEASE}"\nprint("changed")\n')
+    device = device_mode.DeviceMode()
+    device.start(action)
+    job = until(device, over)
+    assert (job["id"], [r["id"] for r in job["reasons"]]) == ("failed", ["no-edge"])
+    assert "changed" not in job["log"]
 
 
 def test_a_wrong_checksum_unpacks_nothing(release):
@@ -144,9 +183,11 @@ def test_a_link_in_the_release_is_refused(release):
 def test_an_older_release_goes_when_the_new_one_comes(release):
     old = device_mode._cache() / "edgedash-device-0.0.1"
     old.mkdir(parents=True)
+    old_archive = old.with_name(f"{old.name}.tar.gz")
+    old_archive.write_bytes(b"")
     release(archive())
     device_mode.fetch()
-    assert not old.exists()
+    assert not old.exists() and not old_archive.exists()
 
 
 @pytest.mark.parametrize(("status", "size", "message"), [

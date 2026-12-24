@@ -383,8 +383,9 @@ Einstellungsfenster steht es unter **System**, **Gerätemodus**:
    nötig.
 3. **Entfernen** macht den Edge wieder zu einem normalen Monitor.
 
-Version und Prüfsumme stehen in `backend/device_mode.py`. Entpackt wird nach
-`~/.cache/edge-dashboard/device-mode/`.
+Version und Prüfsumme stehen in `backend/device_mode.py`. Das Archiv bleibt in
+`~/.cache/edge-dashboard/device-mode/` liegen und wird vor jeder Einrichtung
+neu verglichen und entpackt.
 
 ## Sprachen
 

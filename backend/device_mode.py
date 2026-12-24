@@ -43,6 +43,9 @@ SHA256 = "25de607c3a978e223e4a3baff4fe04ca401787c2262d2b883c8a9c3cd94eee57"
 NAME = f"edgedash-device-{RELEASE}"
 URL = f"https://github.com/rtylerdavis/edgedash-device/releases/download/v{RELEASE}/{NAME}.tar.gz"
 
+#: One at a time in the cache folder: it is unpacked anew on every fetch.
+_CACHE_LOCK = threading.Lock()
+
 #: The archive is well under 1 MB. Whatever is much larger is not the release.
 MAX_ARCHIVE = 5 * 1024 * 1024
 DOWNLOAD_TIMEOUT_S = 30.0
@@ -133,16 +136,37 @@ def _unpack(data: bytes, into: Path) -> None:
                 raise DeviceModeError(f"unexpected entry in the release: {member.name}")
 
 
+def _kept_archive() -> bytes | None:
+    """The archive from an earlier download, if it still is the release."""
+    try:
+        data = (_cache() / f"{NAME}.tar.gz").read_bytes()
+    except OSError:
+        return None
+    return data if hashlib.sha256(data).hexdigest() == SHA256 else None
+
+
 def fetch() -> Path:
-    """The release's installer, downloaded and compared first if need be."""
-    script = _release()
-    if script is not None:
-        return script
-    data = _download()
-    actual = hashlib.sha256(data).hexdigest()
-    if actual != SHA256:
-        raise DeviceModeError(f"the download does not match its checksum: got {actual}, expected {SHA256}")
+    """The release's installer, fresh from an archive that matches the checksum.
+
+    Unpacked anew every time: part of it runs as root, and the copy unpacked
+    earlier lies in the user's cache, where any program of theirs could have
+    changed it since. The archive is kept, so this downloads only once.
+    """
+    with _CACHE_LOCK:
+        data = _kept_archive()
+        if data is None:
+            data = _download()
+            actual = hashlib.sha256(data).hexdigest()
+            if actual != SHA256:
+                raise DeviceModeError(
+                    f"the download does not match its checksum: got {actual}, expected {SHA256}")
+        return _place(data)
+
+
+def _place(data: bytes) -> Path:
+    """Keep the compared archive and unpack it over whatever is there."""
     cache = _cache()
+    archive = cache / f"{NAME}.tar.gz"
     try:
         cache.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=cache, prefix="unpack-") as folder:
@@ -150,16 +174,37 @@ def fetch() -> Path:
             # Moved into place whole, so a half unpacked one is never used.
             shutil.rmtree(cache / NAME, ignore_errors=True)
             (Path(folder) / NAME).rename(cache / NAME)
+            kept = Path(folder) / archive.name
+            kept.write_bytes(data)
+            kept.replace(archive)
     except (OSError, tarfile.TarError) as exc:
         raise DeviceModeError(f"the release could not be unpacked: {exc}") from exc
     for old in cache.glob("edgedash-device-*"):
-        if old.name != NAME:
+        if old.name in (NAME, archive.name):
+            continue
+        if old.is_dir():
             shutil.rmtree(old, ignore_errors=True)
+        else:
+            old.unlink(missing_ok=True)
     script = _release()
     if script is None:
         raise DeviceModeError("the release has no installer")
     logger.info(f"device mode {RELEASE} unpacked: {script.parent}")
     return script
+
+
+def _remover() -> Path:
+    """The installer that takes device mode back, without a download if it can.
+
+    The compared release when the installed copy is of the same version and
+    the archive is here. Otherwise the installed copy: an older one knows best
+    what it set up, and it works offline.
+    """
+    copy = _installed_copy()
+    if copy is None:
+        return fetch()
+    same = f'VERSION = "{RELEASE}"' in copy.read_text(encoding="utf-8").splitlines()
+    return fetch() if same and _kept_archive() is not None else copy
 
 
 # ----------------------------------------------------------------- the check
@@ -264,8 +309,7 @@ class DeviceMode:
 
     def _run(self, action: str, language: str) -> None:
         try:
-            # What is installed can also take itself back, without a download.
-            script = (_installed_copy() if action == "uninstall" else None) or fetch()
+            script = _remover() if action == "uninstall" else fetch()
             command = [PYTHON, "-I", str(script), action, "--json"]
             if action == "install" and language == "de":
                 command.append("--lang=de")

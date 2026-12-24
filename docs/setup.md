@@ -399,7 +399,8 @@ it is under **System**, **Device mode**:
 3. **Remove** turns the Edge back into an ordinary monitor.
 
 `backend/device_mode.py` holds the release's version and checksum. The release
-is unpacked to `~/.cache/edge-dashboard/device-mode/`.
+is kept in `~/.cache/edge-dashboard/device-mode/`, and compared and unpacked
+again before every setup.
 
 ## Languages
 
