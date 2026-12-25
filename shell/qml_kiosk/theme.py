@@ -17,6 +17,7 @@ forever, which on a panel that is on all day cost more than they give.
 
 from __future__ import annotations
 
+import os.path
 import pathlib
 import re
 
@@ -24,6 +25,7 @@ from views import plugin_layout
 
 # `backend` is on the path once `views` is imported.
 from backend import wallpapers as own_pictures
+from backend.plugin_layout import WALLPAPER_SUFFIXES
 
 #: The root font size the stylesheets were written against. Every `rem` is
 #: relative to this, so it is the conversion factor for every size taken from
@@ -32,6 +34,9 @@ REM = 20.0
 
 _VAR = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")
 _ROOT = re.compile(r":root\s*\{(.*?)\}", re.S)
+#: Read on its own: a file name can contain `;` and `}`, which end a value and
+#: a block for the patterns above.
+_WALLPAPER = re.compile(r'^\s*--wallpaper\s*:\s*"([^"\n]+)"\s*;', re.M)
 _RULE = re.compile(r"([^{}@]+)\{([^{}]*)\}", re.S)
 _DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+)")
 
@@ -150,6 +155,7 @@ BASE = {
     "card-bg": "rgba(255, 255, 255, 0.04)",
     "card-border": "rgba(255, 255, 255, 0.06)",
     "gap": "8px",
+    "wallpaper": "",
 }
 
 
@@ -200,6 +206,7 @@ def load(name: str, themes_dir: pathlib.Path) -> dict:
         for block in _ROOT.findall(text):
             for key, value in _VAR.findall(block):
                 values[key] = value.strip()
+    values.pop("wallpaper", None)  # not a colour, see `wallpapers()`
 
     out = {}
     for key, value in values.items():
@@ -238,8 +245,27 @@ def theme_file(name: str, themes_dir: pathlib.Path) -> pathlib.Path | None:
     return plugin.css_file if plugin is not None else None
 
 
-def wallpapers(name: str) -> list[str]:
-    """The pictures an installed theme lays behind the pages, as URLs."""
+def _find_stylesheet_wallpaper(path: pathlib.Path) -> pathlib.Path | None:
+    """The picture `--wallpaper` names: a full path, or one relative to the stylesheet."""
+    match = _WALLPAPER.search(path.read_text(encoding="utf-8", errors="replace"))
+    if match is None:
+        return None
+    picture = path.parent.absolute() / match.group(1)
+    # `os.path.isfile` is also False for a folder this user cannot read.
+    if picture.suffix.lower() not in WALLPAPER_SUFFIXES or not os.path.isfile(picture):
+        return None
+    return picture
+
+
+def wallpapers(name: str, themes_dir: pathlib.Path) -> list[str]:
+    """The pictures a theme lays behind the pages, as URLs.
+
+    `--wallpaper` in the stylesheet goes before the pictures in the manifest.
+    """
+    stylesheet = theme_file(name, themes_dir)
+    picture = _find_stylesheet_wallpaper(stylesheet) if stylesheet is not None else None
+    if picture is not None:
+        return [picture.as_uri()]
     plugin = plugin_layout.load(name) if SAFE_NAME.match(name or "") else None
     return [path.as_uri() for path in plugin.wallpaper_files] if plugin is not None else []
 

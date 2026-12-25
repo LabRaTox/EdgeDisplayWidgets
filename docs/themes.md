@@ -47,6 +47,11 @@ rather than broken.
 | `--font-mono` | numbers, everything that should not jump around while counting |
 | `--font-display` | the large figures |
 | `--gap` | space between tiles (`8px`) |
+| `--wallpaper` | a picture behind all pages, as a path in double quotes: a full one, or one relative to the stylesheet (`.jpg`, `.png`, `.webp`) |
+
+`--wallpaper` needs a line of its own. It is meant for a program that writes
+the stylesheet and knows the desktop's wallpaper. It goes before the pictures
+a store theme names in its manifest, and is left out if the file is missing.
 
 A theme may go beyond variables, but only some of it reaches the display: the
 kiosk does not render CSS, it reads the file. What it reads is the inset,

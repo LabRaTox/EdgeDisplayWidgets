@@ -9,6 +9,10 @@
   that follows the desktop's colours can write a theme this way, and working
   on a theme needs no switching back and forth. Built by
   [James Smith](https://github.com/JimiSmith).
+- **A theme's stylesheet can name a background picture.** `--wallpaper` takes
+  the path of a picture anywhere on the computer, so a program that writes the
+  theme can also bring the desktop's wallpaper to the display. Built by
+  [James Smith](https://github.com/JimiSmith).
 
 ### Changed
 

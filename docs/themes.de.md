@@ -48,6 +48,12 @@ nicht kaputt.
 | `--font-mono` | Zahlen, alles was beim Zählen nicht springen soll |
 | `--font-display` | die großen Ziffern |
 | `--gap` | Abstand zwischen den Kacheln (`8px`) |
+| `--wallpaper` | ein Bild hinter allen Seiten, als Pfad in doppelten Anführungszeichen: ein vollständiger oder einer relativ zum Stylesheet (`.jpg`, `.png`, `.webp`) |
+
+`--wallpaper` braucht eine eigene Zeile. Gedacht ist es für ein Programm, das
+das Stylesheet schreibt und das Hintergrundbild des Desktops kennt. Es geht den
+Bildern vor, die ein Store-Theme im Manifest nennt, und entfällt, wenn die
+Datei fehlt.
 
 Ein Theme darf über Variablen hinausgehen, aber nur ein Teil davon kommt auf
 der Anzeige an: der Kiosk rendert kein CSS, er liest die Datei. Gelesen werden
