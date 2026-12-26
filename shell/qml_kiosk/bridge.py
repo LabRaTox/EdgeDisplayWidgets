@@ -25,7 +25,6 @@ import theme as theme_module
 import yaml
 from PySide6.QtCore import (
     Property,
-    QFileSystemWatcher,
     QObject,
     QProcess,
     QProcessEnvironment,
@@ -38,6 +37,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QAbstractSocket
 from PySide6.QtWebSockets import QWebSocket
+from themewatch import ThemeWatch
 from views import plugin_layout, strip_item_path, strip_item_version, view_path, view_version
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -61,8 +61,6 @@ SIGNAL_DATA_ARRIVED = "2dataArrived(QString,QVariant)"
 PAGE_KEY = "kiosk/page"
 #: How long a page has to stay in view before it is remembered.
 PAGE_SAVE_MS = 1000
-#: How long the theme's file has to be left alone before it is read again.
-THEME_SETTLE_MS = 200
 
 
 class Bridge(QObject):
@@ -115,14 +113,8 @@ class Bridge(QObject):
         self._night = False
         self._shift_step = 0
         self._shift_due = 0.0
-        # A theme's file can change on its own, written by a program that
-        # follows the desktop's colours, or by someone working on a theme.
-        self._theme_watch = QFileSystemWatcher(self)
-        self._theme_settle = QTimer(self)
-        self._theme_settle.setSingleShot(True)
-        self._theme_settle.setInterval(THEME_SETTLE_MS)
-        self._theme_settle.timeout.connect(self.reload)
-        self._theme_watch.fileChanged.connect(lambda _: self._theme_settle.start())
+        self._theme_watch = ThemeWatch(THEMES_DIR, self)
+        self._theme_watch.changed.connect(self.reload)
         self._load_config()
         # Looked up by id, so it survives pages being added or moved.
         self._start_page = navigation.start_page(self._pages, QSettings().value(PAGE_KEY))
@@ -213,7 +205,7 @@ class Bridge(QObject):
         self._port = (cfg.get("server") or {}).get("port", 8765)
         name = cfg.get("default_theme", "clean")
         self._register_fonts(name)
-        self._watch_theme(name)
+        self._theme_watch.follow(name)
         self._theme = theme_module.load(name, THEMES_DIR)
         self._metrics = theme_module.metrics(name, THEMES_DIR)
         self._effects = theme_module.effects(name, THEMES_DIR, self._theme)
@@ -254,19 +246,6 @@ class Bridge(QObject):
             })
         # A pinned strip stays put while the pages swipe; they share the rest.
         self._pages, self._pin = grid.split_pin(pages)
-
-    def _watch_theme(self, name: str) -> None:
-        """Watch the stylesheet of the theme in use, and only that one.
-
-        Always taken off and put on again: most programs replace a file
-        rather than write into it, and the watch stays with the old one,
-        while Qt still lists the path and would ignore adding it.
-        """
-        if self._theme_watch.files():
-            self._theme_watch.removePaths(self._theme_watch.files())
-        path = theme_module.theme_file(name, THEMES_DIR)
-        if path is not None:
-            self._theme_watch.addPath(str(path))
 
     def _look(self) -> tuple:
         return (self._theme, self._metrics, self._effects, self._wallpapers, self._video)
