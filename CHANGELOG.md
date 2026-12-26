@@ -31,6 +31,12 @@
   costs the display about two points of one processor core where the graphics
   card decodes the film, and more where it cannot.
 
+### Fixed
+
+- **Settings window:** the value beside the slider for the tile opacity stays
+  on one line, and the note that the autostart cannot be switched without a
+  systemd user session comes in the window's language.
+
 ## 1.9.2 · 24 December 2026
 
 ### New

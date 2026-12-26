@@ -218,8 +218,10 @@ export interface AutostartStatus {
   enabled: boolean;
   /** Which units are installed in ~/.config/systemd/user. */
   units: string[];
-  /** Why it cannot be switched, when `supported` is false. */
+  /** Why it cannot be switched, when `supported` is false. In English. */
   reason: string | null;
+  /** False when the reason is a missing systemd user session. */
+  session?: boolean;
 }
 
 /** One thing edgedash-device has to say, in English and German. */

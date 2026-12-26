@@ -208,6 +208,7 @@
   "system.services": "Dienste",
   "system.services_missing": "Noch nicht installiert, werden beim Einschalten angelegt.",
   "system.unsupported": "Autostart lässt sich hier nicht schalten.",
+  "system.no_session": "Autostart lässt sich hier nicht schalten: Die systemd-Sitzung des Benutzers ist nicht erreichbar.",
   "device.title": "Gerätemodus",
   "device.help": "Zeigt das Dashboard auf dem Edge als eigenem Gerät statt als Monitor: Kein Fenster und kein Mauszeiger landet mehr darauf, und Touch bleibt beim Dashboard. Das übernimmt edgedash-device, ein eigenes Projekt, und macht es auf Wunsch rückgängig.",
   "device.state": "Dieser Rechner",

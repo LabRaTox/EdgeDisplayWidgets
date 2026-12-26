@@ -195,9 +195,20 @@ def test_missing_user_bus_is_reported_rather_than_raised(monkeypatch):
     assert state.supported is False
     assert state.enabled is False
     assert state.reason and "systemd" in state.reason
+    assert state.session is False
 
     with pytest.raises(autostart.AutostartUnavailable):
         autostart.set_enabled(True)
+
+
+def test_a_systemctl_that_does_not_run_is_another_reason(monkeypatch):
+    def missing(args, **kwargs):
+        raise FileNotFoundError("systemctl")
+
+    monkeypatch.setattr(autostart.subprocess, "run", missing)
+    state = autostart.status()
+    assert state.supported is False and state.session is True
+    assert "systemctl" in state.reason
 
 
 def test_systemctl_failure_becomes_an_error(systemctl, monkeypatch):

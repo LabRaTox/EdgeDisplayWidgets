@@ -58,6 +58,8 @@ UNITS = ("edge-dashboard.service", "edge-kiosk.service")
 
 COMMAND_TIMEOUT_S = 5.0
 
+NO_SESSION = "No systemd user session reachable."
+
 
 class AutostartUnavailable(RuntimeError):
     """No systemd user instance reachable."""
@@ -77,6 +79,9 @@ class AutostartStatus:
     units: list[str]
     #: Filled when ``supported`` is false: the reason, shown in the settings window.
     reason: str | None = None
+    #: False when that reason is a missing systemd user session. The settings
+    #: window has words of its own for that, in the user's language.
+    session: bool = True
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -98,7 +103,8 @@ def status() -> AutostartStatus:
     reason = _unsupported_reason()
     if reason is not None:
         return AutostartStatus(
-            supported=False, enabled=False, units=installed, reason=reason
+            supported=False, enabled=False, units=installed, reason=reason,
+            session=reason != NO_SESSION,
         )
 
     # Only "enabled" really means autostart; "linked", "static" and
@@ -177,7 +183,7 @@ def _unsupported_reason() -> str | None:
     # obstacle. A missing bus, on the other hand, means there is no user
     # instance that could enable a unit.
     if "bus" in (probe.stderr or "").lower():
-        return "No systemd user session reachable."
+        return NO_SESSION
     return None
 
 

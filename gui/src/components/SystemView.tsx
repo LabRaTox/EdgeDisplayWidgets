@@ -71,7 +71,11 @@ export function SystemView() {
             />
             <div className="hint">{t("system.autostart_help")}</div>
             {status && !status.supported && (
-              <div className="hint warn">{status.reason ?? t("system.unsupported")}</div>
+              <div className="hint warn">
+                {status.session === false
+                  ? t("system.no_session")
+                  : [t("system.unsupported"), status.reason].filter(Boolean).join(" ")}
+              </div>
             )}
             {error && <div className="hint warn">{error}</div>}
           </div>

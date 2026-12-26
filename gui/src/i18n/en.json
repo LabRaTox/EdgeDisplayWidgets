@@ -208,6 +208,7 @@
   "system.services": "Services",
   "system.services_missing": "Not installed yet, created when you switch this on.",
   "system.unsupported": "Autostart cannot be switched here.",
+  "system.no_session": "Autostart cannot be switched here: the systemd user session is not reachable.",
   "device.title": "Device mode",
   "device.help": "Runs the dashboard on the Edge as a device of its own instead of a monitor: no window or pointer ends up on it, and touch stays on the dashboard. edgedash-device, a project of its own, does this and can take it back.",
   "device.state": "This computer",

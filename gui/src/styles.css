@@ -467,6 +467,14 @@ textarea:disabled {
   gap: 8px;
 }
 
+/* The value beside a slider: on one line, and as wide for 5 % as for 80 %. */
+.inline > input[type="range"] + .muted {
+  flex-shrink: 0;
+  min-width: 5ch;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A row of controls that may take a second line when the column is narrow. */
 .inline.wrap {
   flex-wrap: wrap;
