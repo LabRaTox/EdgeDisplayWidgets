@@ -4,6 +4,13 @@
 
 ### New
 
+- **A theme that looks like your desktop.** The new theme "desktop" takes the
+  colours, fonts and wallpaper of the desktop and follows every change. On KDE
+  Plasma it reads the colour scheme and the wallpaper of the Edge itself, on
+  GNOME light or dark, the accent (on Ubuntu that of Yaru), high contrast and
+  the background, a plain colour included. Cinnamon, MATE, XFCE
+  and LXQt bring their own as well. On Hyprland, Sway and i3 it knows Omarchy,
+  pywal, swww, hyprpaper, swaybg, feh and nitrogen.
 - **A theme's file can change while it is in use.** The display watches the
   stylesheet of the current theme and shows a change right away. A program
   that follows the desktop's colours can write a theme this way, and working

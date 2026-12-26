@@ -13,6 +13,27 @@ mytheme` in the config. No restart, the display switches over as soon as the
 setting is saved. Changes to the file of the theme in use show up right away
 as well, so a program can write a theme that follows the desktop's colours.
 
+## The theme "desktop"
+
+This one has no file in the folder. The backend writes it from the settings of
+the desktop, and writes it anew when they change:
+
+| Desktop | Colours | Wallpaper |
+|---|---|---|
+| KDE Plasma | the colour scheme | that of the Edge, a plain colour as well |
+| GNOME | light or dark, the accent, high contrast; on Ubuntu the accent of Yaru | the background, a plain colour or gradient as well |
+| XFCE, Cinnamon, MATE, Budgie | the GTK theme | the desktop's setting |
+| LXQt | LXQt's palette, else the GTK theme | from PCManFM-Qt |
+| Hyprland, Sway, i3 | Omarchy's theme or pywal, else the GTK theme | swww or awww, hyprpaper, swaybg; on i3 also feh and nitrogen |
+
+Except on Plasma, colours in your own `gtk.css` go before the GTK theme and
+GNOME's. Colours are used as they are stored. What a GTK theme leaves out or
+only calculates comes from GNOME's palette. XFCE, Cinnamon, MATE and Budgie pass
+on a background without a picture too. LXQt, Hyprland, Sway and i3 leave it
+out, and moving wallpapers bring no picture anywhere. With GNOME's high contrast the tiles are
+opaque. Your own pictures and your own tile opacity under **Theme** go before
+those of the desktop. Themes for GNOME Shell are not read.
+
 ## What a theme actually is
 
 Every variable has a working base value, and the theme is laid over it. A

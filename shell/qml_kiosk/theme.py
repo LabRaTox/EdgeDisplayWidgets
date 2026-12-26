@@ -24,6 +24,7 @@ import re
 from views import plugin_layout
 
 # `backend` is on the path once `views` is imported.
+from backend import desktop_theme
 from backend import wallpapers as own_pictures
 from backend.plugin_layout import WALLPAPER_SUFFIXES
 
@@ -222,7 +223,7 @@ def load(name: str, themes_dir: pathlib.Path) -> dict:
 
 def available(themes_dir: pathlib.Path) -> list[str]:
     """Built-in themes first, then the installed ones."""
-    builtin = sorted(p.stem for p in themes_dir.glob("*.css"))
+    builtin = sorted([desktop_theme.NAME, *(p.stem for p in themes_dir.glob("*.css"))])
     return builtin + [p.id for p in plugin_layout.installed("theme") if p.id not in builtin]
 
 
@@ -238,6 +239,10 @@ def theme_file(name: str, themes_dir: pathlib.Path) -> pathlib.Path | None:
     """
     if not SAFE_NAME.match(name or ""):
         return None
+    if name == desktop_theme.NAME:
+        # Built in as well, but written by the backend.
+        path = desktop_theme.css_file()
+        return path if path.is_file() else None
     path = themes_dir / f"{name}.css"
     if path.is_file():
         return path

@@ -30,8 +30,19 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from . import autostart, device_mode, gpus, host, plugin_layout, plugins, store, wallpapers
+from . import (
+    autostart,
+    desktop_theme,
+    device_mode,
+    gpus,
+    host,
+    plugin_layout,
+    plugins,
+    store,
+    wallpapers,
+)
 from .config import AppConfig, ModuleConfig, load_config
+from .desktop_sync import DesktopSync
 from .hub import Hub
 from .joplin import JoplinError
 from .modules.base import SettingField, get_registry
@@ -722,6 +733,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     # tests would otherwise ask the desktop for keys.
     shortcuts = PageShortcuts(on_action=turn_page, language=cfg.default_language)
 
+    desktop_sync = DesktopSync()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await hub.start()
@@ -729,9 +742,11 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             await tray.start()
         if os.environ.get("EDGE_SHORTCUTS", "0") == "1":
             await shortcuts.start()
+        desktop_sync.start(lambda: app.state.config.default_theme == desktop_theme.NAME)
         try:
             yield
         finally:
+            await desktop_sync.stop()
             await shortcuts.stop()
             await tray.stop()
             await hub.stop()
@@ -958,7 +973,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         themes_dir = FRONTEND_DIR / "css" / "themes"
         if not themes_dir.is_dir():
             return []
-        return sorted(p.stem for p in themes_dir.glob("*.css") if not p.stem.startswith("_"))
+        # "desktop" has no file there, it is written from the desktop's colours.
+        return sorted([desktop_theme.NAME,
+                       *(p.stem for p in themes_dir.glob("*.css") if not p.stem.startswith("_"))])
 
     @app.get("/api/themes")
     async def get_themes() -> JSONResponse:
@@ -1009,7 +1026,14 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", name):
             raise HTTPException(status_code=404, detail="unknown theme")
         path = FRONTEND_DIR / "css" / "themes" / f"{name}.css"
-        if not path.is_file():
+        if name == desktop_theme.NAME:
+            # Nothing keeps it up to date while another theme is in use.
+            if current_cfg().default_theme != desktop_theme.NAME or not desktop_theme.css_file().is_file():
+                await desktop_sync.safe_refresh()
+            path = desktop_theme.css_file()
+            if not path.is_file():
+                raise HTTPException(status_code=404, detail="the desktop's colours cannot be read")
+        elif not path.is_file():
             plugin = plugin_layout.load(name)
             css = plugin.css_file if plugin is not None else None
             if css is None:
@@ -1693,6 +1717,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         # config, and the second would undo the first.
         async with config_lock:
             old_gpu = current_cfg().display.gpu
+            old_theme = current_cfg().default_theme
             current_dict = current_cfg().model_dump()
             merged = _deep_merge(current_dict, body)
             try:
@@ -1713,6 +1738,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             app.state.config = new_cfg
             app.state.config_path = target
         logger.info(f"settings updated; persisted to {target}")
+        if new_cfg.default_theme == desktop_theme.NAME and old_theme != desktop_theme.NAME:
+            # Before the kiosk hears of it and looks for the file.
+            await desktop_sync.safe_refresh()
         view = _settings_view(new_cfg)
         # The editor is its own window now, so the change has to travel to the
         # kiosk on its own. Without this frame the display keeps rendering the

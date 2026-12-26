@@ -44,8 +44,8 @@ Einzelheiten je Desktop stehen in [Einrichtung und Entwicklung](docs/setup.de.md
 - **Notizen**, lokal oder in Joplin, mit Ordnern, Suche und Checklisten zum
   Abhaken per Finger.
 - **Designs**: cyberpunk, clean, steampunk, light, toxic, nightclub und
-  industrial sind eingebaut, weitere kommen aus dem Store, auch mit
-  Hintergrundbildern.
+  industrial sind eingebaut, dazu eines, das Farben und Hintergrundbild vom
+  Desktop übernimmt. Weitere kommen aus dem Store, auch mit Hintergrundbildern.
 - **Ein Einstellungsfenster** in der Leiste und im Anwendungsmenü: Designs,
   Plugins, Layout mit grafischem Entwurf, Quick Actions; die Einstellungen
   eines Widgets (auch der Ort fürs Wetter) liegen beim Widget. Änderungen

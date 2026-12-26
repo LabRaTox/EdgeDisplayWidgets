@@ -31,7 +31,7 @@ logging:
   level: "INFO"        # TRACE | DEBUG | INFO | WARNING | ERROR | CRITICAL
   json: false          # true ⇒ one JSON object per line (for journald parsing)
 
-default_theme: "cyberpunk"   # cyberpunk | clean | steampunk | light | toxic | nightclub | industrial
+default_theme: "cyberpunk"   # cyberpunk | clean | steampunk | light | toxic | nightclub | industrial | desktop
 default_language: "auto"     # auto | en | de, for the display
 
 display: { ... }       # burn-in protection (below)

@@ -14,6 +14,28 @@ gespeichert ist. Auch Änderungen an der Datei des gewählten Themes erscheinen
 sofort. So kann ein Programm ein Theme schreiben, das den Farben des Desktops
 folgt.
 
+## Das Theme „desktop“
+
+Dieses hat keine Datei im Ordner. Das Backend schreibt es aus den
+Einstellungen des Desktops und schreibt es neu, wenn sie sich ändern:
+
+| Desktop | Farben | Hintergrundbild |
+|---|---|---|
+| KDE Plasma | das Farbschema | das des Edge, auch eine einzelne Farbe |
+| GNOME | hell oder dunkel, die Akzentfarbe, hoher Kontrast; unter Ubuntu der Akzent von Yaru | der Hintergrund, auch eine Farbe oder ein Verlauf |
+| XFCE, Cinnamon, MATE, Budgie | das GTK-Theme | die Einstellung des Desktops |
+| LXQt | die Palette von LXQt, sonst das GTK-Theme | aus PCManFM-Qt |
+| Hyprland, Sway, i3 | das Theme von Omarchy oder pywal, sonst das GTK-Theme | swww oder awww, hyprpaper, swaybg; unter i3 auch feh und nitrogen |
+
+Außer unter Plasma gehen Farben in deiner eigenen `gtk.css` dem GTK-Theme und
+denen von GNOME vor. Die Farben werden so verwendet, wie sie gespeichert sind.
+Was ein GTK-Theme weglässt oder nur berechnet, kommt aus der Palette von GNOME.
+Auch XFCE, Cinnamon, MATE und Budgie geben einen Hintergrund ohne Bild weiter.
+LXQt, Hyprland, Sway und i3 lassen ihn weg, und bewegte Hintergründe bringen
+nirgends ein Bild. Mit dem hohen Kontrast von GNOME sind die Kacheln deckend. Eigene Bilder
+und eine eigene Deckkraft unter **Design** gehen denen des Desktops vor. Themes
+für die GNOME Shell werden nicht gelesen.
+
 ## Was ein Theme ist
 
 Für jede Variable gibt es einen funktionierenden Grundwert, das Theme wird
