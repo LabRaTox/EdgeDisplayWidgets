@@ -54,6 +54,50 @@ KEEP_SCALE="${EDGE_KIOSK_KEEP_SCALE:-0}"
 
 # --------------------------------------------------------------- KDE Plasma
 
+# Whether KWin is 6.8 or newer, which keeps its rules in another way, see
+# register_kwin_rule.
+kwin_reads_all_groups() {
+    local version major minor
+    version=$( { kwin_wayland --version 2>/dev/null || true; } |
+        sed -n 's/^kwin \([0-9]\{1,\}\.[0-9]\{1,\}\).*/\1/p')
+    [ -n "$version" ] || return 1
+    major=${version%%.*} minor=${version#*.}
+    [ "$major" -gt 6 ] || { [ "$major" -eq 6 ] && [ "$minor" -ge 8 ]; }
+}
+
+# Makes KWin read the kiosk's rule and keeps every other rule.
+#
+# Up to 6.7 KWin reads only the groups listed under General/rules. From 6.8
+# on it reads every group in the file and keeps the sequence in
+# General/Order. If it still finds General/rules there, it takes the file for
+# an old one and deletes every group that list leaves out. So the list is
+# written only where it is in use: next to Order, or on a KWin that no longer
+# needs it, it would cost the user all other rules.
+register_kwin_rule() {
+    local kwrite="$1" kread="$2" file="$3"
+    local current order part rules="" count
+    local -a parts
+    current=$("$kread" --file "$file" --group General --key rules 2>/dev/null || true)
+    order=$("$kread" --file "$file" --group General --key Order 2>/dev/null || true)
+    if [ -n "$order" ]; then
+        "$kwrite" --file "$file" --group General --key rules --delete 2>/dev/null || true
+        "$kwrite" --file "$file" --group General --key count --delete 2>/dev/null || true
+        return 0
+    fi
+    if [ -z "$current" ] && kwin_reads_all_groups; then
+        return 0
+    fi
+    IFS=',' read -ra parts <<< "$current"
+    for part in "${parts[@]}" "$RULE_ID"; do
+        [ -n "$part" ] || continue
+        case ",$rules," in *",$part,"*) continue ;; esac
+        rules="${rules:+$rules,}$part"
+    done
+    count=$(awk -F',' '{print NF}' <<< "$rules")
+    "$kwrite" --file "$file" --group General --key rules "$rules"
+    "$kwrite" --file "$file" --group General --key count "$count"
+}
+
 apply_kwin() {
     # Plasma 5 (Kubuntu 22.04 and 24.04, Debian 12) has only the 5 tools; the
     # keys in kwinrulesrc are the same.
@@ -99,19 +143,9 @@ apply_kwin() {
         "$kwrite" --file "$file" --group "$RULE_ID" --key acceptfocusrule --delete 2>/dev/null || true
     fi
 
-    # Register the rule in the index, keeping any other rule already there.
-    local current rules="" part count
-    current=$("$kread" --file "$file" --group General --key rules 2>/dev/null || true)
-    IFS=',' read -ra parts <<< "$current"
-    for part in "${parts[@]}"; do
-        [ -n "$part" ] && [ "$part" != "$RULE_ID" ] && rules="${rules:+$rules,}$part"
-    done
-    rules="${rules:+$rules,}$RULE_ID"
-    count=$(awk -F',' '{print NF}' <<< "$rules")
-    "$kwrite" --file "$file" --group General --key rules "$rules"
-    "$kwrite" --file "$file" --group General --key count "$count"
+    register_kwin_rule "$kwrite" "$kread" "$file"
 
-    log "KWin rule written for app id '${APP_ID}' (${count} rule(s) total)"
+    log "KWin rule written for app id '${APP_ID}'"
     # busctl comes with systemd; qdbus6 is qdbus-qt6 on Fedora and often
     # missing on Debian and Ubuntu.
     if busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1; then
