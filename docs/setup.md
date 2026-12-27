@@ -313,6 +313,26 @@ Without a panel that speaks StatusNotifierItem, or without a session bus at
 all, the tray is skipped and the backend runs on unchanged. `EDGE_TRAY=0` in
 the unit turns it off deliberately.
 
+## Updates
+
+Edge Dash asks GitHub for the newest release shortly after it starts and every
+twelve hours from then on. When there is one, a notification says so, the tray
+menu gets an entry, and **Update available** appears in the top bar of the
+settings window. It shows what is new. Nothing is installed before you press
+**Install now**. The display goes dark for a moment, then the settings window
+starts again by itself; on KDE Plasma it comes back where it was. Your settings
+stay.
+
+| Installation | What an update does |
+|---|---|
+| One-liner | runs the same installer again. If the new version does not start, or the display stays black, the old one comes back |
+| Arch package | checks the release's package against its SHA-256 checksum and installs it with pacman; the system asks for the password |
+| Git checkout | only a note, update it with git |
+
+Under **System → Updates** the search can be switched off (`update_check`) or
+started by hand. The log of the last installation is
+`~/.local/share/edge-dashboard/update/update.log`.
+
 ## Autostart
 
 **System** in the settings window switches the autostart for both user units

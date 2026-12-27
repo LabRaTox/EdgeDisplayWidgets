@@ -6,6 +6,7 @@ import i18n, { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, setLanguage } from "../i18n
 import type { Language } from "../i18n";
 import { useStore } from "../store";
 import type { View } from "../types";
+import { UpdateButton } from "./UpdateView";
 import { Wordmark } from "./Wordmark";
 
 /** Questions, bugs and wishes go to the project's issue tracker. */
@@ -189,6 +190,8 @@ export function TopBar() {
         </nav>
 
         <div className="spacer" />
+
+        <UpdateButton />
 
         <div className={`status ${state}`}>
           <span className="dot" />

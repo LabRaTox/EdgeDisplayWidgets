@@ -33,6 +33,7 @@ logging:
 
 default_theme: "cyberpunk"   # cyberpunk | clean | steampunk | light | toxic | nightclub | industrial | desktop
 default_language: "auto"     # auto | en | de, for the display
+update_check: true           # ask GitHub twice a day for a new version
 
 display: { ... }       # burn-in protection (below)
 appearance: { ... }    # own pictures and tile opacity over any theme (below)

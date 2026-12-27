@@ -6,6 +6,8 @@
 //! browser tab against the same backend. That is useful while developing, and it is the
 //! reason the kiosk needs no part of this.
 
+mod kwin;
+
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::PathBuf;
@@ -168,6 +170,17 @@ fn open_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Start the window again after an update has replaced its program file.
+///
+/// `request_restart` and not `restart`: only that way the exit runs to its
+/// end, and the new window does not take itself for a second one beside the
+/// old. On KDE Plasma it comes back where it was, see `kwin.rs`.
+#[tauri::command]
+fn restart_window(app: tauri::AppHandle) {
+    kwin::keep_place();
+    app.request_restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -208,7 +221,12 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start_dashboard, open_url, read_dropped_file])
+        .invoke_handler(tauri::generate_handler![
+            start_dashboard,
+            open_url,
+            read_dropped_file,
+            restart_window
+        ])
         .run(tauri::generate_context!())
         .expect("could not start the settings window");
 }

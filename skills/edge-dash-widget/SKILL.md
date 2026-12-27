@@ -75,6 +75,7 @@ dialog and a compact variant. Copy it and rename it:
 | `category` | one of `system`, `monitoring`, `media`, `time`, `productivity`, `smarthome`, `weather`, `video`, `other`. |
 | `accent`, `symbol` | card colour (`#rrggbb`) and a Tabler icon (`ti:<name>`) for the store and the widget list. |
 | `icon`, `screenshots` | optional image files in the folder. Screenshots are 1280 px wide. Use invented data in them, never real names, accounts or devices. |
+| `screenshots_i18n` | optional, screenshots of their own per language: `{"en": ["screenshots/en.png"]}`. A language without an entry shows `screenshots`. |
 | `module`, `modules` | the Python file, and every module name it registers. A module may register only names listed here, and none that already exists. |
 | `variants` | `["compact"]` lets the layout pick a smaller look; the view receives it as `compact`. |
 | `options` | per-tile fields for the layout editor, see below. |

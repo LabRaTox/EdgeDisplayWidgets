@@ -11,14 +11,16 @@
 #
 #   EDGE_INSTALL_DIR   where it goes, ~/.local/share/edge-dashboard/app if unset
 #   EDGE_VERSION       a release such as 1.7.0, the newest if unset
+#   EDGE_REPOSITORY    where releases come from, for testing
 #
 # Everything sits in main, so a download cut off halfway runs nothing.
 
 set -euo pipefail
 
-REPOSITORY="https://github.com/LabRaTox/EdgeDisplayWidgets"
+REPOSITORY="${EDGE_REPOSITORY:-https://github.com/LabRaTox/EdgeDisplayWidgets}"
 #: What a release replaces. Everything else in the folder is ours to keep:
-#: config.local.yaml and the virtualenvs.
+#: config.local.yaml and the virtualenvs. backend/update.sh saves the same
+#: folders before an update.
 CODE_DIRS=(backend docs examples frontend gui packaging scripts shell systemd widgets)
 
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }

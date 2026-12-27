@@ -39,6 +39,7 @@ from . import (
     plugin_layout,
     plugins,
     store,
+    updates,
     wallpapers,
 )
 from .config import AppConfig, ModuleConfig, load_config
@@ -48,6 +49,7 @@ from .joplin import JoplinError
 from .modules.base import SettingField, get_registry
 from .modules.weather import search_places
 from .notes import MAX_BODY_LEN, MAX_TITLE_LEN, NotesStore, public_view
+from .notification import notify
 from .shortcuts import PageShortcuts
 from .tray import SystemTray
 
@@ -407,6 +409,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
     return {
         "default_theme": cfg.default_theme,
         "default_language": cfg.default_language,
+        "update_check": cfg.update_check,
         "display": cfg.display.model_dump(),
         "appearance": cfg.appearance.model_dump(),
         "modules": modules,
@@ -475,6 +478,10 @@ class PagePayload(BaseModel):
 PAGE_ACTIONS = ("next", "previous", "first", "show")
 
 
+class UpdatePayload(BaseModel):
+    version: str
+
+
 class SubmitPayload(BaseModel):
     #: A folder on this machine holding the widget's manifest.json.
     path: str
@@ -482,6 +489,30 @@ class SubmitPayload(BaseModel):
 
 #: Images a plugin may show: its icon and its screenshots.
 _IMAGE_SUFFIXES = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def _screenshots(source: dict[str, Any], key: str, lang: str = "") -> list[Any]:
+    """The screenshots for one language.
+
+    `key` holds the general ones, `<key>_i18n` those a language has of its
+    own. Most plugins, and older stores, have only the general ones.
+    """
+    own = source.get(f"{key}_i18n")
+    shots = own.get(lang) if isinstance(own, dict) else None
+    if not isinstance(shots, list) or not shots:
+        shots = source.get(key)
+    return shots if isinstance(shots, list) else []
+
+
+def _screenshot_counts(manifest: dict[str, Any]) -> dict[str, Any]:
+    """How many screenshots a manifest lists, in general and per language."""
+    own = manifest.get("screenshots_i18n")
+    return {
+        "screenshots": len(_screenshots(manifest, "screenshots")),
+        "screenshots_i18n": {lang: len(shots) for lang, shots in own.items()
+                             if isinstance(shots, list) and shots} if isinstance(own, dict) else {},
+    }
+
 
 #: Headers for a plugin's images. An SVG is a document when opened on its
 #: own, and it would run on this origin, which the origin guard trusts; the
@@ -735,6 +766,29 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
     desktop_sync = DesktopSync()
 
+    #: Notifications waiting for a click; the loop only keeps weak references.
+    notifications: set[asyncio.Task] = set()
+
+    def offer_update(version: str) -> None:
+        title, body, action = tray.update_texts(version)
+        task = asyncio.create_task(notify(title, body, action, tray.open_settings))
+        notifications.add(task)
+        task.add_done_callback(notifications.discard)
+
+    async def update_found(status: dict[str, Any]) -> None:
+        tray.offer_update((status["available"] or {}).get("version", ""))
+        await app.state.hub.publish("update", update=status)
+
+    # Only the real server looks on its own, see `main`: no test and no
+    # second instance should ask GitHub.
+    updater = updates.Updates(
+        current=app_version(),
+        url=f"http://{cfg.server.host}:{cfg.server.port}",
+        enabled=lambda: app.state.config.update_check,
+        on_status=update_found,
+        on_offer=offer_update,
+    )
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await hub.start()
@@ -742,10 +796,15 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             await tray.start()
         if os.environ.get("EDGE_SHORTCUTS", "0") == "1":
             await shortcuts.start()
+        if os.environ.get("EDGE_UPDATES", "0") == "1":
+            updater.start()
         desktop_sync.start(lambda: app.state.config.default_theme == desktop_theme.NAME)
         try:
             yield
         finally:
+            await updater.stop()
+            for task in list(notifications):
+                task.cancel()
             await desktop_sync.stop()
             await shortcuts.stop()
             await tray.stop()
@@ -756,6 +815,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     app.state.config = cfg
     app.state.hub = hub
     app.state.tray = tray
+    app.state.updater = updater
 
     # ------------------------------------------------------------- CORS
     #
@@ -1009,7 +1069,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 "description": plugin.manifest.get("description") or "",
                 "changelog": plugin.manifest.get("changelog") or "",
                 "support": plugin.manifest.get("support") or "",
-                "screenshots": len(plugin.manifest.get("screenshots") or []),
+                **_screenshot_counts(plugin.manifest),
                 "icon_url": f"/api/plugins/{plugin.id}/icon?v={plugin.version}"
                             if plugin_layout.inside(plugin.path, plugin.manifest.get("icon")) else "",
             }
@@ -1153,8 +1213,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if plugin is not None:
             entry["author"] = plugin.install.get("author") or entry["author"]
             entry["source"] = plugin.install.get("source", "store")
-            shots = manifest.get("screenshots")
-            entry["screenshots"] = len(shots) if isinstance(shots, list) else 0
+            entry.update(_screenshot_counts(manifest))
             entry["warnings"] = plugin.install.get("warnings", [])
             if plugin_layout.inside(plugin.path, manifest.get("icon")) is not None:
                 entry["icon_url"] = f"/api/plugins/{wid}/icon?v={plugin.version}"
@@ -1348,12 +1407,12 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         return _plugin_image(plugin_id, plugin.manifest.get("icon") if plugin else None)
 
     @app.get("/api/plugins/{plugin_id}/screenshot/{index}")
-    async def plugin_screenshot(plugin_id: str, index: int) -> Response:
+    async def plugin_screenshot(plugin_id: str, index: int, lang: str = "") -> Response:
         """A screenshot by its position in the manifest, not by its path:
         the window never names a file inside a plugin's folder."""
         plugin = plugin_layout.load(_check_id(plugin_id))
-        shots = plugin.manifest.get("screenshots") if plugin else None
-        if not isinstance(shots, list) or not 0 <= index < len(shots):
+        shots = _screenshots(plugin.manifest, "screenshots", lang) if plugin else []
+        if not 0 <= index < len(shots):
             raise HTTPException(status_code=404, detail="no such screenshot")
         return _plugin_image(plugin_id, shots[index])
 
@@ -1378,9 +1437,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         return await _store_image(slug, version, lambda v: v.get("icon_url"))
 
     @app.get("/api/store/plugins/{slug}/{version}/screenshot/{index}")
-    async def store_screenshot(slug: str, version: str, index: int) -> Response:
+    async def store_screenshot(slug: str, version: str, index: int, lang: str = "") -> Response:
         def pick(v: dict[str, Any]) -> str | None:
-            shots = v.get("screenshot_urls") or []
+            shots = _screenshots(v, "screenshot_urls", lang)
             return shots[index] if 0 <= index < len(shots) else None
         return await _store_image(slug, version, pick)
 
@@ -1407,6 +1466,14 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             entry["update"] = bool(current and plugins.newer(latest.get("version", ""), current))
             entry["compatible"] = not needed or not plugins.newer(needed, running)
         return JSONResponse(answer, headers=_NO_STORE)
+
+    @app.get("/api/store/popular")
+    async def store_popular() -> JSONResponse:
+        """What was downloaded most lately, for the start page of the store."""
+        try:
+            return JSONResponse(await store.popular(), headers=_NO_STORE)
+        except store.StoreError as exc:
+            raise _store_failed(exc) from exc
 
     @app.get("/api/store/plugins/{slug}")
     async def store_plugin(slug: str) -> JSONResponse:
@@ -1596,6 +1663,36 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             {"ok": True, "version": app_version(), "clients": current_hub().client_count},
             headers=_NO_STORE,
         )
+
+    # ----------------------------------------------------------- New versions
+
+    @app.get("/api/update")
+    def get_update() -> JSONResponse:
+        """The version on offer, and an installation under way or just finished."""
+        return JSONResponse(updater.status(), headers=_NO_STORE)
+
+    @app.post("/api/update/check")
+    async def check_update() -> JSONResponse:
+        """Ask GitHub now."""
+        try:
+            return JSONResponse(await updater.check(), headers=_NO_STORE)
+        except updates.UpdateError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.post("/api/update/install")
+    def install_update(payload: UpdatePayload) -> JSONResponse:
+        """Install exactly the version the user was offered. Body: `{version}`."""
+        try:
+            updater.install(payload.version)
+        except updates.UpdateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return JSONResponse(updater.status(), headers=_NO_STORE)
+
+    @app.post("/api/update/dismiss")
+    def dismiss_update() -> JSONResponse:
+        """The user has read how the last installation ended."""
+        updater.dismiss()
+        return JSONResponse(updater.status(), headers=_NO_STORE)
 
     # Deliberately synchronous: `systemctl` is a subprocess. In an `async`
     # route it would block the event loop and with it the WebSocket the kiosk
@@ -2116,10 +2213,11 @@ def main() -> None:
         # The app is already built at import; its config names the port.
         sys.exit(page_command(sys.argv[2:], app.state.config.server.port))
 
-    # Only the real server gets a tray icon and global shortcuts; see the
-    # comment in create_app. `setdefault` so `EDGE_TRAY=0` in the unit wins.
+    # Only the real server gets a tray icon and global shortcuts, and looks
+    # for new versions; see the comments in create_app. `setdefault` so `EDGE_TRAY=0` in the unit wins.
     os.environ.setdefault("EDGE_TRAY", "1")
     os.environ.setdefault("EDGE_SHORTCUTS", "1")
+    os.environ.setdefault("EDGE_UPDATES", "1")
 
     cfg: AppConfig = app.state.config
     uvicorn.run(

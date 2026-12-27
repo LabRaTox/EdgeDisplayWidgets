@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, images, openExternal } from "../api/client";
+import { totalDownloads } from "../lib/downloads";
+import { screenshotCount, storeScreenshotCount } from "../lib/images";
 import { pick } from "../lib/localized";
 import type { StoreEntry, StoreUser, StoreWarning, ThemeMeta, WidgetMeta, PluginDependencies } from "../types";
 import { Icon } from "./Icon";
@@ -130,11 +132,13 @@ function FactsTable({ facts }: { facts: Facts }) {
 
 /** One large picture and, when there is more than one, a row to switch. */
 function Gallery({ count, src }: { count: number; src: (index: number) => string }) {
-  const [shown, setShown] = useState(0);
+  const [chosen, setShown] = useState(0);
   if (count === 0) return null;
+  // Another language may have fewer pictures.
+  const shown = Math.min(chosen, count - 1);
   return (
     <div className="detail-pictures">
-      <img className="detail-picture-large" src={src(Math.min(shown, count - 1))} alt="" />
+      <img className="detail-picture-large" src={src(shown)} alt="" />
       {count > 1 && (
         <div className="detail-picture-row">
           {Array.from({ length: count }, (_, i) => (
@@ -207,11 +211,11 @@ export function InstalledDetail({
   id: string;
   kind: "widget" | "theme";
   meta: WidgetMeta | ThemeMeta;
-  /** The same plugin in the catalog, if it is there: downloads and date. */
+  /** The same plugin in the catalog, if it is there: size and date. */
   storeEntry: StoreEntry | null;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const name = kind === "theme" ? themeLabel(id, meta.name) : pick(meta.name, id);
   const description = pick(meta.description) || pick(meta.summary);
   const changelog = pick(meta.changelog);
@@ -220,13 +224,29 @@ export function InstalledDetail({
   // version that is installed; otherwise they would describe another one.
   const same = storeEntry?.latest.version === meta.version ? storeEntry.latest : null;
 
+  // The catalog has only the latest version, the detail answer has them all.
+  // Without it only this one row is missing.
+  const inStore = storeEntry !== null;
+  const [downloads, setDownloads] = useState<number | null>(null);
+  useEffect(() => {
+    if (!inStore) return;
+    let cancelled = false;
+    api
+      .storePlugin(id)
+      .then((detail) => !cancelled && setDownloads(totalDownloads(detail.versions)))
+      .catch(() => !cancelled && setDownloads(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, inStore]);
+
   const facts: Facts = {
     type: t(`widgets.type.${kind}`),
     category: widget ? t(`widgets.category.${widget.category}`, widget.category) : null,
     version: meta.version,
     author: meta.author || null,
     license: meta.license || null,
-    downloads: storeEntry ? String(storeEntry.latest.downloads) : null,
+    downloads: downloads === null ? null : String(downloads),
     released: same ? new Date(same.released_at).toLocaleDateString() : null,
     size: same ? `${Math.max(1, Math.round(same.size / 1024))} KB` : null,
     minApp: same?.min_app_version ?? null,
@@ -262,8 +282,10 @@ export function InstalledDetail({
       <div className="detail-columns">
         <div className="detail-main">
           <Gallery
-            count={meta.builtin ? 0 : meta.screenshots}
-            src={(i) => images.pluginScreenshot(id, i, meta.version)}
+            count={
+              meta.builtin ? 0 : screenshotCount(i18n.language, meta.screenshots, meta.screenshots_i18n)
+            }
+            src={(i) => images.pluginScreenshot(id, i, meta.version, i18n.language)}
           />
           <h3>{t("detail.overview")}</h3>
           <p className="detail-text">{description || t("detail.no_description")}</p>
@@ -318,7 +340,7 @@ export function StoreDetail({
   onInstall: (entry: StoreEntry) => void;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [entry, setEntry] = useState<StoreEntry | null>(known);
   const [error, setError] = useState("");
 
@@ -348,6 +370,7 @@ export function StoreDetail({
   const description = pick(entry.i18n?.description) || entry.description || pick(entry.i18n?.summary, entry.summary);
   const changelog = pick(latest.changelog_i18n) || latest.changelog || "";
   const versions = entry.versions ?? [];
+  const downloads = totalDownloads(versions);
   const kind = entry.kind === "theme" ? "theme" : "widget";
 
   const facts: Facts = {
@@ -356,7 +379,7 @@ export function StoreDetail({
     version: latest.version,
     author: entry.author,
     license: entry.license,
-    downloads: String(latest.downloads),
+    downloads: downloads === null ? null : String(downloads),
     released: new Date(latest.released_at).toLocaleDateString(),
     size: `${Math.max(1, Math.round(latest.size / 1024))} KB`,
     minApp: latest.min_app_version,
@@ -399,8 +422,8 @@ export function StoreDetail({
       <div className="detail-columns">
         <div className="detail-main">
           <Gallery
-            count={latest.screenshot_urls?.length ?? 0}
-            src={(i) => images.storeScreenshot(entry.slug, latest.version, i)}
+            count={storeScreenshotCount(i18n.language, latest)}
+            src={(i) => images.storeScreenshot(entry.slug, latest.version, i, i18n.language)}
           />
           <h3>{t("detail.overview")}</h3>
           <p className="detail-text">{description || t("detail.no_description")}</p>

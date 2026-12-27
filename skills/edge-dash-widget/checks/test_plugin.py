@@ -71,7 +71,9 @@ def test_manifest(folder: Path):
     if "module" in meta:
         assert (folder / meta["module"]).is_file()
         assert meta.get("modules"), "a module needs its names under `modules`"
-    for shot in meta.get("screenshots", []):
+    shots = [*meta.get("screenshots", []),
+             *(s for own in meta.get("screenshots_i18n", {}).values() for s in own)]
+    for shot in shots:
         assert (folder / shot).is_file(), shot
     if "icon" in meta:
         assert (folder / meta["icon"]).is_file()

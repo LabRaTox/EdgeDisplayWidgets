@@ -18,6 +18,7 @@ import type {
   SettingField,
   Settings,
   ThemeMeta,
+  UpdateStatus,
   View,
   WidgetMeta,
 } from "./types";
@@ -44,6 +45,11 @@ interface StoreState {
   widgetVariants: Record<string, string[]>;
   quickActions: QuickActionsConfig | null;
 
+  /** New versions; null until a backend that knows of them has answered. */
+  update: UpdateStatus | null;
+  /** Whether the dialog with what is new is open. */
+  updateDialog: boolean;
+
   /** Last load error, so the banner can say what actually went wrong. */
   error: string | null;
 
@@ -62,6 +68,8 @@ interface StoreState {
    * empty until the module has answered once.
    */
   refreshWidgets: () => Promise<void>;
+  /** False when nobody answered; the last known state then stays. */
+  refreshUpdate: () => Promise<boolean>;
 }
 
 export const useStore = create<StoreState>((set, get) => ({
@@ -80,6 +88,8 @@ export const useStore = create<StoreState>((set, get) => ({
   widgetMeta: {},
   widgetVariants: {},
   quickActions: null,
+  update: null,
+  updateDialog: false,
   error: null,
 
   load(afterStart = false) {
@@ -128,6 +138,15 @@ export const useStore = create<StoreState>((set, get) => ({
     }
   },
 
+  async refreshUpdate() {
+    try {
+      set({ update: await api.update() });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   async saveQuickActions(config) {
     await api.saveQuickActions(config);
     // Read back: the backend fills in defaults and drops fields it does not
@@ -168,6 +187,7 @@ async function loadOnce(afterStart: boolean): Promise<void> {
       widgetMeta: widgets.meta ?? {},
       quickActions,
     });
+    void useStore.getState().refreshUpdate();
     // The window may have started before the backend did, in which case the
     // first attempt at the dashboard's strings found nobody to ask.
     void loadDashboardStrings(i18n.language);
@@ -177,7 +197,9 @@ async function loadOnce(afterStart: boolean): Promise<void> {
     // it is usually opened from the tray, and the tray's Quit stops them.
     // Once only, so a backend that starts and then fails does not put us
     // into a loop.
-    if (!afterStart && inApp()) {
+    // Not during an update, which stops and starts the services itself.
+    const updating = useStore.getState().update?.job?.phase === "running";
+    if (!afterStart && !updating && inApp()) {
       useStore.setState({ starting: true, error: null });
       try {
         await startDashboard();

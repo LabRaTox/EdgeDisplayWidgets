@@ -514,6 +514,44 @@ def test_screenshots_by_position_only(app, plugins_dir):
         assert meta["description"]["de"].startswith("Wie voll")
 
 
+def test_screenshots_per_language(app, plugins_dir):
+    install(example_zip(screenshots=["de.png", "de2.png"],
+                        screenshots_i18n={"en": ["en.png"], "fr": [], "es": "es.png"}))
+    for name in ("de", "de2", "en"):
+        (plugins_dir / "moon-phase" / f"{name}.png").write_bytes(name.encode())
+    with TestClient(app) as client:
+        def shot(index, query=""):
+            return client.get(f"/api/plugins/moon-phase/screenshot/{index}{query}")
+        assert shot(0, "?lang=en").content == b"en"
+        assert shot(1, "?lang=en").status_code == 404
+        # Without pictures of its own a language gets the general ones.
+        for query in ("", "?lang=de", "?lang=fr", "?lang=es"):
+            assert shot(0, query).content == b"de"
+            assert shot(1, query).content == b"de2"
+        meta = client.get("/api/widgets").json()["meta"]["moon-phase"]
+        assert meta["screenshots"] == 2
+        assert meta["screenshots_i18n"] == {"en": 1}
+
+
+def test_store_screenshots_per_language(app, monkeypatch):
+    entry = {"version": "1.0.0", "screenshot_urls": ["general"],
+             "screenshot_urls_i18n": {"en": ["english"]}}
+
+    async def plugin(slug):
+        return {"slug": slug, "latest": entry}
+
+    async def image(url):
+        return url.encode(), "image/png"
+
+    monkeypatch.setattr(store, "plugin", plugin)
+    monkeypatch.setattr(store, "image", image)
+    with TestClient(app) as client:
+        url = "/api/store/plugins/moon-phase/1.0.0/screenshot/0"
+        assert client.get(f"{url}?lang=en").content == b"english"
+        assert client.get(f"{url}?lang=de").content == b"general"
+        assert client.get(url).content == b"general"
+
+
 def test_store_images_go_through_the_backend(app, monkeypatch):
     shot = f"{store.STORE_URL}/api/assets/moon-phase/1.0.0/shots/a.png"
 

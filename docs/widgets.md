@@ -789,6 +789,10 @@ store needs:
 * **`dependencies`** names what the widget needs besides its own files, see
   below. The store shows the list before the install, and so does the
   **Details** table on the plugin page.
+* **`screenshots`** lists pictures in the folder for the plugin page and the
+  store. **`screenshots_i18n`** gives a language its own:
+  `{ "en": ["screenshots/en.png"] }`. A language without an entry shows
+  `screenshots`.
 * **`settings`** names a page of its own for the settings dialog, see
   [A settings page of its own](#a-settings-page-of-its-own).
 

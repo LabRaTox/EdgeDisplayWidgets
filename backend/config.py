@@ -211,6 +211,9 @@ class AppConfig(BaseModel):
     # window is a separate application: it cannot write anything the kiosk
     # keeps to itself, so what the window may change has to be server-side.
     default_language: str = "auto"
+    #: Ask GitHub twice a day for a new version. It is only offered; nothing
+    #: is installed without a click.
+    update_check: bool = True
     display: DisplayConfig = Field(default_factory=DisplayConfig)
     appearance: AppearanceConfig = Field(default_factory=AppearanceConfig)
     modules: dict[str, ModuleConfig] = Field(default_factory=dict)

@@ -31,6 +31,7 @@ import type {
   StoreUploadResult,
   StoreUser,
   ThemesResponse,
+  UpdateStatus,
   WeatherPlace,
   WidgetsResponse,
 } from "../types";
@@ -185,10 +186,24 @@ export const api = {
   answerDeviceMode: (code: string) =>
     request<unknown>("/api/device-mode/code", { method: "POST", body: JSON.stringify({ code }) }),
 
+  update: () => request<UpdateStatus>("/api/update"),
+  /** Asks GitHub now. */
+  checkUpdate: () => request<UpdateStatus>("/api/update/check", { method: "POST" }),
+  /** Installs the version on offer; how it goes is in `update().job`. */
+  installUpdate: (version: string) =>
+    request<UpdateStatus>("/api/update/install", {
+      method: "POST",
+      body: JSON.stringify({ version }),
+    }),
+  dismissUpdate: () => request<UpdateStatus>("/api/update/dismiss", { method: "POST" }),
+
   // The store. Every call goes through the backend, which holds the token
   // and does the unpacking; this window never talks to the store itself.
   storeCatalog: (q = "") =>
     request<StoreCatalog>(`/api/store/catalog${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  /** What was downloaded most in the last weeks. */
+  storePopular: () =>
+    request<{ days: number; plugins: { slug: string; recent: number }[] }>("/api/store/popular"),
   storePlugin: (slug: string) =>
     request<StoreEntry>(`/api/store/plugins/${encodeURIComponent(slug)}`),
   storeRating: (slug: string) =>
@@ -253,19 +268,20 @@ export const api = {
 /**
  * Images of plugins, always through the backend: the window never loads
  * anything from the store directly, and never names a file inside a plugin's
- * folder. Screenshots are addressed by their position in the manifest.
+ * folder. Screenshots are addressed by their position in the manifest, and
+ * the backend picks those of the language where a plugin has them.
  */
 export const images = {
   pluginIcon: (id: string, version: string) =>
     `${API_BASE}/api/plugins/${encodeURIComponent(id)}/icon?v=${encodeURIComponent(version)}`,
-  pluginScreenshot: (id: string, index: number, version: string) =>
-    `${API_BASE}/api/plugins/${encodeURIComponent(id)}/screenshot/${index}?v=${encodeURIComponent(version)}`,
+  pluginScreenshot: (id: string, index: number, version: string, language: string) =>
+    `${API_BASE}/api/plugins/${encodeURIComponent(id)}/screenshot/${index}?v=${encodeURIComponent(version)}&lang=${encodeURIComponent(language)}`,
   pluginSettings: (id: string, version: string) =>
     `${API_BASE}/api/plugins/${encodeURIComponent(id)}/settings-page?v=${encodeURIComponent(version)}`,
   storeIcon: (slug: string, version: string) =>
     `${API_BASE}/api/store/plugins/${encodeURIComponent(slug)}/${encodeURIComponent(version)}/icon`,
-  storeScreenshot: (slug: string, version: string, index: number) =>
-    `${API_BASE}/api/store/plugins/${encodeURIComponent(slug)}/${encodeURIComponent(version)}/screenshot/${index}`,
+  storeScreenshot: (slug: string, version: string, index: number, language: string) =>
+    `${API_BASE}/api/store/plugins/${encodeURIComponent(slug)}/${encodeURIComponent(version)}/screenshot/${index}?lang=${encodeURIComponent(language)}`,
 };
 
 /** True when this UI runs inside the app rather than in a browser tab. */
@@ -301,6 +317,17 @@ export async function openExternal(url: string): Promise<void> {
   await invoke("open_url", { url });
 }
 
+/** Start this window again, with the program file an update has put there. */
+export async function restartWindow(): Promise<void> {
+  if (!inApp()) {
+    // In a browser the new page is all there is to load.
+    window.location.reload();
+    return;
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("restart_window");
+}
+
 /** Poll `/api/health` until the backend answers, or give up. */
 export async function waitForBackend(timeoutMs = 15000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
@@ -326,6 +353,7 @@ export async function waitForBackend(timeoutMs = 15000): Promise<boolean> {
  */
 export function connectEvents(handlers: {
   onSettings?: (settings: Settings) => void;
+  onUpdate?: (update: UpdateStatus) => void;
   onStatus?: (online: boolean) => void;
 }): () => void {
   const url = `${API_BASE.replace(/^http/, "ws")}/ws`;
@@ -347,7 +375,7 @@ export function connectEvents(handlers: {
       handlers.onStatus?.(true);
     });
     socket.addEventListener("message", (event) => {
-      let frame: { event?: string; settings?: Settings };
+      let frame: { event?: string; settings?: Settings; update?: UpdateStatus };
       try {
         frame = JSON.parse(event.data as string);
       } catch {
@@ -356,6 +384,9 @@ export function connectEvents(handlers: {
       // Module data frames carry `module`; only control frames interest us.
       if (frame.event === "settings" && frame.settings) {
         handlers.onSettings?.(frame.settings);
+      }
+      if (frame.event === "update" && frame.update) {
+        handlers.onUpdate?.(frame.update);
       }
     });
     socket.addEventListener("close", () => {

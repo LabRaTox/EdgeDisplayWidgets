@@ -7,6 +7,7 @@ import { useStore } from "../store";
 import type { AutostartStatus, DisplaySettings, Gpu, GpuList, Units } from "../types";
 import { DeviceModeCard } from "./DeviceModeCard";
 import { SaveBar } from "./SaveBar";
+import { UpdateCard } from "./UpdateView";
 
 /**
  * Settings of this machine and its display.
@@ -95,6 +96,7 @@ export function SystemView() {
         )}
       </div>
 
+      <UpdateCard />
       <DeviceModeCard />
       <DisplayCard />
     </div>

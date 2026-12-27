@@ -221,7 +221,13 @@ function Versions({
     <>
       <div className="store-mine-head">
         <strong>{plugin.name}</strong>
-        <span className="hint">{plugin.slug}</span>
+        <span className="hint">
+          {plugin.slug}
+          {versions.length > 0 &&
+            ` · ${t("submit.total_downloads", {
+              count: versions.reduce((sum, v) => sum + v.downloadCount, 0),
+            })}`}
+        </span>
         {plugin.removedAt ? (
           <span className="state-tag blocked">{t("submit.blocked")}</span>
         ) : (

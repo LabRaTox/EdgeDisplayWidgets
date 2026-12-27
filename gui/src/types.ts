@@ -67,6 +67,8 @@ export interface Settings {
   default_theme: string;
   /** The kiosk's language: "auto", "en" or "de" (see AppConfig.default_language). */
   default_language: string;
+  /** Ask GitHub twice a day for a new version. */
+  update_check?: boolean;
   display: DisplaySettings;
   appearance: AppearanceSettings;
   modules: Record<string, ModuleSettings>;
@@ -189,6 +191,8 @@ export interface ThemeMeta {
   changelog: Localized;
   support: string;
   screenshots: number;
+  /** The same per language, for languages with pictures of their own. */
+  screenshots_i18n?: Record<string, number>;
   icon_url: string;
 }
 
@@ -278,6 +282,33 @@ export interface DeviceModeStatus {
   job: DeviceModeJob | null;
 }
 
+/** New versions of Edge Dash, see backend/updates.py. */
+export interface UpdateStatus {
+  current: string;
+  /** Where the installation came from. Only the first two can update themselves. */
+  kind: "folder" | "arch" | "checkout" | "other";
+  installable: boolean;
+  available: {
+    version: string;
+    /** The release's notes, in Markdown. */
+    notes: string;
+    url: string;
+    published_at: string | null;
+  } | null;
+  /** Unix time of the last answer from GitHub. */
+  checked_at: number | null;
+  /** The installation under way or the last one. */
+  job: {
+    phase: "running" | "done" | "failed";
+    from: string;
+    to: string;
+    /** A code with a text under `update.error.<code>`, when it failed. */
+    error: string;
+    log: string;
+    restart_needed: boolean;
+  } | null;
+}
+
 /** A manifest text: one string, or one per language code. */
 export type Localized = string | Record<string, string>;
 
@@ -303,6 +334,8 @@ export interface WidgetMeta {
   support: string;
   /** How many screenshots the manifest lists; fetched by position. */
   screenshots: number;
+  /** The same per language, for languages with pictures of their own. */
+  screenshots_i18n?: Record<string, number>;
   /** Only for installed widgets. */
   dependencies?: PluginDependencies;
   settings_page?: boolean;
@@ -337,6 +370,8 @@ export interface StoreVersion {
   released_at: string;
   icon_url: string | null;
   screenshot_urls: string[];
+  /** Pictures of their own per language. Older stores do not have the field. */
+  screenshot_urls_i18n?: Record<string, string[]>;
   changelog: string | null;
   changelog_i18n: Localized | null;
   warnings: StoreWarning[];
@@ -356,6 +391,8 @@ export interface StoreEntry {
   license: string | null;
   source_url: string | null;
   rating: { up: number; down: number };
+  /** When the plugin first appeared. Older stores do not say. */
+  first_released_at?: string;
   latest: StoreVersion;
   i18n?: { name: Localized | null; summary: Localized | null; description?: Localized | null };
   /** Only in the detail answer. */

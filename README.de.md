@@ -99,7 +99,8 @@ Wie man eins baut: [Ein Widget schreiben](docs/widgets.de.md) und
 
 **Jede Distribution**, mit einem Befehl. Er holt `uv`, falls es fehlt,
 installiert das neueste Release und nennt fehlende Systembibliotheken samt
-Befehl. Noch einmal ausgeführt aktualisiert er, die Einstellungen bleiben.
+Befehl. Neue Versionen bietet das Einstellungsfenster an und installiert sie
+mit einem Klick, die Einstellungen bleiben.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/main/scripts/get.sh | bash
@@ -107,7 +108,7 @@ curl -fsSL https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/main/sc
 
 **Arch und CachyOS**: das Paket aus dem
 [neuesten Release](https://github.com/LabRaTox/EdgeDisplayWidgets/releases/latest),
-dann kommen Updates über pacman. Oder selbst bauen aus `packaging/aur` mit
+das Einstellungsfenster aktualisiert es über pacman. Oder selbst bauen aus `packaging/aur` mit
 `makepkg -si`.
 
 ```bash

@@ -96,7 +96,8 @@ How to build one: [Writing a widget](docs/widgets.md) and
 
 **Any distribution**, with one command. It fetches `uv` if needed, installs
 the newest release and names any missing system library with the command to
-install it. Running it again updates, the settings stay.
+install it. The settings window offers new versions and installs them with one
+click, and your settings stay.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/main/scripts/get.sh | bash
@@ -104,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/main/sc
 
 **Arch and CachyOS**: the package from the
 [latest release](https://github.com/LabRaTox/EdgeDisplayWidgets/releases/latest),
-so updates come through pacman. Or build it from `packaging/aur` with
+which the settings window updates through pacman. Or build it from `packaging/aur` with
 `makepkg -si`.
 
 ```bash

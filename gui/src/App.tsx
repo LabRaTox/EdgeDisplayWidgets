@@ -8,6 +8,7 @@ import { LayoutView } from "./components/LayoutView";
 import { SystemView } from "./components/SystemView";
 import { ThemeView } from "./components/ThemeView";
 import { TopBar } from "./components/TopBar";
+import { UpdateBanner, UpdateDialog } from "./components/UpdateView";
 import { WidgetsView } from "./components/WidgetsView";
 import { useStore } from "./store";
 
@@ -24,6 +25,7 @@ export default function App() {
     return connectEvents({
       onStatus: (online) => useStore.getState().setOnline(online),
       onSettings: (settings) => useStore.getState().adoptSettings(settings),
+      onUpdate: (update) => useStore.setState({ update }),
     });
   }, []);
 
@@ -32,6 +34,7 @@ export default function App() {
       <TopBar />
       <main className="content">
         <Banner />
+        <UpdateBanner />
         {ready && (
           <>
             {view === "theme" && <ThemeView />}
@@ -43,6 +46,7 @@ export default function App() {
           </>
         )}
       </main>
+      <UpdateDialog />
     </div>
   );
 }

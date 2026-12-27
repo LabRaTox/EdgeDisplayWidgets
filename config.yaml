@@ -19,6 +19,10 @@ default_theme: "cyberpunk" # see frontend/css/themes/ for the full list
 # Interface language of the kiosk: auto (detect) | en | de
 default_language: "auto"
 
+# Ask GitHub twice a day for a new version of Edge Dash. It is only offered in
+# the settings window; nothing is installed without a click.
+update_check: true
+
 # Burn-in protection. The Xeneon Edge does not answer DDC/CI, so the kiosk
 # dims by laying black over the picture. Changed from Settings -> System.
 display:

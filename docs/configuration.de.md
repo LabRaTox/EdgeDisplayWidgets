@@ -35,6 +35,7 @@ logging:
 
 default_theme: "cyberpunk"
 default_language: "auto"   # auto | en | de, gilt für die Anzeige
+update_check: true         # zweimal am Tag bei GitHub nach einer neuen Version fragen
 
 display: { ... }       # Einbrennschutz, siehe unten
 appearance: { ... }    # eigene Bilder und Deckkraft über jedem Design, siehe unten

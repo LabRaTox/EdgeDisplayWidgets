@@ -4,6 +4,23 @@
 
 ### New
 
+- **Discover: a start page for the plugins.** The plugins page opens with the
+  newest plugin large on top and rows from the store below: new, popular,
+  recently updated and top rated, each plugin with a picture. The categories
+  are one click away, and the search there covers widgets and themes at once.
+- **Updates from within the app.** Edge Dash looks for new releases on GitHub
+  twice a day, says so with a notification, in the tray menu and in the top bar
+  of the settings window, shows what is new and installs it with one click. That
+  works for the one-line installation and for the Arch package. If the new
+  version does not start, or the display stays black, the one-line
+  installation goes back to the old one. Afterwards the settings window starts
+  itself again; on KDE Plasma it comes back where it was.
+  Under System the search can be switched off or started by hand. A git
+  checkout is only told about new versions, never changed. The first version
+  that can be installed this way is the one after this.
+- **Screenshots in your language.** A plugin can bring its own screenshots per
+  language (`screenshots_i18n`), and the settings window shows those of its
+  language. Plugins without them look the same as before.
 - **A theme that looks like your desktop.** The new theme "desktop" takes the
   colours, fonts and wallpaper of the desktop and follows every change. On KDE
   Plasma it reads the colour scheme and the wallpaper of the Edge itself, on
@@ -23,6 +40,8 @@
 
 ### Changed
 
+- **"Back" on a plugin's page leads to where you were.** The list and the rows
+  of the start page keep their place.
 - **Steampunk: a moving background.** Behind the pages of the steampunk theme
   brass gears turn, a small steam engine runs, gauges tremble and steam rises
   from the pipes, in a loop without a visible seam. The tiles are darker, so
@@ -33,9 +52,19 @@
 
 ### Fixed
 
+- **Downloads on a plugin's page count every version.** The number was that of
+  the latest version only and started at zero with each release. The list of
+  your own plugins shows the total as well.
 - **Settings window:** the value beside the slider for the tile opacity stays
   on one line, and the note that the autostart cannot be switched without a
   systemd user session comes in the window's language.
+- **KDE Plasma 6.8: the installer deleted your other window rules.** Since
+  Plasma 6.8 KWin keeps the list of its rules in another place. The installer
+  and `edge-dashboard-window-rule` still wrote the old one, and KWin then
+  deleted every rule that was not on it. They now leave your rules alone.
+- **No clock on some Ubuntu and Debian systems.** Without `libva2` and
+  `libva-drm2` the clock tile stayed empty. The installer now notices and names
+  the packages.
 
 ## 1.9.2 · 24 December 2026
 

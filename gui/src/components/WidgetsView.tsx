@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE, ApiError, api, images, openExternal } from "../api/client";
@@ -13,6 +13,7 @@ import type {
   WidgetMeta,
 } from "../types";
 import { pick } from "../lib/localized";
+import { DiscoverView } from "./DiscoverView";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { ModuleSettingsFields, useModuleSettingsDraft } from "./ModuleSettings";
@@ -137,9 +138,25 @@ export function WidgetsView() {
   const themes = useStore((s) => s.themes);
   const themeMeta = useStore((s) => s.themeMeta);
   const settings = useStore((s) => s.settings);
-  const [type, setType] = useState<PluginType>("widget");
+  /** The chosen tab. The start page of the store comes first. */
+  const [type, setType] = useState<PluginType | "discover">("discover");
   /** Which plugin is shown whole; `null` is the list. */
   const [detail, setDetail] = useState<{ kind: Entry["kind"]; id: string } | null>(null);
+  const listView = useRef<HTMLDivElement>(null);
+  /** How far the list was scrolled when a detail page took its place. */
+  const listTop = useRef(0);
+
+  const openDetail = (next: { kind: Entry["kind"]; id: string }) => {
+    listTop.current = listView.current?.parentElement?.scrollTop ?? 0;
+    setDetail(next);
+  };
+
+  // List and detail page share one scrolling parent. A detail page starts at
+  // its top, and the list comes back where it was left.
+  useLayoutEffect(() => {
+    const scroller = listView.current?.parentElement;
+    if (scroller) scroller.scrollTop = detail ? 0 : listTop.current;
+  }, [detail]);
 
   const [catalog, setCatalog] = useState<StoreEntry[] | null>(null);
   const [storeError, setStoreError] = useState("");
@@ -215,7 +232,8 @@ export function WidgetsView() {
   };
   // The topics count what the search left, so they show where the hits are.
   const needle = search.trim().toLowerCase();
-  const entries = entriesOf(type)
+  // The start page searches every type at once.
+  const entries = (type === "discover" ? TYPES.flatMap(entriesOf) : entriesOf(type))
     .filter((e) => !author || authorOf(e) === author)
     .filter((e) => !needle || searchTextOf(e).includes(needle))
     .sort(compareEntries(sort, catalog));
@@ -303,245 +321,300 @@ export function WidgetsView() {
   const showAuthor = (name: string) => {
     setAuthor(name);
     setFilter("all");
+    // Another list than the one left, so it starts at its top.
+    listTop.current = 0;
     setDetail(null);
   };
 
+  // The plugin shown whole, if one is open and still there.
+  let single: ReactNode = null;
   if (detail) {
     const fromStore = (catalog ?? []).find((s) => s.slug === detail.id) ?? null;
-    if (detail.kind === "store") {
-      return (
-        <div className="view wide">
-          <StoreDetail
-            slug={detail.id}
-            known={fromStore}
-            busy={busy === detail.id}
-            user={user}
-            onInstall={(entry) => {
-              // Back to the list afterwards: the plugin is on the machine now,
-              // and the page would otherwise go on offering to install it.
-              void install(entry).then(() => setDetail(null));
-            }}
-            onBack={() => setDetail(null)}
-            onAuthor={showAuthor}
-          />
-        </div>
-      );
-    }
     const meta = detail.kind === "theme" ? themeMeta[detail.id] : widgetMeta[detail.id];
-    if (meta) {
-      return (
-        <div className="view wide">
-          <InstalledDetail
-            id={detail.id}
-            kind={detail.kind}
-            meta={meta}
-            storeEntry={fromStore}
-            user={user}
-            onBack={() => setDetail(null)}
-            onAuthor={showAuthor}
-          />
-        </div>
+    if (detail.kind === "store") {
+      single = (
+        <StoreDetail
+          slug={detail.id}
+          known={fromStore}
+          busy={busy === detail.id}
+          user={user}
+          onInstall={(entry) => {
+            // Back to the list afterwards: the plugin is on the machine now,
+            // and the page would otherwise go on offering to install it.
+            void install(entry).then(() => setDetail(null));
+          }}
+          onBack={() => setDetail(null)}
+          onAuthor={showAuthor}
+        />
+      );
+    } else if (meta) {
+      single = (
+        <InstalledDetail
+          id={detail.id}
+          kind={detail.kind}
+          meta={meta}
+          storeEntry={fromStore}
+          user={user}
+          onBack={() => setDetail(null)}
+          onAuthor={showAuthor}
+        />
       );
     }
   }
 
-  return (
-    <div className="view wide">
-      <div className="page-head">
-        <h2>{t("widgets.title")}</h2>
-        <div className="inline">
-          <StoreAccount user={user} onUser={setUser} />
-          <button type="button" className="btn" onClick={() => setSubmitOpen(true)}>
-            {t("widgets.submit")}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy === "__check"}
-            onClick={() => void checkForNew()}
-          >
-            {busy === "__check" ? t("widgets.checking") : t("widgets.check")}
-          </button>
-          <button type="button" className="btn primary" onClick={() => setInstallOpen(true)}>
-            {t("widgets.install_local")}
-          </button>
-        </div>
+  const toolbar = (
+    <div className="plugin-toolbar">
+      <input
+        type="search"
+        value={search}
+        placeholder={t("widgets.search")}
+        aria-label={t("widgets.search")}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {author && (
+        <button
+          type="button"
+          className="author-chip"
+          title={t("widgets.author_filter_clear")}
+          onClick={() => setAuthor("")}
+        >
+          {t("widgets.author_only", { author })}
+          <span aria-hidden="true"> ✕</span>
+        </button>
+      )}
+      {(type !== "discover" || needle || author) && (
+        <select
+          value={sort}
+          aria-label={t("widgets.sort")}
+          onChange={(event) => setSort(event.target.value as Sort)}
+        >
+          {SORTS.map((option) => (
+            <option key={option} value={option}>
+              {t(`widgets.sort.${option}`)}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+
+  const list =
+    visible.length === 0 ? (
+      <p className="empty-note">{t(needle || author ? "widgets.no_match" : "widgets.empty_category")}</p>
+    ) : (
+      <div className="plugin-list">
+        {visible.map((e) =>
+          e.kind === "theme" ? (
+            <ThemeCard
+              key={e.id}
+              onOpen={() => openDetail({ kind: "theme", id: e.id })}
+              id={e.id}
+              meta={e.meta}
+              active={settings.default_theme === e.id}
+              update={(catalog ?? []).find((s) => s.slug === e.id && s.update) ?? null}
+              busy={busy === e.id}
+              onUpdate={(s) => void install(s)}
+              onAuthor={showAuthor}
+            />
+          ) : e.kind === "widget" ? (
+            <WidgetCard
+              key={e.id}
+              onOpen={() => openDetail({ kind: "widget", id: e.id })}
+              id={e.id}
+              meta={e.meta}
+              update={(catalog ?? []).find((s) => s.slug === e.id && s.update) ?? null}
+              busy={busy === e.id}
+              onUpdate={(s) => void install(s)}
+              onAuthor={showAuthor}
+            />
+          ) : (
+            <StoreCard
+              key={e.id}
+              onOpen={() => openDetail({ kind: "store", id: e.id })}
+              entry={e.entry}
+              isTheme={e.entry.kind === "theme"}
+              busy={busy === e.id}
+              onInstall={() => void install(e.entry)}
+              onAuthor={showAuthor}
+            />
+          ),
+        )}
       </div>
+    );
 
-      {/* At the top, not in a corner: a reviewer who misses it only learns
-          of a waiting submission when looking on their own. */}
-      {pending && pending.submissions + pending.reports > 0 && (
-        <div className="update-bar">
-          <span>
-            {pending.submissions > 0 &&
-              (pending.submissions === 1
-                ? t("widgets.pending_submission")
-                : t("widgets.pending_submissions", { count: pending.submissions }))}
-            {pending.submissions > 0 && pending.reports > 0 && " · "}
-            {pending.reports > 0 &&
-              (pending.reports === 1
-                ? t("widgets.pending_report")
-                : t("widgets.pending_reports", { count: pending.reports }))}
-          </span>
-          {pending.url && (
-            <button type="button" className="btn small" onClick={() => void openExternal(pending.url)}>
-              {t("widgets.open_review")}
+  return (
+    <>
+      {single && <div className="view wide">{single}</div>}
+      {/* The list stays under the detail page, only hidden. That way "Back"
+          leads to the same place, in the rows of the start page as well. */}
+      <div className="view wide" ref={listView} hidden={single !== null}>
+        <div className="page-head">
+          <h2>{t("widgets.title")}</h2>
+          <div className="inline">
+            <StoreAccount user={user} onUser={setUser} />
+            <button type="button" className="btn" onClick={() => setSubmitOpen(true)}>
+              {t("widgets.submit")}
             </button>
-          )}
+            <button
+              type="button"
+              className="btn"
+              disabled={busy === "__check"}
+              onClick={() => void checkForNew()}
+            >
+              {busy === "__check" ? t("widgets.checking") : t("widgets.check")}
+            </button>
+            <button type="button" className="btn primary" onClick={() => setInstallOpen(true)}>
+              {t("widgets.install_local")}
+            </button>
+          </div>
         </div>
-      )}
 
-      {updates.length > 0 && (
-        <div className="update-bar">
-          <span>
-            {t("widgets.updates_available", { count: updates.length })}
-            {": "}
-            {updates
-              .map((u) => `${pick(u.i18n?.name, u.name)} ${u.installed_version} → ${u.latest.version}`)
-              .join(", ")}
-          </span>
+        {/* At the top, not in a corner: a reviewer who misses it only learns
+            of a waiting submission when looking on their own. */}
+        {pending && pending.submissions + pending.reports > 0 && (
+          <div className="update-bar">
+            <span>
+              {pending.submissions > 0 &&
+                (pending.submissions === 1
+                  ? t("widgets.pending_submission")
+                  : t("widgets.pending_submissions", { count: pending.submissions }))}
+              {pending.submissions > 0 && pending.reports > 0 && " · "}
+              {pending.reports > 0 &&
+                (pending.reports === 1
+                  ? t("widgets.pending_report")
+                  : t("widgets.pending_reports", { count: pending.reports }))}
+            </span>
+            {pending.url && (
+              <button type="button" className="btn small" onClick={() => void openExternal(pending.url)}>
+                {t("widgets.open_review")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {updates.length > 0 && (
+          <div className="update-bar">
+            <span>
+              {t("widgets.updates_available")}
+              {": "}
+              {updates
+                .map((u) => `${pick(u.i18n?.name, u.name)} ${u.installed_version} → ${u.latest.version}`)
+                .join(", ")}
+            </span>
+            <button
+              type="button"
+              className="btn primary small"
+              disabled={busy !== ""}
+              onClick={() => void updateAll()}
+            >
+              {busy === "__all" ? t("widgets.installing") : t("widgets.update_all")}
+            </button>
+          </div>
+        )}
+
+        {storeError && <p className="error-note">{storeError}</p>}
+        {notice && <p className="hint">{notice}</p>}
+
+        <div className="plugin-tabs" role="tablist">
           <button
-            type="button"
-            className="btn primary small"
-            disabled={busy !== ""}
-            onClick={() => void updateAll()}
-          >
-            {busy === "__all" ? t("widgets.installing") : t("widgets.update_all")}
-          </button>
-        </div>
-      )}
-
-      {storeError && <p className="error-note">{storeError}</p>}
-      {notice && <p className="hint">{notice}</p>}
-
-      <div className="plugin-tabs" role="tablist">
-        {TYPES.map((of) => (
-          <button
-            key={of}
             type="button"
             role="tab"
-            aria-selected={type === of}
-            className={type === of ? "plugin-tab active" : "plugin-tab"}
+            aria-selected={type === "discover"}
+            className={type === "discover" ? "plugin-tab active" : "plugin-tab"}
             onClick={() => {
-              setType(of);
-              // The chosen topic may not exist for the other type, and an
-              // empty list without an obvious reason confuses.
+              setType("discover");
               setFilter("all");
             }}
           >
-            {t(`widgets.type.${of}`)}
-            <span className="plugin-tab-count">{entriesOf(of).length}</span>
+            {t("discover.tab")}
           </button>
-        ))}
-      </div>
-
-      <div className="plugin-layout">
-        <nav className="plugin-categories" aria-label={t("widgets.title")}>
-          <CategoryButton
-            label={t("widgets.category.all")}
-            count={entries.length}
-            active={filter === "all"}
-            onClick={() => setFilter("all")}
-          />
-          <CategoryButton
-            label={t("widgets.category.installed")}
-            count={installedCount}
-            active={filter === "installed"}
-            onClick={() => setFilter("installed")}
-          />
-          {/* Themes have no topics; their list is short enough as it is. */}
-          {type === "widget" && CATEGORIES.map((c) => (
-            <CategoryButton
-              key={c}
-              label={t(`widgets.category.${c}`)}
-              count={counts.get(c) ?? 0}
-              active={filter === c}
-              onClick={() => setFilter(c)}
-            />
-          ))}
-        </nav>
-
-        <div className="plugin-content">
-          {type === "theme" && <p className="hint">{t("widgets.themes_hint")}</p>}
-          <div className="plugin-toolbar">
-            <input
-              type="search"
-              value={search}
-              placeholder={t("widgets.search")}
-              aria-label={t("widgets.search")}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            {author && (
-              <button
-                type="button"
-                className="author-chip"
-                title={t("widgets.author_filter_clear")}
-                onClick={() => setAuthor("")}
-              >
-                {t("widgets.author_only", { author })}
-                <span aria-hidden="true"> ✕</span>
-              </button>
-            )}
-            <select
-              value={sort}
-              aria-label={t("widgets.sort")}
-              onChange={(event) => setSort(event.target.value as Sort)}
+          {TYPES.map((of) => (
+            <button
+              key={of}
+              type="button"
+              role="tab"
+              aria-selected={type === of}
+              className={type === of ? "plugin-tab active" : "plugin-tab"}
+              onClick={() => {
+                setType(of);
+                // The chosen topic may not exist for the other type, and an
+                // empty list without an obvious reason confuses.
+                setFilter("all");
+              }}
             >
-              {SORTS.map((option) => (
-                <option key={option} value={option}>
-                  {t(`widgets.sort.${option}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          {visible.length === 0 ? (
-            <p className="empty-note">{t(needle || author ? "widgets.no_match" : "widgets.empty_category")}</p>
-          ) : (
-            <div className="plugin-list">
-              {visible.map((e) =>
-                e.kind === "theme" ? (
-                  <ThemeCard
-                    key={e.id}
-                    onOpen={() => setDetail({ kind: "theme", id: e.id })}
-                    id={e.id}
-                    meta={e.meta}
-                    active={settings.default_theme === e.id}
-                    update={(catalog ?? []).find((s) => s.slug === e.id && s.update) ?? null}
-                    busy={busy === e.id}
-                    onUpdate={(s) => void install(s)}
-                    onAuthor={showAuthor}
-                  />
-                ) : e.kind === "widget" ? (
-                  <WidgetCard
-                    key={e.id}
-                    onOpen={() => setDetail({ kind: "widget", id: e.id })}
-                    id={e.id}
-                    meta={e.meta}
-                    update={(catalog ?? []).find((s) => s.slug === e.id && s.update) ?? null}
-                    busy={busy === e.id}
-                    onUpdate={(s) => void install(s)}
-                    onAuthor={showAuthor}
-                  />
-                ) : (
-                  <StoreCard
-                    key={e.id}
-                    onOpen={() => setDetail({ kind: "store", id: e.id })}
-                    entry={e.entry}
-                    isTheme={type === "theme"}
-                    busy={busy === e.id}
-                    onInstall={() => void install(e.entry)}
-                    onAuthor={showAuthor}
-                  />
-                ),
-              )}
-            </div>
-          )}
+              {t(`widgets.type.${of}`)}
+              <span className="plugin-tab-count">{entriesOf(of).length}</span>
+            </button>
+          ))}
         </div>
-      </div>
 
-      {installOpen && <LocalInstall onClose={() => setInstallOpen(false)} />}
-      {submitOpen && <StoreSubmit user={user} onClose={() => setSubmitOpen(false)} />}
-    </div>
+        {type === "discover" ? (
+          <>
+            {toolbar}
+            {needle || author ? (
+              list
+            ) : (
+              <DiscoverView
+                catalog={catalog}
+                installed={new Set([...Object.keys(widgetMeta), ...themes])}
+                updates={new Set(updates.map((u) => u.slug))}
+                categories={CATEGORIES.filter((c) =>
+                  entriesOf("widget").some((e) => categoryOf(e) === c),
+                )}
+                busy={busy}
+                onCategory={(c) => {
+                  setType("widget");
+                  setFilter(c);
+                }}
+                onInstall={(entry) => void install(entry)}
+                onOpen={(slug) =>
+                  openDetail({
+                    kind: widgetMeta[slug] ? "widget" : themeMeta[slug] ? "theme" : "store",
+                    id: slug,
+                  })
+                }
+              />
+            )}
+          </>
+        ) : (
+          <div className="plugin-layout">
+            <nav className="plugin-categories" aria-label={t("widgets.title")}>
+              <CategoryButton
+                label={t("widgets.category.all")}
+                count={entries.length}
+                active={filter === "all"}
+                onClick={() => setFilter("all")}
+              />
+              <CategoryButton
+                label={t("widgets.category.installed")}
+                count={installedCount}
+                active={filter === "installed"}
+                onClick={() => setFilter("installed")}
+              />
+              {/* Themes have no topics; their list is short enough as it is. */}
+              {type === "widget" && CATEGORIES.map((c) => (
+                <CategoryButton
+                  key={c}
+                  label={t(`widgets.category.${c}`)}
+                  count={counts.get(c) ?? 0}
+                  active={filter === c}
+                  onClick={() => setFilter(c)}
+                />
+              ))}
+            </nav>
+
+            <div className="plugin-content">
+              {type === "theme" && <p className="hint">{t("widgets.themes_hint")}</p>}
+              {toolbar}
+              {list}
+            </div>
+          </div>
+        )}
+
+        {installOpen && <LocalInstall onClose={() => setInstallOpen(false)} />}
+        {submitOpen && <StoreSubmit user={user} onClose={() => setSubmitOpen(false)} />}
+      </div>
+    </>
   );
 }
 

@@ -815,6 +815,10 @@ der Store braucht:
 * **`dependencies`** nennt, was das Widget außer seinen eigenen Dateien
   braucht, siehe unten. Die Liste steht auf der Plugin-Seite unter
   **Angaben**, schon vor der Installation.
+* **`screenshots`** nennt Bilder im Ordner für die Plugin-Seite und den
+  Store. **`screenshots_i18n`** gibt einer Sprache eigene:
+  `{ "en": ["screenshots/en.png"] }`. Eine Sprache ohne Eintrag zeigt
+  `screenshots`.
 * **`settings`** nennt eine eigene Seite für den Einstellungsdialog, siehe
   [Eine eigene Einstellungsseite](#eine-eigene-einstellungsseite).
 

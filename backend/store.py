@@ -128,6 +128,11 @@ async def catalog(q: str = "") -> dict[str, Any]:
     return await _request("GET", "/api/catalog", params=params)
 
 
+async def popular() -> dict[str, Any]:
+    """What was downloaded most in the last weeks, most first."""
+    return await _request("GET", "/api/popular", params={"app": APP})
+
+
 async def plugin(slug: str) -> dict[str, Any]:
     return await _request("GET", f"/api/catalog/{slug}", params={"app": APP})
 

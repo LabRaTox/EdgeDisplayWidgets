@@ -58,8 +58,15 @@ GUI_CANDIDATES = (
 )
 
 LABELS = {
-    "de": {"open": "Einstellungen öffnen", "quit": "Beenden"},
-    "en": {"open": "Open settings", "quit": "Quit"},
+    "de": {"open": "Einstellungen öffnen", "quit": "Beenden",
+           "update": "Update auf {version} …"},
+    "en": {"open": "Open settings", "quit": "Quit", "update": "Update to {version} …"},
+}
+
+#: The notification about a new version: title, text, and what a click does.
+UPDATE_TEXTS = {
+    "de": ("Edge Dash {version} ist da", "Im Einstellungsfenster steht, was neu ist.", "Öffnen"),
+    "en": ("Edge Dash {version} is here", "The settings window shows what is new.", "Open"),
 }
 
 TOOLTIP = {
@@ -328,6 +335,8 @@ class SystemTray:
         self._pending: set[asyncio.Task] = set()
 
         self.clients = 0
+        #: The version on offer, or empty.
+        self.update_version = ""
         #: Tasks waiting on the settings windows we started.
         #:
         #: A child that exits stays in the process table until its parent
@@ -430,6 +439,20 @@ class SystemTray:
             if changed:
                 self.item.NewIcon()
 
+    def offer_update(self, version: str) -> None:
+        """Put the new version into the menu, or take it out when empty."""
+        if version == self.update_version:
+            return
+        self.update_version = version
+        if self.menu is not None:
+            self.menu.entries = self._entries()
+            with contextlib.suppress(Exception):
+                self.menu.LayoutUpdated()
+
+    def update_texts(self, version: str) -> tuple[str, str, str]:
+        title, body, action = UPDATE_TEXTS[self.language]
+        return title.format(version=version), body, action
+
     def pixmaps(self) -> list:
         # Offer plenty of sizes: if the panel finds no match it scales one
         # itself, and an upscaled 22 looks ragged at 24 pixels. Every size is
@@ -448,7 +471,13 @@ class SystemTray:
 
     def _entries(self) -> list[dict]:
         labels = LABELS[self.language]
+        update = [
+            {"label": labels["update"].format(version=self.update_version),
+             "action": self.open_settings},
+            {"separator": True, "label": ""},
+        ] if self.update_version else []
         return [
+            *update,
             {"label": labels["open"], "action": self.open_settings},
             {"separator": True, "label": ""},
             {"label": labels["quit"], "action": self._quit},

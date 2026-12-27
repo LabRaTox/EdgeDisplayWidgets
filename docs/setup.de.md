@@ -296,6 +296,26 @@ uv run python scripts/make-icon.py    # zeichnet alle Symboldateien neu
 ./scripts/install-desktop.sh          # kopiert sie ins Symbolthema
 ```
 
+## Updates
+
+Edge Dash fragt kurz nach dem Start und danach alle zwölf Stunden bei GitHub
+nach dem neuesten Release. Gibt es eines, kommt eine Benachrichtigung, das Menü
+im Tray bekommt einen Eintrag, und oben im Einstellungsfenster steht **Update
+verfügbar**. Dort siehst du, was neu ist. Installiert wird erst mit **Jetzt
+installieren**. Das Display geht dabei kurz aus, danach startet das
+Einstellungsfenster von selbst neu, unter KDE Plasma an derselben Stelle. Die
+Einstellungen bleiben.
+
+| Installation | Was beim Update passiert |
+|---|---|
+| Einzeiler | derselbe Installer läuft noch einmal. Startet die neue Version nicht oder bleibt das Display schwarz, kommt die alte zurück |
+| Arch-Paket | das Paket des Releases wird gegen seine SHA-256-Prüfsumme geprüft und mit pacman installiert, das System fragt nach dem Passwort |
+| Git-Checkout | nur ein Hinweis, aktualisiert wird mit git |
+
+Unter **System → Updates** lässt sich die Suche abschalten (`update_check`) oder
+von Hand starten. Das Protokoll der letzten Installation liegt in
+`~/.local/share/edge-dashboard/update/update.log`.
+
 ## Autostart
 
 **System** im Einstellungsfenster schaltet den Autostart für beide Dienste

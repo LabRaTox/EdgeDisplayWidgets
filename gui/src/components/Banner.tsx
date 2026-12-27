@@ -18,9 +18,12 @@ export function Banner() {
   const error = useStore((s) => s.error);
   const starting = useStore((s) => s.starting);
   const load = useStore((s) => s.load);
+  const updating = useStore((s) => s.update?.job?.phase === "running");
   const [busy, setBusy] = useState(false);
 
-  if (online) return null;
+  // An update stops the backend for a moment and starts it itself. Starting
+  // it from here meanwhile would run half-replaced code.
+  if (online || updating) return null;
 
   const start = async () => {
     setBusy(true);
