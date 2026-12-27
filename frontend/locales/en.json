@@ -165,6 +165,8 @@
   "widget.notes.nothing_open": "No note open. The pen at the top of the list starts a new one.",
   "widget.notes.move_to": "Move to",
   "widget.notes.no_folder": "No folder",
+  "widget.notes.table_column": "Column",
+  "widget.notes.insert_date_format": "yyyy-MM-dd HH:mm",
   "widget.notes.locale": "en_US",
   "widget.notes.folder_colour": "Colour for {name}",
   "settings.mod.notes.storage": "Storage",

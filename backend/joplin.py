@@ -26,7 +26,9 @@ places, settled here:
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import io
 import json
 import os
 import re
@@ -35,8 +37,9 @@ from typing import Any
 
 import httpx
 from loguru import logger
+from PIL import Image, ImageOps
 
-from .notes import MAX_NOTES, QUICK_FOLDER, Folder, Note
+from .notes import MAX_BODY_LEN, MAX_NOTES, QUICK_FOLDER, Folder, Note
 
 PORTS = range(41184, 41195)
 PING_ANSWER = "JoplinClipperServer"
@@ -62,6 +65,25 @@ def boxes_from_markdown(body: str) -> str:
 
 def boxes_to_markdown(body: str) -> str:
     return _BOX_TO_MD.sub(lambda m: m.group(1) + ("- [ ] " if m.group(2) == "☐" else "- [x] "), body)
+
+
+def shrink(data: bytes, width: int) -> tuple[bytes, str] | None:
+    """The picture at that width at most, so the display does not have to
+    hold a camera's twelve megapixels. None for anything but a picture."""
+    try:
+        with Image.open(io.BytesIO(data)) as source:
+            picture = ImageOps.exif_transpose(source)
+            if picture.width > width:
+                picture.thumbnail((width, width * 8))
+            clear = picture.mode in ("RGBA", "LA", "PA") or "transparency" in picture.info
+            out = io.BytesIO()
+            if clear:
+                picture.convert("RGBA").save(out, "PNG")
+            else:
+                picture.convert("RGB").save(out, "JPEG", quality=88)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+    return out.getvalue(), "image/png" if clear else "image/jpeg"
 
 
 def config_dir() -> Path:
@@ -156,6 +178,20 @@ class JoplinClient:
                 break
             page += 1
         return out[:limit]
+
+    async def file(self, resource_id: str, token: str) -> bytes:
+        """An attachment's content."""
+        if not self.port:
+            await self.find()
+        try:
+            async with self._client() as client:
+                r = await client.get(f"http://127.0.0.1:{self.port}/resources/{resource_id}/file",
+                                     params={"token": token})
+        except httpx.HTTPError as exc:
+            raise JoplinError("offline", str(exc)) from exc
+        if r.status_code != 200:
+            raise JoplinError("auth" if r.status_code == 403 else "missing", resource_id)
+        return r.content
 
     # -- asking for a token -------------------------------------------------
 
@@ -270,7 +306,7 @@ class JoplinStore:
         return Note(
             id=raw["id"],
             title=(raw.get("title") or "")[:200],
-            body=boxes_from_markdown(raw.get("body") or "")[:50_000],
+            body=boxes_from_markdown(raw.get("body") or "")[:MAX_BODY_LEN],
             folder=QUICK_FOLDER if parent == quick else (parent if parent in known else ""),
             pinned=raw["id"] in pinned,
             created_at=(raw.get("user_created_time") or 0) / 1000,
@@ -324,6 +360,19 @@ class JoplinStore:
             raise
         self.pins.set(note_id, False)
         return True
+
+    async def picture(self, resource_id: str, width: int) -> tuple[bytes, str] | None:
+        """A picture from a note, no wider than asked for, and its type. None
+        if there is none with that id or it is something else."""
+        if not self.token:
+            raise JoplinError("auth")
+        try:
+            data = await self.client.file(resource_id, self.token)
+        except JoplinError as exc:
+            if exc.key == "missing":
+                return None
+            raise
+        return await asyncio.to_thread(shrink, data, width)
 
     async def add_folder(self, name: str) -> Folder:
         made = await self._call("POST", "/folders", body={"title": name.strip()[:60]})

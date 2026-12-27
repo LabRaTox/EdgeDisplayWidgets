@@ -23,7 +23,8 @@ from loguru import logger
 from pydantic import BaseModel, Field
 
 MAX_TITLE_LEN = 200
-MAX_BODY_LEN = 50_000
+#: Room for long Joplin notes: what goes beyond would be cut on saving.
+MAX_BODY_LEN = 1_000_000
 MAX_NOTES = 500
 MAX_FOLDERS = 50
 MAX_FOLDER_NAME_LEN = 60

@@ -478,6 +478,8 @@ shell/
     qml/EdgeDash/     The building blocks installed widgets import
     theme.py          Reads the themes out of the CSS files
     bridge.py         WebSocket, config, strings, icons
+    notetext.py       Markdown editing for the notes
+    notelook.py       how a note looks, editing and reading
 gui/
   src/                EDGE//DASH, the settings window (React)
   src-tauri/          Its window frame (Tauri 2)

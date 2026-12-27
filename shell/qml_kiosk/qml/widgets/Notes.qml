@@ -15,6 +15,11 @@ import ".."
  * Typing schedules a save 600 ms later; switching or deleting flushes first,
  * so a quick edit followed by a tap on another note is not lost.
  *
+ * A note is Markdown, as in Joplin. While it is edited its signs stay and only
+ * its look changes; the eye switches to the reading view, where tables and
+ * pictures show and a tap still ticks a box. What the tool bar does to the text
+ * is in notetext.py, reached as `bridge.noteText`.
+ *
  * Narrower tiles drop the folder column first, then show either the list or
  * the open note, with a way back.
  */
@@ -73,10 +78,11 @@ Item {
         if (otherStore || (!first && (newRevision || !wasReady))) refresh()
     }
 
-    // Typing, or about to save: a reload must not swap the text under the cursor.
-    function editing() {
-        return pending !== null || titleField.activeFocus || bodyField.activeFocus
-    }
+    // Typing, or saving: a reload must not swap the text under the cursor. The
+    // cursor alone is no reason, it stays in the note for hours.
+    property int saving: 0
+    property int edits: 0
+    function editing() { return pending !== null || saving > 0 }
 
     function joplinMessage() {
         if (storeError === "rejected") return bridge.tr("widget.notes.joplin_rejected")
@@ -184,9 +190,7 @@ Item {
         return null
     }
 
-    function preview(body) {
-        return body.replace(/\s+/g, " ").trim()
-    }
+    function preview(body) { return bridge.noteText.plain(body) }
 
     // Day and month names in the dashboard's language, not the system's.
     readonly property var locale: Qt.locale(bridge.tr("widget.notes.locale"))
@@ -222,11 +226,13 @@ Item {
     }
 
     function refresh() {
+        var before = edits
         request("GET", "/api/notes", null, function (data) {
             notes = (data && data.notes) || []
             folders = (data && data.folders) || []
             if (!activeNote()) activeId = shown.length > 0 ? shown[0].id : ""
-            if (!editing()) showActive()
+            // An answer from before the last keystroke knows nothing of it.
+            if (!editing() && before === edits) showActive()
             if (statusError) setStatus("", false)
         }, function (code) {
             // Joplin not answering is shown by its own notice.
@@ -253,6 +259,7 @@ Item {
                 replaceNote(note)
                 activeId = note.id
                 editorInFront = true
+                reading = false
                 showActive()
                 titleField.forceActiveFocus()
             },
@@ -334,7 +341,11 @@ Item {
 
     function schedule() {
         var note = activeNote()
-        if (!note || loading) return
+        // Colouring the text reports a change as well, with the same text.
+        if (!note || loading || (titleField.text === lastTitle && bodyField.text === lastBody)) return
+        lastTitle = titleField.text
+        lastBody = bodyField.text
+        edits++
         pending = { id: note.id, title: titleField.text, body: bodyField.text }
         setStatus("…", false)
         saveTimer.restart()
@@ -345,11 +356,16 @@ Item {
         var payload = pending
         pending = null
         saveTimer.stop()
+        saving++
         request("POST", "/api/notes", payload, function (saved) {
+            saving--
             if (!saved) return
             replaceNote(saved)
-            setStatus("", false)
-        }, function () { setStatus(bridge.tr("widget.notes.save_failed"), true) })
+            if (pending === null) setStatus("", false)
+        }, function () {
+            saving--
+            setStatus(bridge.tr("widget.notes.save_failed"), true)
+        })
     }
 
     function setStatus(text, isError) { status = text; statusError = isError === true }
@@ -377,58 +393,113 @@ Item {
     }
 
     /*
-     * Put the open note into the fields, always: this runs when the note
-     * being shown changes, never on a save coming back, so there is no
-     * cursor to protect. `loading` keeps the writes from looking like typing:
+     * Put the open note into the fields. The same note with the same text is
+     * left alone, so the cursor and the steps to undo survive a reload; after
+     * a change in Joplin the cursor stays where it was. `loading` keeps the writes from looking like typing:
      * assigning to a TextEdit fires onTextChanged just as a keypress does.
      */
     property bool loading: false
+    property string shownId: ""
+    // What the fields held last, to tell typing from a mere change of colour.
+    property string lastTitle: ""
+    property string lastBody: ""
+    // Joplin hands a typed `- [ ]` back as ☐; that is no change to show.
+    function boxed(text) {
+        return text.replace(/^([ \t]*)[-*+] \[([ xX])\] /gm, function (all, indent, state) {
+            return indent + (state === " " ? "☐ " : "☑ ")
+        })
+    }
     function showActive() {
         var note = activeNote()
+        var title = note ? note.title : "", body = note ? note.body : ""
+        var same = activeId === shownId
+        if (same && title === lastTitle && boxed(body) === boxed(lastBody)) return
+        var cursor = same ? bodyField.cursorPosition : 0
         loading = true
-        titleField.text = note ? note.title : ""
-        bodyField.text = note ? note.body : ""
+        if (!same || title !== lastTitle) titleField.text = title
+        if (!same || body !== lastBody) {
+            bodyField.text = body
+            bodyField.cursorPosition = Math.min(cursor, bodyField.length)
+            if (!same) page.contentY = 0
+        }
+        lastTitle = titleField.text
+        lastBody = bodyField.text
+        shownId = activeId
         loading = false
     }
 
-    // A checklist mark at the start of the line the cursor is in: none, open,
-    // done, none again.
-    function toggleCheck() {
-        if (!activeNote()) return
-        var text = bodyField.text
-        var pos = bodyField.cursorPosition
-        var start = text.lastIndexOf("\n", pos - 1) + 1
-        var line = text.substring(start)
-        var replaced, shift
-        if (line.indexOf("☐ ") === 0) { replaced = "☑ "; shift = 0 }
-        else if (line.indexOf("☑ ") === 0) { replaced = ""; shift = -2 }
-        else { replaced = "☐ "; shift = 2 }
-        var cut = (line.indexOf("☐ ") === 0 || line.indexOf("☑ ") === 0) ? 2 : 0
-        bodyField.text = text.substring(0, start) + replaced + text.substring(start + cut)
-        bodyField.cursorPosition = Math.max(start, pos + shift)
+    // -- the tools ---------------------------------------------------------------
+
+    // The reading view instead of the editor.
+    property bool reading: false
+
+    /** One tool on the selection, or where the cursor is; false if it does not
+        apply there. The keyboard stays where it is. */
+    function format(action, extra) {
+        if (!activeNote()) return false
+        var chosen = bridge.noteText.edit(bodyField.textDocument, action, bodyField.selectionStart,
+                                          bodyField.selectionEnd, extra || "")
+        if (chosen.length < 2) return false
+        bodyField.select(chosen[0], chosen[1])
         bodyField.forceActiveFocus()
+        return true
+    }
+
+    function tick(line) {
+        var at = bodyField.cursorPosition
+        bridge.noteText.edit(bodyField.textDocument, "tick", 0, 0, String(line))
+        bodyField.cursorPosition = Math.min(at, bodyField.length)
     }
 
     /*
-     * A tap on a ☐ or ☑ at the start of a line ticks it, or unticks it.
-     * Only a tap on the box itself counts; anywhere else the editor just
-     * places the cursor, as before. Returns whether it ticked.
+     * A tap on a box at the start of a line ticks it, or unticks it. Only a
+     * tap on the box itself counts; anywhere else the editor just places the
+     * cursor, as before.
      */
     function tickAt(x, y) {
-        if (!activeNote()) return false
+        if (!activeNote()) return
         var text = bodyField.text
-        var pos = bodyField.positionAt(x, y)
-        var start = text.lastIndexOf("\n", pos - 1) + 1
-        var box = text.charAt(start)
-        if (box !== "☐" && box !== "☑") return false
-        var left = bodyField.positionToRectangle(start)
-        var right = bodyField.positionToRectangle(start + 1)
+        var start = text.lastIndexOf("\n", bodyField.positionAt(x, y) - 1) + 1
+        var box = /^([ \t]*)([☐☑]|[-*+] \[[ xX]\])( |\n|$)/.exec(text.substring(start, start + 200))
+        if (!box) return
+        var left = bodyField.positionToRectangle(start + box[1].length)
+        var right = bodyField.positionToRectangle(start + box[1].length + box[2].length)
         // A little slack around the glyph: it is small for a finger.
-        if (x > right.x + 8 || y < left.y - 4 || y > left.y + left.height + 4) return false
-        var cursor = bodyField.cursorPosition
-        bodyField.text = text.substring(0, start) + (box === "☐" ? "☑" : "☐") + text.substring(start + 1)
-        bodyField.cursorPosition = Math.min(cursor, bodyField.text.length)
-        return true
+        if (x < left.x - 12 || x > right.x + 8 || y < left.y - 4 || y > left.y + left.height + 4) return
+        tick(text.substring(0, start).split("\n").length - 1)
+    }
+
+    /** An address in the clipboard is the one a new link gets. */
+    function clipboard() {
+        pasteField.clear()
+        pasteField.paste()
+        return pasteField.text
+    }
+    TextInput { id: pasteField; visible: false }
+
+    /** The tools by name, for the bar and the keyboard. */
+    function use(tool) {
+        if (tool === "undo") bodyField.undo()
+        else if (tool === "redo") bodyField.redo()
+        else if (tool === "link") format("link", clipboard())
+        else if (tool === "table") format("table", bridge.tr("widget.notes.table_column"))
+        else if (tool === "date") format("insert", root.locale.toString(new Date(), bridge.tr("widget.notes.insert_date_format")))
+        else format(tool)
+    }
+
+    /** A tap in the reading view: a box, another note, or an address. */
+    function follow(link) {
+        var parts = /^(check|joplin):([0-9a-f]+)$/.exec(link)
+        if (parts && parts[1] === "check") tick(Number(parts[2]))
+        else if (parts && notes.some(function (n) { return n.id === parts[2] })) {
+            view = "all"
+            open(parts[2])
+        } else if (/^(https?|mailto):/.test(link)) Qt.openUrlExternally(link)
+    }
+
+    function openInJoplin() {
+        flush()
+        Qt.openUrlExternally("joplin://x-callback-url/openNote?id=" + encodeURIComponent(activeId))
     }
 
     Timer { id: saveTimer; interval: root.debounceMs; onTriggered: root.flush() }
@@ -462,6 +533,15 @@ Item {
         opacity: enabled ? 1 : 0.35
         Icon { anchors.centerIn: parent; name: tool.icon; tint: tool.tint; size: 22 }
         MouseArea { id: press; anchors.fill: parent; enabled: tool.enabled; onClicked: tool.tapped() }
+    }
+
+    /** A tool of the bar over the text. */
+    component TextTool: ToolButton {
+        property string tool
+        implicitWidth: 42
+        implicitHeight: 42
+        tint: root.fg
+        onTapped: root.use(tool)
     }
 
     component SectionLabel: RowLayout {
@@ -874,12 +954,6 @@ Item {
                     tint: root.fg
                     onTapped: prefs.textSize = (prefs.textSize + 1) % root.sizes.length
                 }
-                ToolButton {
-                    enabled: root.activeNote() !== null
-                    icon: "list-check"
-                    tint: root.fg
-                    onTapped: root.toggleCheck()
-                }
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: root.status !== "" && !root.statusError
@@ -887,6 +961,20 @@ Item {
                     color: root.muted
                     font.pixelSize: 14
                     font.family: root.uiFont
+                }
+                ToolButton {
+                    visible: root.joplin
+                    enabled: root.activeNote() !== null
+                    icon: "external-link"
+                    tint: root.fg
+                    onTapped: root.openInJoplin()
+                }
+                ToolButton {
+                    objectName: "reading"
+                    enabled: root.activeNote() !== null
+                    icon: root.reading ? "pencil" : "eye"
+                    tint: root.fg
+                    onTapped: root.reading = !root.reading
                 }
                 ToolButton {
                     id: paletteButton
@@ -902,6 +990,32 @@ Item {
                     on: root.menu === "move"
                     onTapped: root.toggleMenu("move", moveButton)
                 }
+            }
+            Flow {                                       // the text tools, as in Joplin
+                id: textTools
+                objectName: "textTools"
+                visible: root.activeNote() !== null && !root.reading
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                spacing: 2
+                TextTool { tool: "undo"; icon: "arrow-back-up"; enabled: bodyField.canUndo }
+                TextTool { tool: "redo"; icon: "arrow-forward-up"; enabled: bodyField.canRedo }
+                TextTool { tool: "bold"; icon: "bold" }
+                TextTool { tool: "italic"; icon: "italic" }
+                TextTool { tool: "strike"; icon: "strikethrough" }
+                TextTool { tool: "link"; icon: "link" }
+                TextTool { tool: "codeblock"; icon: "source-code" }
+                TextTool { tool: "code"; icon: "code" }
+                TextTool { tool: "bullets"; icon: "list" }
+                TextTool { tool: "numbers"; icon: "list-numbers" }
+                TextTool { tool: "boxes"; icon: "list-check" }
+                TextTool { tool: "outdent"; icon: "indent-decrease" }
+                TextTool { tool: "indent"; icon: "indent-increase" }
+                TextTool { tool: "heading"; icon: "heading" }
+                TextTool { tool: "quote"; icon: "blockquote" }
+                TextTool { tool: "rule"; icon: "separator-horizontal" }
+                TextTool { tool: "table"; icon: "table" }
+                TextTool { tool: "date"; icon: "calendar-plus" }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.border; Layout.topMargin: 8 }
 
@@ -927,6 +1041,14 @@ Item {
                 contentHeight: pageColumn.implicitHeight + 40
                 boundsBehavior: Flickable.StopAtBounds
 
+                function follow() {
+                    var line = bodyField.cursorRectangle
+                    var top = bodyField.mapToItem(pageColumn, 0, line.y).y + pageColumn.y
+                    if (top < contentY + 10) contentY = Math.max(0, top - 10)
+                    else if (top + line.height > contentY + height - 20)
+                        contentY = top + line.height - height + 20
+                }
+
                 ColumnLayout {
                     id: pageColumn
                     // A readable line length, centred, like the picture.
@@ -947,6 +1069,7 @@ Item {
                     }
                     TextEdit {
                         id: titleField
+                        readOnly: root.reading
                         Layout.fillWidth: true
                         color: root.fg
                         font.pixelSize: root.sizes[prefs.textSize].title
@@ -966,6 +1089,8 @@ Item {
                     }
                     TextEdit {
                         id: bodyField
+                        objectName: "noteBody"
+                        visible: !root.reading
                         Layout.fillWidth: true
                         Layout.minimumHeight: 200
                         color: root.fg
@@ -973,8 +1098,38 @@ Item {
                         font.family: root.uiFont
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
+                        // The tools work on the selection, so it outlives a tap on them.
+                        persistentSelection: true
+                        selectionColor: Qt.alpha(root.accent, 0.45)
+                        selectedTextColor: root.fg
                         onTextChanged: root.schedule()
                         onActiveFocusChanged: if (!activeFocus) root.flush()
+
+                        // Signs pale, headings large; see notelook.py.
+                        readonly property var look: ({
+                            fg: String(root.fg), muted: String(root.muted), accent: String(root.accent),
+                            mono: root.themed("font-mono", "monospace"), font: root.uiFont, size: font.pixelSize
+                        })
+                        onLookChanged: bridge.noteText.style(textDocument, look)
+                        Component.onCompleted: bridge.noteText.style(textDocument, look)
+
+                        // The line being written stays in sight.
+                        onCursorRectangleChanged: if (activeFocus) Qt.callLater(page.follow)
+
+                        Keys.onPressed: function (event) {
+                            var ctrl = event.modifiers & Qt.ControlModifier, shift = event.modifiers & Qt.ShiftModifier
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                // Shift with Enter would put in a sign Markdown does not know.
+                                if (shift || !root.format("newline")) root.format("insert", "\n")
+                            } else if (event.key === Qt.Key_Tab && !ctrl) root.format("indent")
+                            else if (event.key === Qt.Key_Backtab) root.format("outdent")
+                            else if (ctrl && event.key === Qt.Key_B) root.use("bold")
+                            else if (ctrl && event.key === Qt.Key_I) root.use("italic")
+                            else if (ctrl && event.key === Qt.Key_K) root.use("link")
+                            else if (ctrl && event.key === Qt.Key_QuoteLeft) root.use("code")
+                            else return
+                            event.accepted = true
+                        }
                         TapHandler {
                             onTapped: function (point) { root.tickAt(point.position.x, point.position.y) }
                         }
@@ -984,6 +1139,22 @@ Item {
                             color: root.muted
                             font: parent.font
                         }
+                    }
+                    Text {                               // the reading view
+                        objectName: "noteReading"
+                        visible: root.reading
+                        Layout.fillWidth: true
+                        // Read only while it shows: with pictures it is not cheap.
+                        text: root.reading
+                              ? bridge.noteText.reading(bodyField.text, bridge.api + "/api/notes/pictures/{id}?w=" + Math.round(pageColumn.width), bodyField.look)
+                              : ""
+                        textFormat: Text.RichText
+                        color: root.fg
+                        linkColor: root.accent
+                        font.pixelSize: root.sizes[prefs.textSize].body
+                        font.family: root.uiFont
+                        wrapMode: Text.Wrap
+                        onLinkActivated: function (link) { root.follow(link) }
                     }
                 }
             }

@@ -71,7 +71,7 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
 | `quick_actions` | `quick_actions` | The tile grid: shell, HTTP and app tiles, folders, live status |
 | `smart_lights` | `smart_lights` | Govee and Tuya lights |
 | `pomodoro` | none | Pomodoro timer and stopwatch |
-| `notes` | `notes` | Notes with folders, search, pinning and checklists, locally or in Joplin |
+| `notes` | `notes` | Notes with folders, search, a text editor and checklists, locally or in Joplin |
 
 ## Plugins
 

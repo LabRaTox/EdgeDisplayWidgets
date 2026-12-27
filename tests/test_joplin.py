@@ -7,6 +7,7 @@ transport, and the route test points at a port nobody listens on.
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import stat
@@ -15,6 +16,7 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from backend import joplin
 from backend.joplin import JoplinClient, JoplinError, JoplinStore, PinStore
@@ -32,6 +34,7 @@ class FakeJoplin:
         self.notes = {"n1": {"id": "n1", "parent_id": "f2", "title": "Plan",
                              "body": "# Plan\n- [ ] eins\n  - [x] zwei\ntext",
                              "user_created_time": 1000, "user_updated_time": 5000}}
+        self.files: dict[str, bytes] = {}
         self.events = 7
         self.auth_status = "waiting"
         self.counter = 0
@@ -62,6 +65,8 @@ class FakeJoplin:
                 return httpx.Response(200, json={"items": [], "has_more": False, "cursor": str(self.events)})
             items = [{"id": i} for i in range(int(q["cursor"]), self.events)]
             return httpx.Response(200, json={"items": items, "has_more": False, "cursor": str(self.events)})
+        if parts[0] == "resources" and parts[-1] == "file":
+            return httpx.Response(200, content=self.files[parts[1]]) if parts[1] in self.files else httpx.Response(404)
         if parts == ["folders"] and m == "GET":
             return httpx.Response(200, json={"items": list(self.folders.values()), "has_more": False})
         if parts == ["folders"] and m == "POST":
@@ -126,6 +131,26 @@ def test_checklists_round_trip():
     boxes = joplin.boxes_from_markdown(md)
     assert boxes == "☐ a\n  ☑ b\n☑ c\n- not a box\ntext - [ ] inline"
     assert joplin.boxes_to_markdown(boxes) == "- [ ] a\n  - [x] b\n- [x] c\n- not a box\ntext - [ ] inline"
+
+
+def test_pictures_come_no_wider_than_the_note(store: JoplinStore, fake: FakeJoplin):
+    def file(mode: str, size: tuple[int, int], kind: str) -> bytes:
+        out = io.BytesIO()
+        Image.new(mode, size).save(out, kind)
+        return out.getvalue()
+
+    fake.files = {"a": file("RGB", (2000, 1000), "JPEG"), "b": file("RGBA", (50, 40), "PNG"), "c": b"%PDF-1.4"}
+    sizes = {}
+    for name in "ab":
+        data, kind = run(store.picture(name, 800))
+        sizes[kind] = Image.open(io.BytesIO(data)).size
+    assert sizes == {"image/jpeg": (800, 400), "image/png": (50, 40)}
+    assert run(store.picture("c", 800)) is None and run(store.picture("d", 800)) is None
+
+
+def test_long_notes_are_not_cut(store: JoplinStore, fake: FakeJoplin):
+    fake.notes["n1"]["body"] = "x" * 200_000
+    assert len(run(store.contents())[0][0].body) == 200_000
 
 
 def test_contents_maps_notebooks_and_notes(store: JoplinStore):

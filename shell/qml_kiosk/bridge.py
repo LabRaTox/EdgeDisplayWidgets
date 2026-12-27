@@ -21,6 +21,7 @@ import configfile
 import display as display_module
 import grid
 import navigation
+import notelook
 import theme as theme_module
 import yaml
 from PySide6.QtCore import (
@@ -107,6 +108,7 @@ class Bridge(QObject):
         self._player: QProcess | None = None
         self._output = ""
         self._sprite: str | None = None
+        self._note_text = notelook.NoteText(self)
         self._display: dict = display_module.settings(None)
         #: Burn-in protection: whether the night window is open, where the
         #: content sits now, and when it moves next (monotonic seconds).
@@ -558,6 +560,11 @@ class Bridge(QObject):
     def _on_player_finished(self, *_args) -> None:
         self._player = None
         self.videoClosed.emit()
+
+    @Property(QObject, constant=True)
+    def noteText(self) -> QObject:
+        """The notes widget's Markdown tools (see notelook.py)."""
+        return self._note_text
 
     @Property(bool, constant=True)
     def webView(self):

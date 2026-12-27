@@ -466,6 +466,8 @@ shell/
     views.py          Findet die QML-Datei zu einer Widget-id
     theme.py          Liest die Designs aus den CSS-Dateien
     bridge.py         WebSocket, Konfiguration, Texte, Symbole
+    notetext.py       Markdown-Bearbeitung für die Notizen
+    notelook.py       Aussehen einer Notiz, beim Schreiben und Lesen
 gui/
   src/                EDGE//DASH, das Einstellungsfenster, React
   src-tauri/          Dessen Rahmen, Tauri 2

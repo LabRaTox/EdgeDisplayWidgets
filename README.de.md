@@ -74,7 +74,7 @@ Einzelheiten je Desktop stehen in [Einrichtung und Entwicklung](docs/setup.de.md
 | `quick_actions` | `quick_actions` | Das Kachelraster mit Befehlen, HTTP und Programmen, Ordnern und Status |
 | `smart_lights` | `smart_lights` | Lampen von Govee und Tuya |
 | `pomodoro` | keins | Pomodoro-Uhr und Stoppuhr |
-| `notes` | `notes` | Notizen mit Ordnern, Suche, Anheften und Checklisten, lokal oder in Joplin |
+| `notes` | `notes` | Notizen mit Ordnern, Suche, Texteditor und Checklisten, lokal oder in Joplin |
 
 ## Plugins
 

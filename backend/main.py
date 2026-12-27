@@ -2112,6 +2112,16 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                                  folder=folder, pinned=pinned, write=True)
         return JSONResponse(note.model_dump(), headers=_NO_STORE)
 
+    @app.get("/api/notes/pictures/{picture_id}")
+    async def note_picture(picture_id: str, w: int = 760) -> Response:
+        """A picture out of a Joplin note, for the reading view."""
+        if not re.fullmatch(r"[0-9a-f]{32}", picture_id) or not hasattr(_notes_store(), "picture"):
+            raise HTTPException(status_code=404, detail="picture not found")
+        found = await _notes_call("picture", picture_id, min(max(w, 100), 2560))
+        if found is None:
+            raise HTTPException(status_code=404, detail="picture not found")
+        return Response(found[0], media_type=found[1], headers={"Cache-Control": "private, max-age=3600"})
+
     async def _folder_name(request: Request) -> str:
         try:
             body = await request.json()

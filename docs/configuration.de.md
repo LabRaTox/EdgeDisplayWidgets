@@ -200,13 +200,13 @@ modules:
     interval: 600          # Open-Meteo empfiehlt mindestens zehn Minuten
     name: ""               # nur die Beschriftung; das Wetter gilt für lat/lon
     lat: 0                 # beides setzt die Ortssuche im Einstellungsfenster
-    lon: 0                 # (Plugins, oder Einstellen auf einer Wetter-Kachel)
+    lon: 0                 # unter Plugins
     timezone: "auto"
 
   youtube:
     enabled: true
     interval: 3600         # oEmbed-Daten ändern sich selten
-    entries:               # im Einstellungsfenster: Plugins, oder Einstellen auf einer YouTube-Kachel
+    entries:               # im Einstellungsfenster unter Plugins
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # Video-Adresse
       - "fh-i7gw4Dwg"                                   # oder die reine ID
       - "https://www.youtube.com/playlist?list=PL..."   # oder eine Playlist
@@ -243,6 +243,14 @@ entweder in den Plugin-Einstellungen eingetragen oder über **Mit Joplin
 verbinden** in der Kachel angefordert und in Joplin bestätigt. Anheften kennt
 Joplin nicht, welche Notizen angeheftet sind, merkt sich Edge Dash auf diesem
 Rechner.
+
+**Notizen schreiben.** Eine Notiz ist Markdown, auf diesem PC wie in Joplin.
+Die Werkzeugleiste setzt die Zeichen, und der Editor zeigt, was sie bedeuten.
+Ohne Auswahl formatiert ein Knopf das Wort am Cursor. Tastenkürzel: Strg+B
+fett, Strg+I kursiv, Strg+K Link, Strg+` Code, Tab und Umschalt+Tab rücken
+ein, Strg+Z macht rückgängig. Das Auge schaltet zur Leseansicht mit Tabellen
+und Bildern um. Dateien anhängen und zeichnen geht nur in Joplin, der Knopf
+mit dem Pfeil öffnet die Notiz dort.
 
 ## Quick Actions
 

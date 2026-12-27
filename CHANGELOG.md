@@ -21,6 +21,16 @@
 - **Screenshots in your language.** A plugin can bring its own screenshots per
   language (`screenshots_i18n`), and the settings window shows those of its
   language. Plugins without them look the same as before.
+- **A real text editor in the notes.** The tool bar has what Joplin's has:
+  undo and redo, bold, italic, strikethrough, link, code, the three kinds of
+  lists, indent, headings, quote, line, table and date. Bold shows as bold
+  while you write, Enter goes on with a list, and Ctrl+B, Ctrl+I and Ctrl+K
+  work as usual. A reading view shows tables and the pictures from Joplin, and
+  one tap opens the note in Joplin itself. Changes made in Joplin now appear
+  even while the cursor is in the note.
+- **Lists can suggest their entries.** A plugin's list option can offer values
+  to choose from while you type, such as the installed apps for the
+  notifications plugin. Your own text still works.
 - **A theme that looks like your desktop.** The new theme "desktop" takes the
   colours, fonts and wallpaper of the desktop and follows every change. On KDE
   Plasma it reads the colour scheme and the wallpaper of the Edge itself, on
@@ -40,6 +50,9 @@
 
 ### Changed
 
+- **What you set at a tile counts for that tile only.** The dialog of a space
+  in the layout no longer mixes in the settings that all tiles of a widget
+  share. Those, such as accounts, are under Plugins.
 - **"Back" on a plugin's page leads to where you were.** The list and the rows
   of the start page keep their place.
 - **Steampunk: a moving background.** Behind the pages of the steampunk theme
@@ -52,6 +65,8 @@
 
 ### Fixed
 
+- **Long notes from Joplin stay whole.** Editing a note of more than 50,000
+  characters on the display cut off the rest when it was saved.
 - **Downloads on a plugin's page count every version.** The number was that of
   the latest version only and started at zero with each release. The list of
   your own plugins shows the total as well.

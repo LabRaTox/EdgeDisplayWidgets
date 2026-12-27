@@ -198,13 +198,13 @@ modules:
     interval: 600          # Open-Meteo recommends ≥ 10 min between polls
     name: ""               # only the label; the weather is for lat/lon
     lat: 0                 # set both with the place search in the settings
-    lon: 0                 # window (Plugins, or Configure on a weather tile)
+    lon: 0                 # window, under Plugins
     timezone: "auto"
 
   youtube:
     enabled: true
     interval: 3600         # oEmbed metadata rarely changes, once an hour is plenty
-    entries:               # in the settings window: Plugins, or Configure on a YouTube tile
+    entries:               # in the settings window, under Plugins
       - "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # video URL
       - "fh-i7gw4Dwg"                                   # bare 11-char ID
       - "https://www.youtube.com/playlist?list=PL..."   # playlist
@@ -239,6 +239,13 @@ display, and quick notes go into the notebook named by `joplin_notebook`.
 Connecting needs a token, either typed into the plugin settings or requested
 from the tile with **Connect to Joplin** and a confirmation in Joplin. Pinning
 is not a Joplin feature, so which notes are pinned is kept on this machine.
+
+**Writing notes.** A note is Markdown, on this PC as in Joplin. The tool bar
+sets the signs and the editor shows what they mean. Without a selection a
+button formats the word at the cursor. Shortcuts: Ctrl+B bold, Ctrl+I italic,
+Ctrl+K link, Ctrl+` code, Tab and Shift+Tab indent, Ctrl+Z undo. The eye
+switches to the reading view with tables and pictures. Attaching files and
+drawing only work in Joplin, the arrow button opens the note there.
 
 ## Quick actions
 

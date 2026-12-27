@@ -165,6 +165,8 @@
   "widget.notes.nothing_open": "Keine Notiz geöffnet. Oben in der Liste legt der Stift eine neue an.",
   "widget.notes.move_to": "Verschieben nach",
   "widget.notes.no_folder": "Kein Ordner",
+  "widget.notes.table_column": "Spalte",
+  "widget.notes.insert_date_format": "dd.MM.yyyy HH:mm",
   "widget.notes.locale": "de_DE",
   "widget.notes.folder_colour": "Farbe für {name}",
   "settings.mod.notes.storage": "Speicher",
