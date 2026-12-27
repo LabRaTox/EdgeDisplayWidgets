@@ -487,13 +487,22 @@ A `color` is a `#rrggbb` string; empty means "whatever the theme uses", which
 is why the colour well comes with a way to clear it. A `select` can ask the
 server for its values instead of naming them: `"options_source": "sensors"`
 fills the list with the current sensors and adds readable labels. The value
-lands in the widget's `options` unchanged.
+lands in the widget's `options` unchanged. The name of a module takes them from
+its last answer, a list of `{"value": …, "label": …}` under `choices`. A `list`
+can name an `options_source` too: every row then suggests these values, and
+other text is still possible.
 
 The module sees the options too, when the widget has the module's name: its
 config then carries `tile_options`, one dict per tile of that widget that has
 options set. That is how each YouTube tile can have a list of its own: the
 module resolves the lists of all tiles and sends them under `tiles`, keyed by
 the line as written, and every tile picks its own lines from there.
+
+What is set at a tile counts for that tile only. Its dialog shows the variant
+and these options and nothing else; settings of the module and a settings page
+of the plugin are under **Plugins**. So make everything an option that two
+tiles could want differently, such as a source, a list or a filter, and keep
+the module's settings for what they share, such as an account.
 
 A field can depend on others: `"depends_on": {"display": "analog"}` shows it
 only while `display` is `analog`, and a list (`{"scheme": ["night", "light"]}`)

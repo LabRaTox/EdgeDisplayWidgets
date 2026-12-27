@@ -811,7 +811,7 @@ function WidgetCard({
  * The settings of a widget's modules: interval and whatever each module
  * declares in its `settings_schema`. This is what the Modules tab used to
  * show, now reached from the widget that needs it. The form itself lives in
- * ModuleSettings.tsx, shared with the layout designer's Configure dialog.
+ * ModuleSettings.tsx.
  */
 function ModuleSettingsDialog({
   title,

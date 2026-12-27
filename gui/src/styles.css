@@ -557,6 +557,46 @@ textarea:disabled {
   margin-top: 6px;
 }
 
+/* A list's text field and what it suggests */
+.suggest {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggest input {
+  width: 100%;
+}
+
+.list-row:has(.suggest-list) {
+  align-items: flex-start;
+}
+
+.suggest-list {
+  max-height: 200px;
+  margin-top: 4px;
+  overflow-y: auto;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.suggest-list button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.suggest-list button:hover,
+.suggest-list button[aria-selected="true"] {
+  background: var(--accent-soft);
+}
+
 /* Save bar pinned to the bottom of a view */
 .savebar {
   position: sticky;
@@ -1265,13 +1305,6 @@ input[type="checkbox"]:disabled {
 
 .config-section .control.inline .spacer {
   flex: 1;
-}
-
-.config-save {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
 }
 
 /* The weather's place: what is set now, a search, and what it found. */

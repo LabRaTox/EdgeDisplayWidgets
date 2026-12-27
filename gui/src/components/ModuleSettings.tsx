@@ -24,10 +24,9 @@ const MODULE_EXTRAS: Record<
 /**
  * The settings of a widget's modules, as a draft with its own save.
  *
- * Shared by the dialog on the Plugins page and the layout designer's
- * Configure dialog, so both show exactly the same fields: the interval and
- * whatever each module declares in its `settings_schema`, plus the plugin's
- * own settings page if it has one.
+ * The interval and whatever each module declares in its `settings_schema`,
+ * plus the plugin's own settings page if it has one. They count for every tile
+ * of the widget, so they are on the Plugins page and not in a tile's dialog.
  */
 export function useModuleSettingsDraft(modules: string[]) {
   const settings = useStore((s) => s.settings);

@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { listText } from "../lib/listFields";
 import { pick } from "../lib/localized";
+import { suggest, suggestionsOf, type Suggestion } from "../lib/suggestions";
 import { addable, choicesFor, chosenItems, stripItemWidgets } from "../lib/stripItems";
 import { useStore } from "../store";
 import type { SettingField } from "../types";
@@ -158,6 +160,7 @@ export function Field({
       control = (
         <ListField
           values={Array.isArray(value) ? value.map(listText) : []}
+          suggestions={suggestionsOf(field)}
           placeholder={
             field.placeholder_key ? t(field.placeholder_key, { defaultValue: "" }) : undefined
           }
@@ -207,18 +210,23 @@ export function Field({
 /**
  * One line per entry, in order: the order can matter (the YouTube tiles follow
  * it), so entries move up and down. Blank lines stay while editing and are
- * dropped when the settings are saved (see `withoutBlankEntries`).
+ * dropped when the settings are saved (see `withoutBlankEntries`). A field
+ * with an `options_source` suggests its values in every row.
  */
 function ListField({
   values,
+  suggestions,
   placeholder,
   onChange,
 }: {
   values: string[];
+  suggestions: Suggestion[];
   placeholder?: string;
   onChange: (value: string[]) => void;
 }) {
   const { t } = useTranslation();
+  // The row just added takes the focus and so opens its suggestions.
+  const [added, setAdded] = useState(-1);
   const swap = (a: number, b: number) => {
     const next = [...values];
     [next[a], next[b]] = [next[b]!, next[a]!];
@@ -229,12 +237,12 @@ function ListField({
       {values.length === 0 && <div className="hint">{t("modules.list_empty")}</div>}
       {values.map((entry, index) => (
         <div className="list-row" key={index}>
-          <input
+          <SuggestInput
             value={entry}
+            suggestions={suggest(suggestions, entry, values.filter((_, i) => i !== index))}
             placeholder={placeholder}
-            onChange={(e) =>
-              onChange(values.map((v, i) => (i === index ? e.target.value : v)))
-            }
+            autoFocus={index === added && suggestions.length > 0}
+            onChange={(text) => onChange(values.map((v, i) => (i === index ? text : v)))}
           />
           {values.length > 1 && (
             <>
@@ -272,10 +280,104 @@ function ListField({
         className="btn small"
         type="button"
         style={{ marginTop: 6 }}
-        onClick={() => onChange([...values, ""])}
+        onClick={() => {
+          setAdded(values.length);
+          onChange([...values, ""]);
+        }}
       >
         {t("common.add")}
       </button>
+    </div>
+  );
+}
+
+/**
+ * A text field with its suggestions below while it has the focus. They take
+ * their own room instead of floating, so a dialog that scrolls does not cut
+ * them off. The arrow keys and Enter work as well as a click.
+ */
+function SuggestInput({
+  value,
+  suggestions,
+  placeholder,
+  autoFocus,
+  onChange,
+}: {
+  value: string;
+  suggestions: Suggestion[];
+  placeholder?: string;
+  autoFocus: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const list = useRef<HTMLDivElement>(null);
+  const shown = open && suggestions.length > 0;
+
+  useEffect(() => {
+    list.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  const choose = (entry: Suggestion) => {
+    onChange(entry.value);
+    setOpen(false);
+  };
+  const show = () => {
+    setActive(-1);
+    setOpen(true);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (suggestions.length === 0) return;
+      e.preventDefault();
+      if (!open) return show();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActive(Math.max(0, Math.min(suggestions.length - 1, active + step)));
+    } else if (e.key === "Enter" && shown && suggestions[active]) {
+      e.preventDefault();
+      choose(suggestions[active]);
+    } else if (e.key === "Escape" && shown) {
+      e.stopPropagation(); // closes the suggestions, not the dialog
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div className="suggest">
+      <input
+        value={value}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        role={suggestions.length > 0 ? "combobox" : undefined}
+        aria-expanded={suggestions.length > 0 ? shown : undefined}
+        onFocus={show}
+        onClick={() => !open && show()}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        onChange={(e) => {
+          onChange(e.target.value);
+          show();
+        }}
+      />
+      {shown && (
+        <div className="suggest-list" role="listbox" ref={list}>
+          {suggestions.map((entry, index) => (
+            <button
+              key={entry.value}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={index === active}
+              // The field keeps the focus, or the list would close first.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(entry)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Edge } from "../lib/gridTracks";
@@ -6,22 +7,16 @@ import { useStore } from "../store";
 import type { WidgetPlacement } from "../types";
 import { Field, applies } from "./Field";
 import { Modal } from "./Modal";
-import { ModuleSettingsFields, useModuleSettingsDraft } from "./ModuleSettings";
 import { CardIcon } from "./WidgetsView";
 
 /**
- * Everything about the widget in one space, in two parts that are saved in
- * different places, and say so:
+ * What applies to the widget in one space: the variant and the options the
+ * widget declares per tile (the GPU's card, a clock's zone). They belong to
+ * the layout, edit its draft directly, and are saved with the page like a
+ * drag is.
  *
- *   - This space: the variant and the options the widget declares per tile
- *     (the GPU's card, a clock's zone). They belong to the layout, edit its
- *     draft directly, and are saved with the page like a drag is.
- *   - Plugin settings: the module's own settings, the same form the Plugins
- *     page shows. Every space with this widget shares them, so they have
- *     their own Save here.
- *
- * Keyed by widget id where it is used: choosing another widget opens a fresh
- * dialog with that widget's plugin settings.
+ * Nothing here reaches another space. What all of them share, such as an
+ * account, is on the Plugins page.
  */
 /** What the pin switch needs to know about this space and the others. */
 export interface PinState {
@@ -52,26 +47,23 @@ export function WidgetConfigDialog({
   const id = placement.id;
   const meta = id ? widgetMeta[id] : undefined;
   const name = id ? pick(meta?.name, id) : t("layout.empty_space");
-  const modules = meta?.modules ?? [];
-  const form = useModuleSettingsDraft(modules);
   const options = id ? (widgetOptions[id] ?? []) : [];
   const variants = id ? (widgetVariants[id] ?? []) : [];
 
-  /** Ask before plugin settings that were not saved are left behind. */
-  const leave = async (then: () => void) => {
-    if (form.dirty && window.confirm(t("widgets.save_on_close"))) {
-      if (!(await form.save())) return;
-    }
-    then();
-  };
+  // A choice filled by the widget's module may have changed since the page
+  // was opened: a new list, an account connected in the meantime.
+  const refreshWidgets = useStore((state) => state.refreshWidgets);
+  useEffect(() => {
+    void refreshWidgets();
+  }, [refreshWidgets]);
 
   return (
     <Modal
       title={t("layout.configure_title", { name })}
       width={640}
-      onClose={() => void leave(onClose)}
+      onClose={onClose}
       footer={
-        <button type="button" className="btn primary" onClick={() => void leave(onClose)}>
+        <button type="button" className="btn primary" onClick={onClose}>
           {t("layout.done")}
         </button>
       }
@@ -103,7 +95,7 @@ export function WidgetConfigDialog({
             )}
             <strong>{name}</strong>
             <span className="spacer" />
-            <button type="button" className="btn small" onClick={() => void leave(onChangeWidget)}>
+            <button type="button" className="btn small" onClick={onChangeWidget}>
               {t(id ? "layout.change_widget" : "layout.add_widget_here")}
             </button>
           </div>
@@ -144,49 +136,10 @@ export function WidgetConfigDialog({
         {id && variants.length === 0 && options.length === 0 && !meta?.pinnable && (
           <p className="hint">{t("layout.no_tile_options")}</p>
         )}
+        {(meta?.modules.length ?? 0) > 0 && (
+          <p className="hint">{t("layout.shared_elsewhere", { name })}</p>
+        )}
       </section>
-
-      {modules.length > 0 && (
-        <section className="config-section">
-          <header>
-            <h3>{t("layout.plugin_settings")}</h3>
-            <span className="spacer" />
-            {/* With several modules every block has its own switch. */}
-            {modules.length === 1 && (
-              <label className="switch" title={t("widgets.enabled")}>
-                <input
-                  type="checkbox"
-                  checked={form.draft[modules[0]]?.enabled ?? true}
-                  onChange={(e) =>
-                    form.edit(modules[0], { ...form.draft[modules[0]]!, enabled: e.target.checked })
-                  }
-                />
-                <span />
-              </label>
-            )}
-          </header>
-          <p className="hint">{t("layout.plugin_settings_help", { name })}</p>
-          <ModuleSettingsFields
-            modules={modules}
-            page={meta?.settings_page ? { plugin: id, version: meta.version } : null}
-            form={form}
-          />
-          <div className="config-save">
-            {form.state === "saved" && !form.dirty && (
-              <span className="hint">{t("common.saved")}</span>
-            )}
-            {form.error && <span className="error-text">{form.error}</span>}
-            <button
-              type="button"
-              className="btn"
-              disabled={!form.dirty || form.state === "saving"}
-              onClick={() => void form.save()}
-            >
-              {form.state === "saving" ? t("common.saving") : t("layout.save_plugin_settings")}
-            </button>
-          </div>
-        </section>
-      )}
     </Modal>
   );
 }

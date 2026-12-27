@@ -501,7 +501,10 @@ verwendet“, deshalb bietet der Farbwähler ein Wegkreuzen an. Ein `select` kan
 seine Werte vom Server erfragen, statt sie fest zu nennen:
 `"options_source": "sensors"` füllt die Liste mit den aktuellen Sensoren und
 setzt lesbare Beschriftungen dazu. Der Wert landet unverändert in `options`
-des Widgets.
+des Widgets. Mit dem Namen eines Moduls kommen die Werte aus dessen letzter
+Antwort, einer Liste von `{"value": …, "label": …}` unter `choices`. Auch eine
+`list` kann eine `options_source` nennen: Dann schlägt jede Zeile diese Werte
+vor, anderer Text geht weiterhin.
 
 Auch das Modul sieht die Optionen, wenn das Widget so heißt wie das Modul:
 Seine Konfiguration enthält dann `tile_options`, ein Dict pro Kachel dieses
@@ -509,6 +512,13 @@ Widgets, an der Optionen gesetzt sind. So bekommt jede YouTube-Kachel eine
 eigene Liste: Das Modul löst die Listen aller Kacheln auf und schickt sie unter
 `tiles`, nach der Zeile, wie sie geschrieben wurde, und jede Kachel holt sich
 dort ihre Zeilen.
+
+Was an einer Kachel eingestellt wird, gilt nur für diese Kachel. Ihr Dialog
+zeigt die Variante und diese Optionen, sonst nichts; Einstellungen des Moduls
+und eine eigene Einstellungsseite des Plugins stehen unter **Plugins**. Alles,
+was zwei Kacheln verschieden haben könnten, etwa eine Quelle, eine Liste oder
+ein Filter, gehört also in die Optionen. In die Einstellungen des Moduls
+gehört nur, was sie teilen, etwa ein Konto.
 
 Ein Feld kann von anderen abhängen: `"depends_on": {"display": "analog"}`
 zeigt es nur, solange `display` auf `analog` steht, und eine Liste
