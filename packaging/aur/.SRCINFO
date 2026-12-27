@@ -1,6 +1,6 @@
 pkgbase = edge-dashboard
 	pkgdesc = Touch dashboard for the Corsair Xeneon Edge: live widgets, plugin store, settings window
-	pkgver = 1.9.2
+	pkgver = 1.9.3
 	pkgrel = 1
 	url = https://github.com/LabRaTox/EdgeDisplayWidgets
 	install = edge-dashboard.install
@@ -36,7 +36,7 @@ pkgbase = edge-dashboard
 	optdepends = nvidia-utils: GPU readings on NVIDIA cards
 	optdepends = joplin-desktop: keep the notes in Joplin (AUR, or the AppImage)
 	optdepends = libnotify: notify-send for quick actions
-	source = edge-dashboard-1.9.2.tar.gz::https://github.com/LabRaTox/EdgeDisplayWidgets/archive/refs/tags/v1.9.2.tar.gz
+	source = edge-dashboard-1.9.3.tar.gz::https://github.com/LabRaTox/EdgeDisplayWidgets/archive/refs/tags/v1.9.3.tar.gz
 	sha256sums = 8b9765f11f0b86001861c25f6c95660c97b000d55cc5f79924d9683f7179e590
 
 pkgname = edge-dashboard
