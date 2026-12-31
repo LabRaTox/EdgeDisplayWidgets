@@ -119,6 +119,10 @@ def test_documented_theme_variables_have_an_effect(doc: Path):
     for css in themes.glob("*.css"):
         defined |= set(re.findall(r"--([a-z0-9-]+)\s*:", css.read_text(encoding="utf-8")))
 
+    # What only a store theme sets, the kiosk still reads by name.
+    reader = (ROOT / "shell" / "qml_kiosk" / "theme.py").read_text(encoding="utf-8")
+    defined |= set(re.findall(r'"--([a-z0-9-]+)"', reader))
+
     documented = set(THEME_VAR.findall(doc.read_text(encoding="utf-8")))
     inert = sorted(v for v in documented if v not in BASE and v not in defined)
     assert not inert, f"{doc.name}: nothing reads or sets: {inert}"

@@ -11,12 +11,18 @@ Rectangle {
     property bool filled: false
     property color fill: Ui.accent
     property color tint: filled ? Ui.onAccent : Ui.accent
+    // A filled theme gives every button a colour. One a view chose, such as
+    // the red of a delete button, stays, as the colour of the button.
+    readonly property bool painted: Ui.solid && !filled
+    readonly property color paint: Qt.colorEqual(tint, Ui.accent) ? Ui.fill(label + icon) : tint
+    readonly property color ink: painted ? Ui.ink : tint
     signal tapped
 
     implicitWidth: content.implicitWidth + 40
     implicitHeight: Ui.touch
     radius: Ui.pill(height)
-    color: filled ? (press.pressed ? Qt.darker(fill, 1.2) : fill) : (press.pressed ? Ui.pressed : "transparent")
+    color: painted ? (press.pressed ? Qt.darker(paint, 1.2) : paint)
+         : filled ? (press.pressed ? Qt.darker(fill, 1.2) : fill) : (press.pressed ? Ui.pressed : "transparent")
     opacity: enabled ? 1 : 0.4
 
     Row {
@@ -27,12 +33,12 @@ Rectangle {
             visible: button.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
             name: button.icon
-            tint: button.tint
+            tint: button.ink
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: button.label
-            color: button.tint
+            color: button.ink
             font.pixelSize: 15
             font.weight: Font.DemiBold
             font.family: Ui.font

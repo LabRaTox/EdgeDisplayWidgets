@@ -10,15 +10,16 @@ Rectangle {
     implicitWidth: text.implicitWidth + 28
     implicitHeight: 36
     radius: Ui.pill(height)
-    color: on ? Qt.alpha(Ui.accent, 0.2) : (press.pressed ? Ui.pressed : "transparent")
-    border.width: on ? 0 : 1
+    color: Ui.solid ? (on || press.pressed ? Ui.accent : Ui.quiet)
+         : on ? Qt.alpha(Ui.accent, 0.2) : (press.pressed ? Ui.pressed : "transparent")
+    border.width: on || Ui.solid ? 0 : 1
     border.color: Ui.track
 
     Text {
         id: text
         anchors.centerIn: parent
         text: chip.label
-        color: chip.on ? Ui.accent : Ui.fg
+        color: chip.on ? (Ui.solid ? Ui.ink : Ui.accent) : Ui.fg
         font.pixelSize: 14
         font.weight: chip.on ? Font.DemiBold : Font.Normal
         font.family: Ui.font

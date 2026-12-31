@@ -537,6 +537,12 @@ what they mean and not as decoration. A fixed colour is fine where it is data,
 like a calendar's own colour or a picture. Avoid `Qt.rgba(1, 1, 1, ...)`: on a
 light theme it disappears. `Ui.pressed` and `Ui.track` are the tints for that.
 
+**Follow filled buttons.** Some themes want buttons as solid blocks. When
+`Ui.solid === true`, paint a button in `Ui.fill(key)` with its text in
+`Ui.ink`, and one that is not chosen in `Ui.quiet`. Versions up to 1.9.3 do not
+know these values, so write the comparison out and keep your usual look for
+the other case.
+
 **Take corners from the theme.** `Ui.corner` is the radius of the tiles, 0 in
 one theme and 12 in another. For something that would like to be round use
 `Ui.pill(height)`.

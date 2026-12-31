@@ -199,8 +199,9 @@ Item {
                     implicitWidth: modeText.implicitWidth + 24   // padding 4px 12px
                     implicitHeight: modeText.implicitHeight + 8
                     radius: 14
-                    color: active ? (root.theme ? root.theme["accent"] : "#00e0ff") : "transparent"
-                    border.width: 1
+                    color: active ? (root.theme ? root.theme["accent"] : "#00e0ff")
+                                  : Ui.solid ? Ui.quiet : "transparent"
+                    border.width: Ui.solid ? 0 : 1
                     border.color: active ? (root.theme ? root.theme["accent"] : "#00e0ff")
                                          : (root.theme ? root.theme["card-border"] : "#222222")
                     Text {
@@ -281,11 +282,12 @@ Item {
 
         implicitWidth: caption.implicitWidth + 40                // padding 10px 20px
         implicitHeight: caption.implicitHeight + 20
-        radius: 8
-        color: primary ? (running ? (theme ? theme["warn"] : "#facc15")
+        radius: Ui.solid ? Ui.block(height) : 8
+        color: Ui.solid && !primary ? Ui.fill(label)
+             : primary ? (running ? (theme ? theme["warn"] : "#facc15")
                                   : (theme ? theme["accent"] : "#00e0ff"))
                        : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1
+        border.width: Ui.solid ? 0 : 1
         border.color: primary ? color : (theme ? theme["card-border"] : "#222222")
         scale: area.pressed ? 0.97 : 1                           // shrinks a little while pressed
         Behavior on scale { NumberAnimation { duration: 80 } }
@@ -294,7 +296,7 @@ Item {
             id: caption
             anchors.centerIn: parent
             text: button.label
-            color: button.primary ? (button.theme ? button.theme["bg"] : "#0a0a0a")
+            color: button.primary || Ui.solid ? (button.theme ? button.theme["bg"] : "#0a0a0a")
                                   : (button.theme ? button.theme["fg"] : "#e0e0e0")
             font.pixelSize: 20                                   // 1rem
             font.weight: button.primary ? Font.DemiBold : Font.Medium

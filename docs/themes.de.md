@@ -85,6 +85,38 @@ Innenabstand, Eckenradius, Hintergrund und die abgeschnittene Ecke von
 `.metric-big` sowie die Scanlines, die ein Theme mit
 `repeating-linear-gradient` über die Seite legt.
 
+**Ein Rahmen um die Kacheln.** Einige Angaben in `.widget` ersetzen die Karte
+durch einen Rahmen: links eine Schiene, oben ein Balken, verbunden durch einen
+geschwungenen Bogen, in farbigen Stücken. In der unteren Hälfte einer Seite
+läuft der Balken unten entlang, und ein schmaler Streifen bekommt an jedem Ende
+eine runde Kappe. Das braucht eine neuere Version von Edge Dash als 1.9.3,
+ältere zeigen die einfache Kachel.
+
+```css
+.widget {
+  --frame-side: 30px;                          /* Breite der Schiene */
+  --frame-top: 16px;                           /* Höhe des Balkens */
+  --frame-colors: #5f86d6, #a9c2ee, #7d8bab;   /* reihum, von Kachel zu Kachel */
+  --frame-accent: #e0854a;                     /* freiwillig, für kleine Stücke */
+  --frame-numbers: auto;                       /* freiwillig, kleine Zahlen in den Stücken */
+}
+```
+
+Die Zahlen sind Verzierung und bedeuten nichts. Sie bleiben je Kachel gleich,
+stehen in der Hintergrundfarbe und brauchen eine Schiene von mindestens
+24 Pixeln.
+
+**Gefüllte Knöpfe.** `--button-colors` in `.widget` nennt eine oder mehrere
+Farben. Knöpfe werden dann zu gefüllten Flächen in diesen Farben, ihre Schrift
+steht in der Hintergrundfarbe. Nimm Farben, auf denen `--bg` gut lesbar ist.
+Auch das braucht eine neuere Version als 1.9.3.
+
+```css
+.widget {
+  --button-colors: #a9c2ee, #5f86d6, #c7d3ea;
+}
+```
+
 Alles Weitere bleibt der Browser-Darstellung vorbehalten und hat auf dem
 Display keine Wirkung, etwa Animationen oder mit Pseudo-Elementen gezeichnete
 Verzierungen. Was genau gelesen wird, steht in `shell/qml_kiosk/theme.py`.

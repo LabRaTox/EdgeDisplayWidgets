@@ -147,3 +147,34 @@ def test_a_wallpaper_that_cannot_be_shown_is_left_out(tmp_path):
     for name in ("", "missing.png", "notes.txt", "folder.png", "x" * 5000 + ".png"):
         assert _wallpapers(tmp_path, f'--wallpaper: "{name}";') == []
     assert _wallpapers(tmp_path, "") == []
+
+
+def test_a_frame_around_the_tiles(tmp_path):
+    (tmp_path / "ship.css").write_text(
+        ":root { --accent: #112233; }\n"
+        ".widget { padding: 4px; --frame-side: 30px; --frame-colors: #aabbcc, var(--accent);"
+        " --frame-accent: rgba(1, 2, 3, 0.5); }")
+    fx = theme_module.effects("ship", tmp_path, theme_module.load("ship", tmp_path))
+    # Without `--frame-top` the bar is as thick as the rail.
+    assert (fx["frame_side"], fx["frame_top"]) == (30.0, 30.0)
+    assert fx["frame_colors"] == ["#aabbcc", "#112233"]
+    assert fx["frame_accent"] == "#80010203"
+    assert fx["frame_numbers"] is False and fx["button_colors"] == []
+
+
+def test_numbers_in_the_frame_and_filled_buttons(tmp_path):
+    (tmp_path / "ship.css").write_text(
+        ":root { --accent: #112233; }\n"
+        ".widget { --frame-side: 30px; --frame-numbers: auto; --button-colors: var(--accent), #aabbcc; }")
+    (tmp_path / "plain.css").write_text(".widget { --frame-side: 30px; --frame-numbers: none; }")
+    fx = theme_module.effects("ship", tmp_path, theme_module.load("ship", tmp_path))
+    assert fx["frame_numbers"] is True
+    assert fx["button_colors"] == ["#112233", "#aabbcc"]
+    assert theme_module.effects("plain", tmp_path, theme_module.load("plain", tmp_path))["frame_numbers"] is False
+
+
+def test_no_shipped_theme_has_a_frame_or_filled_buttons_by_accident():
+    for path in THEMES.glob("*.css"):
+        fx = theme_module.effects(path.stem, THEMES, theme_module.load(path.stem, THEMES))
+        assert fx["frame_side"] == 0 and fx["frame_colors"] == [], path.stem
+        assert fx["button_colors"] == [], path.stem

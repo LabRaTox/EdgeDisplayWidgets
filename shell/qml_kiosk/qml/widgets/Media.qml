@@ -344,8 +344,10 @@ Item {
         implicitWidth: 60
         implicitHeight: 60
         radius: 30
-        color: primary ? accent : (toggle ? "transparent" : Qt.rgba(1, 1, 1, 0.05))
-        border.width: 1
+        color: primary ? accent
+             : Ui.solid ? (toggle ? (on ? Ui.accent2 : Ui.quiet) : Ui.fill(1))
+             : (toggle ? "transparent" : Qt.rgba(1, 1, 1, 0.05))
+        border.width: Ui.solid ? 0 : 1
         border.color: primary ? accent
                     : (toggle && on) ? accent
                                      : (theme ? theme["card-border"] : "#222222")
@@ -354,7 +356,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 150 } }
         Behavior on border.color { ColorAnimation { duration: 150 } }
 
-        readonly property color ink: primary ? (theme ? theme["bg"] : "#0a0a0a")
+        readonly property color ink: primary || (Ui.solid && (!toggle || on)) ? (theme ? theme["bg"] : "#0a0a0a")
                                    : (toggle && !on) ? (theme ? theme["fg-muted"] : "#888888")
                                    : (toggle && on) ? accent
                                                     : (theme ? theme["fg"] : "#e0e0e0")
@@ -376,7 +378,7 @@ Item {
 
         // The dot marking a toggle as on
         Rectangle {
-            visible: control.toggle && control.on && control.showDot
+            visible: control.toggle && control.on && control.showDot && !Ui.solid
             width: 4
             height: 4
             radius: 2

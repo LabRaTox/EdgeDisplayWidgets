@@ -529,9 +529,10 @@ Item {
         implicitWidth: 44
         implicitHeight: 44
         radius: 10
-        color: on || press.pressed ? Qt.alpha(root.accent, 0.18) : "transparent"
+        color: Ui.solid ? (on || press.pressed ? root.accent : Ui.quiet)
+             : on || press.pressed ? Qt.alpha(root.accent, 0.18) : "transparent"
         opacity: enabled ? 1 : 0.35
-        Icon { anchors.centerIn: parent; name: tool.icon; tint: tool.tint; size: 22 }
+        Icon { anchors.centerIn: parent; name: tool.icon; tint: Ui.solid && (tool.on || press.pressed) ? Ui.ink : tool.tint; size: 22 }
         MouseArea { id: press; anchors.fill: parent; enabled: tool.enabled; onClicked: tool.tapped() }
     }
 

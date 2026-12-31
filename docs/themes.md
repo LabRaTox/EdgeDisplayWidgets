@@ -81,6 +81,36 @@ letter spacing, colour and text shadow of `.widget h3`, the font weight of
 `.clock-time`, the shadow on `.metric-big`, and the scanlines a theme lays
 over the page with `repeating-linear-gradient`.
 
+**A frame around the tiles.** A few properties in `.widget` replace the card
+with a frame: a rail down the left and a bar along the top, joined in a
+sweeping corner, in coloured pieces. In the lower half of a page the bar runs
+along the bottom, and a thin strip gets a round cap at each end. This needs a
+version of Edge Dash newer than 1.9.3; older ones show the plain tile.
+
+```css
+.widget {
+  --frame-side: 30px;                          /* width of the rail */
+  --frame-top: 16px;                           /* height of the bar */
+  --frame-colors: #5f86d6, #a9c2ee, #7d8bab;   /* taken in turn, tile by tile */
+  --frame-accent: #e0854a;                     /* optional, for small pieces */
+  --frame-numbers: auto;                       /* optional, small numbers in the pieces */
+}
+```
+
+The numbers are decoration and mean nothing. They stay the same for a tile, are
+written in the background colour, and need a rail of at least 24 pixels.
+
+**Filled buttons.** `--button-colors` in `.widget` names one or more colours,
+and buttons become filled blocks in those colours, with their text in the
+background colour. Pick colours that `--bg` can be read on. This too needs a
+version newer than 1.9.3.
+
+```css
+.widget {
+  --button-colors: #a9c2ee, #5f86d6, #c7d3ea;
+}
+```
+
 Everything else belongs to a browser rendering and has no effect on the panel,
 animations and pseudo-element decorations among them. What is read is listed
 in `shell/qml_kiosk/theme.py`.

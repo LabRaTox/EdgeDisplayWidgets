@@ -48,7 +48,8 @@ Item {
         width: Math.min(480, Math.max(280, messageText.implicitWidth + 48))
         height: 22 + messageText.height + 18 + actions.height + 22
         radius: 8
-        color: dialog.theme ? dialog.theme["card-bg"] : "#1a1a1a"
+        color: Ui.solid ? Qt.tint(Ui.bg, Ui.surface)
+             : dialog.theme ? dialog.theme["card-bg"] : "#1a1a1a"
         border.width: 1
         border.color: dialog.theme ? dialog.theme["card-border"] : "#222222"
         scale: dialog.opacity > 0 ? 1 : 0.96
@@ -100,9 +101,9 @@ Item {
 
         implicitWidth: Math.max(96, caption.implicitWidth + 36)   // padding 10px 18px
         implicitHeight: Math.max(44, caption.implicitHeight + 20)
-        radius: 6
-        color: filled ? accentColor : Qt.rgba(1, 1, 1, 0.06)
-        border.width: 1
+        radius: Ui.solid ? Ui.block(height) : 6
+        color: filled ? accentColor : Ui.solid ? Ui.fill(0) : Qt.rgba(1, 1, 1, 0.06)
+        border.width: Ui.solid ? 0 : 1
         border.color: filled ? accentColor
                              : (theme ? theme["card-border"] : "#222222")
         scale: area.pressed ? 0.97 : 1
@@ -112,7 +113,7 @@ Item {
             id: caption
             anchors.centerIn: parent
             text: button.label
-            color: button.filled ? (button.theme ? button.theme["bg"] : "#0a0a0a")
+            color: button.filled || Ui.solid ? (button.theme ? button.theme["bg"] : "#0a0a0a")
                                  : (button.theme ? button.theme["fg"] : "#e0e0e0")
             font.pixelSize: 19                                     // 0.95rem
             font.weight: button.filled ? Font.DemiBold : Font.Medium

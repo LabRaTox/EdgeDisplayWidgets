@@ -18,6 +18,18 @@ Tile {
     // designer left on purpose: nothing is drawn.
     visible: modelData.id !== ""
 
+    /*
+     * A widget may ask for its own inset. Which of the two applies is the
+     * tile's decision, because it depends on the tile's size (see Tile.insetV).
+     */
+    function takeInset() {
+        var item = loader.item;
+        if (item && item.hasOwnProperty("padH"))
+            widgetPadH = item.padH;
+        if (item && item.hasOwnProperty("padV"))
+            widgetPadV = item.padV;
+    }
+
     Loader {
         id: loader
         anchors.fill: parent
@@ -84,17 +96,14 @@ Tile {
                 item.confirm = tile.confirm;
             if (item.hasOwnProperty("options"))
                 item.options = tile.modelData.options;
-            /*
-           * A widget may ask for its own inset. Which
-           * of the two applies is the tile's decision,
-           * because it depends on the tile's size (see
-           * Tile.insetV), and that is not known yet at
-           * this point: the layout runs later.
-           */
+            tile.takeInset();
+            // The heartbeat strip swaps the two once it knows that it stands
+            // upright, which it only does after the layout. Later rather than
+            // bound: its shape follows from the inset in turn.
             if (item.hasOwnProperty("padH"))
-                tile.widgetPadH = item.padH;
+                item.padHChanged.connect(function () { Qt.callLater(tile.takeInset); });
             if (item.hasOwnProperty("padV"))
-                tile.widgetPadV = item.padV;
+                item.padVChanged.connect(function () { Qt.callLater(tile.takeInset); });
             // Whatever arrived before this tile existed.
             if (typeof item.receive === "function") {
                 var names = item.moduleNames || [];

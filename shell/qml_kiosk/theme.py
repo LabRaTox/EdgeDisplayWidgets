@@ -76,6 +76,8 @@ NO_EFFECTS = {
     "sheen_color": "", "sheen_opacity": 0.0,
     "heading_color": "", "heading_glow_color": "", "heading_glow_blur": 0.0,
     "metric_glow_color": "", "metric_glow_blur": 0.0,
+    "frame_side": 0.0, "frame_top": 0.0, "frame_colors": [], "frame_accent": "", "frame_numbers": False,
+    "button_colors": [],
 }
 
 #: The base values, for every theme that stays silent about them.
@@ -418,6 +420,15 @@ def effects(name: str, themes_dir: pathlib.Path, colours: dict | None = None) ->
                     out["scanline_period"] = float(stops[-1])
 
         elif rule == ".widget":
+            # No browser draws these: a frame of a rail and a bar, see TileFrame.qml.
+            out["frame_side"] = _length(decls.get("--frame-side", "0"), REM)
+            out["frame_top"] = _length(decls.get("--frame-top", decls.get("--frame-side", "0")), REM)
+            out["frame_colors"] = [_resolve(c, colours)
+                                   for c in _COLOUR.findall(decls.get("--frame-colors", ""))]
+            out["frame_numbers"] = decls.get("--frame-numbers", "none") != "none"
+            out["button_colors"] = [_resolve(c, colours)
+                                    for c in _COLOUR.findall(decls.get("--button-colors", ""))]
+            out["frame_accent"] = _resolve(decls.get("--frame-accent", ""), colours)
             for part in _split_top(decls.get("box-shadow", "")):
                 shadow = _shadow(part, colours)
                 if not shadow["colour"]:

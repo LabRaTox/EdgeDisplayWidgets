@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **A theme can draw frames around the tiles.** A rail down the side and a bar
+  along the top, joined in a sweeping corner, in the theme's own colours, with
+  small numbers in the pieces if it likes. A few properties in the stylesheet
+  are enough, see [Writing a theme](docs/themes.md).
+- **A theme can fill the buttons.** With `--button-colors` they become solid
+  blocks in the colours it names, in the built-in widgets and in plugins that
+  support it.
+
+![The Edge Dashboard with a theme that draws coloured frames around the tiles and fills the buttons](docs/screenshots/kiosk-frames.png)
+
+*The changes make themes like this one possible.*
+
+### Fixed
+
+- **The heartbeat strip in a narrow column cut off its text.** It kept the
+  inset of a strip that lies flat.
+
 ## 1.9.3 · 28 December 2026
 
 ### New

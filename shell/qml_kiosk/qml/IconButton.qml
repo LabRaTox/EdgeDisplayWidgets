@@ -12,10 +12,11 @@ Rectangle {
     implicitWidth: Ui.touch
     implicitHeight: Ui.touch
     radius: Ui.pill(height)
-    color: on || press.pressed ? Ui.pressed : "transparent"
+    color: Ui.solid ? (on || press.pressed ? Ui.accent : Ui.quiet)
+         : on || press.pressed ? Ui.pressed : "transparent"
     opacity: enabled ? 1 : 0.35
 
-    Glyph { anchors.centerIn: parent; name: button.icon; tint: button.tint; size: button.iconSize }
+    Glyph { anchors.centerIn: parent; name: button.icon; tint: Ui.solid && (button.on || press.pressed) ? Ui.ink : button.tint; size: button.iconSize }
 
     MouseArea {
         id: press

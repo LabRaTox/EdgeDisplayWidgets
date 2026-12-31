@@ -29,10 +29,16 @@ Item {
     property int widgetPadH: -1
     property int widgetPadV: -1
     readonly property bool themeWins: bridge.metrics.padding_from_theme
-    readonly property int insetH: widgetPadH >= 0 && (!themeWins || 2 * padH >= width)
+    //: Between the round ends of a frame there is no room to spare.
+    readonly property bool thin: frame.item !== null && frame.item.strip
+    readonly property int insetH: widgetPadH >= 0 && (!themeWins || thin || 2 * padH >= width)
                                   ? widgetPadH : padH
-    readonly property int insetV: widgetPadV >= 0 && (!themeWins || 2 * padV >= height)
+    readonly property int insetV: widgetPadV >= 0 && (!themeWins || thin || 2 * padV >= height)
                                   ? widgetPadV : padV
+    // A thin framed strip has no border to keep away from, and a tall narrow
+    // font needs the pixels.
+    readonly property int acrossH: thin && height > width ? Math.min(insetH, 3) : insetH
+    readonly property int acrossV: thin && height <= width ? Math.min(insetV, 3) : insetV
     default property alias content: inner.data
 
     readonly property var fx: bridge.effects
@@ -43,6 +49,33 @@ Item {
     readonly property color borderColor: theme ? theme["card-border"] : "#00000000"
     //: The glow arrives as a string; as a colour its channels can be read.
     readonly property color glowColor: fx.glow_color !== "" ? fx.glow_color : "#00000000"
+
+    //: A frame around the content, where the theme asks for one (TileFrame.qml).
+    readonly property bool framed: fx.frame_side > 0 && fx.frame_colors.length > 0
+    /** Which of the frame's colours comes first, and which way up it is. */
+    property int variety: 0
+    property bool flipped: false
+
+    Loader {
+        id: frame
+        anchors.fill: parent
+        active: tile.framed
+        sourceComponent: TileFrame {
+            side: tile.fx.frame_side
+            bar: tile.fx.frame_top
+            colours: tile.fx.frame_colors
+            accent: tile.fx.frame_accent
+            numbers: tile.fx.frame_numbers
+            ink: tile.theme ? tile.theme["bg"] : "black"
+            ground: tile.cardColor
+            variety: tile.variety
+            flipped: tile.flipped
+        }
+    }
+    readonly property real frameLeft: frame.item ? frame.item.leftRoom : 0
+    readonly property real frameRight: frame.item ? frame.item.rightRoom : 0
+    readonly property real frameTop: frame.item ? frame.item.topRoom : 0
+    readonly property real frameBottom: frame.item ? frame.item.bottomRoom : 0
 
     /*
      * `box-shadow: 0 0 12px rgba(...)`, drawn as rings rather than with a
@@ -80,7 +113,8 @@ Item {
     // The card itself, rounded in most themes.
     Rectangle {
         anchors.fill: parent
-        visible: tile.cut <= 0
+        // The frame has a round corner on the inside, which a card would cut.
+        visible: tile.cut <= 0 && !tile.framed
         color: tile.cardColor
         border.color: tile.borderColor
         border.width: 1
@@ -152,10 +186,10 @@ Item {
     Item {
         id: inner
         anchors.fill: parent
-        anchors.leftMargin: tile.insetH
-        anchors.rightMargin: tile.insetH
-        anchors.topMargin: tile.insetV
-        anchors.bottomMargin: tile.insetV
+        anchors.leftMargin: tile.acrossH + tile.frameLeft
+        anchors.rightMargin: tile.acrossH + tile.frameRight
+        anchors.topMargin: tile.acrossV + tile.frameTop
+        anchors.bottomMargin: tile.acrossV + tile.frameBottom
         clip: true
     }
 }

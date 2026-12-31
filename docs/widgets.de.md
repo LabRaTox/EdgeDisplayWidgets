@@ -556,6 +556,12 @@ Daten sind, etwa die Farbe eines Kalenders oder ein Bild. `Qt.rgba(1, 1, 1, ...)
 besser meiden, auf einem hellen Design verschwindet es. Dafür gibt es die Töne
 `Ui.pressed` und `Ui.track`.
 
+**Gefüllten Knöpfen folgen.** Manche Designs wollen Knöpfe als volle Flächen.
+Bei `Ui.solid === true` malst du einen Knopf in `Ui.fill(schlüssel)` mit Schrift
+in `Ui.ink`, und einen nicht gewählten in `Ui.quiet`. Versionen bis 1.9.3 kennen
+diese Werte nicht. Schreib den Vergleich deshalb aus und behalte für den anderen
+Fall dein übliches Aussehen.
+
 **Ecken aus dem Design nehmen.** `Ui.corner` ist der Radius der Kacheln, in einem
 Design 0, im anderen 12. Für etwas, das gern rund wäre, gibt es `Ui.pill(height)`.
 

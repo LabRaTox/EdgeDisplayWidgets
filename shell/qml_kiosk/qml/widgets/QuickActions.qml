@@ -405,11 +405,14 @@ Item {
         property alias flash: flashTimer
         signal activated()
 
+        // In a filled theme a tile without a colour of its own gets one.
+        readonly property bool painted: Ui.solid && colour === "" && !isBack
         readonly property color fg: textColour !== "" ? textColour
+                                  : painted ? Ui.ink
                                   : (theme ? theme["fg"] : "#e0e0e0")
 
-        radius: 10
-        color: colour !== "" ? colour
+        radius: Ui.solid ? Ui.block(height) : 10
+        color: painted ? Ui.fill(label) : colour !== "" ? colour
              : (isBack ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(1, 1, 1, 0.04))
         border.width: 1
         border.color: state === "pending" ? (theme ? theme["warn"] : "#facc15")

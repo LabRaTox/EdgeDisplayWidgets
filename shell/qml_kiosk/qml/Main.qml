@@ -272,6 +272,10 @@ ApplicationWindow {
                             model: pageItem.page.widgets
 
                             PlacedTile {
+                                required property int index
+                                variety: index
+                                // Tiles in the lower half have the bar of a frame at the bottom.
+                                flipped: y > cells.height * 0.4
                                 readonly property var across: cells.extent(cells.columnSpans, modelData.col, modelData.colspan)
                                 readonly property var down: cells.extent(cells.rowSpans, modelData.row, modelData.rowspan)
                                 theme: win.theme
