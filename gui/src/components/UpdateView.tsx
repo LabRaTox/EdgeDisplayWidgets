@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, api, openExternal, restartWindow } from "../api/client";
-import { blocks, isOlder, spans } from "../lib/releaseNotes";
+import { blocks, imageUrl, isOlder, spans } from "../lib/releaseNotes";
 import { useStore } from "../store";
 import type { UpdateStatus } from "../types";
 import { Modal } from "./Modal";
@@ -32,6 +32,8 @@ function Line({ text }: { text: string }) {
       {spans(text).map((span, i) =>
         span.kind === "strong" ? (
           <strong key={i}>{span.text}</strong>
+        ) : span.kind === "em" ? (
+          <em key={i}>{span.text}</em>
         ) : span.kind === "code" ? (
           <code key={i}>{span.text}</code>
         ) : (
@@ -42,7 +44,19 @@ function Line({ text }: { text: string }) {
   );
 }
 
-function ReleaseNotes({ notes }: { notes: string }) {
+/** A picture of the notes; a click shows it in full size in the browser. */
+function Picture({ src, alt }: { src: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  // Without a connection the description says what would be there.
+  if (!src || failed) return alt ? <p className="hint">{alt}</p> : null;
+  return (
+    <button type="button" className="update-picture" onClick={() => void openExternal(src)}>
+      <img src={src} alt={alt} onError={() => setFailed(true)} />
+    </button>
+  );
+}
+
+function ReleaseNotes({ notes, version }: { notes: string; version: string }) {
   return (
     <div className="update-notes">
       {blocks(notes).map((block, i) =>
@@ -50,6 +64,8 @@ function ReleaseNotes({ notes }: { notes: string }) {
           <h4 key={i}>
             <Line text={block.text} />
           </h4>
+        ) : block.kind === "image" ? (
+          <Picture key={i} src={imageUrl(block.src, version)} alt={block.alt} />
         ) : block.kind === "paragraph" ? (
           <p key={i}>
             <Line text={block.text} />
@@ -157,7 +173,7 @@ function UpdateDialogContent({
               : "update.other",
         )}
       </p>
-      {offered.notes && <ReleaseNotes notes={offered.notes} />}
+      {offered.notes && <ReleaseNotes notes={offered.notes} version={offered.version} />}
     </Modal>
   );
 }

@@ -1,5 +1,6 @@
 /**
- * The notes of a release, taken apart into headings, lists and paragraphs.
+ * The notes of a release, taken apart into headings, lists, paragraphs and
+ * pictures.
  *
  * Only what the changelog uses. The window builds elements from it and never
  * HTML, so nothing in a release's text can run in the window.
@@ -7,9 +8,27 @@
 export type Block =
   | { kind: "heading"; text: string }
   | { kind: "paragraph"; text: string }
-  | { kind: "list"; items: string[] };
+  | { kind: "list"; items: string[] }
+  | { kind: "image"; alt: string; src: string };
 
-export type Span = { kind: "text" | "strong" | "code"; text: string };
+export type Span = { kind: "text" | "strong" | "em" | "code"; text: string };
+
+const FILES = "https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/";
+
+/**
+ * Where a picture of the notes lies, or null if it is not one of ours.
+ *
+ * A path as in the changelog means the file as it was in that release.
+ */
+export function imageUrl(src: string, version: string): string | null {
+  const base = `${FILES}v${version}/`;
+  try {
+    const url = new URL(src, base).href;
+    return url.startsWith(FILES) ? url : null;
+  } catch {
+    return null;
+  }
+}
 
 export function blocks(notes: string): Block[] {
   const result: Block[] = [];
@@ -24,9 +43,13 @@ export function blocks(notes: string): Block[] {
   for (const line of notes.split(/\r?\n/)) {
     const heading = /^#{1,6}\s+(.*)/.exec(line)?.[1];
     const item = /^[-*]\s+(.*)/.exec(line)?.[1];
+    const image = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(line);
     if (heading !== undefined) {
       flush();
       result.push({ kind: "heading", text: heading });
+    } else if (image) {
+      flush();
+      result.push({ kind: "image", alt: image[1]!, src: image[2]! });
     } else if (item !== undefined) {
       if (paragraph.length) flush();
       items.push(item);
@@ -43,15 +66,16 @@ export function blocks(notes: string): Block[] {
   return result;
 }
 
-/** Bold, code and links within a line. A link keeps only its words. */
+/** Bold, italic, code and links within a line. A link keeps only its words. */
 export function spans(text: string): Span[] {
   return text
     .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1")
-    .split(/(\*\*[^*]+\*\*|`[^`]+`)/)
+    .split(/(\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|`[^`]+`)/)
     .filter(Boolean)
     .map((part): Span => {
       if (part.startsWith("**") && part.length > 4) return { kind: "strong", text: part.slice(2, -2) };
       if (part.startsWith("`") && part.length > 2) return { kind: "code", text: part.slice(1, -1) };
+      if (/^\*[^*]+\*$/.test(part)) return { kind: "em", text: part.slice(1, -1) };
       return { kind: "text", text: part };
     });
 }

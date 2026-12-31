@@ -16,6 +16,9 @@
 
 *The changes make themes like this one possible.*
 
+- **Pictures in the release notes.** The settings window shows them when it
+  offers an update. A click opens one in full size in the browser.
+
 ### Fixed
 
 - **The heartbeat strip in a narrow column cut off its text.** It kept the

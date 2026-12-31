@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { blocks, isOlder, spans } from "../src/lib/releaseNotes.ts";
+import { blocks, imageUrl, isOlder, spans } from "../src/lib/releaseNotes.ts";
 
 test("headings, lists with wrapped lines and paragraphs", () => {
   assert.deepEqual(blocks("### New\n\n- **One.** First\n  goes on\n- Two\n\nWords\nmore"), [
@@ -20,6 +20,27 @@ test("bold, code and the words of a link", () => {
     { kind: "code", text: "code" },
     { kind: "text", text: " (#9)" },
   ]);
+});
+
+test("a picture stands on its own, with its caption below", () => {
+  assert.deepEqual(blocks("- One\n\n![A theme](docs/a.png)\n*Like this*"), [
+    { kind: "list", items: ["One"] },
+    { kind: "image", alt: "A theme", src: "docs/a.png" },
+    { kind: "paragraph", text: "*Like this*" },
+  ]);
+  assert.deepEqual(spans("*Like this*, 2 * 3 * 4"), [
+    { kind: "em", text: "Like this" },
+    { kind: "text", text: ", 2 * 3 * 4" },
+  ]);
+});
+
+test("pictures come from the release and from nowhere else", () => {
+  const files = "https://raw.githubusercontent.com/LabRaTox/EdgeDisplayWidgets/";
+  assert.equal(imageUrl("docs/a.png", "1.9.4"), `${files}v1.9.4/docs/a.png`);
+  assert.equal(imageUrl(`${files}main/docs/a.png`, "1.9.4"), `${files}main/docs/a.png`);
+  for (const src of ["https://example.org/a.png", "//example.org/a.png", "../../../x/y/a.png", "data:image/png,x"]) {
+    assert.equal(imageUrl(src, "1.9.4"), null, src);
+  }
 });
 
 test("versions compare by number", () => {
