@@ -81,8 +81,18 @@ LABEL_DISPLAY: dict[str, str] = {
     "edge": "Edge",
     "junction": "Junction",
     "vrm temp": "VRM",
-    "case temp": "Gehäuse",
+    "case temp": "Case",
 }
+
+
+def label_in(strings: dict[str, str], label: str) -> str:
+    """A display label in the language of these texts.
+
+    Most are names that read the same everywhere ("CCD 1", a drive's model).
+    The few that are words have a `sensor.label.<label>` text; the views look
+    it up the same way, see Temperatures.qml.
+    """
+    return strings.get(f"sensor.label.{label.lower()}") or label
 
 
 #: A hardware address rather than an enumeration index: a PCI slot

@@ -66,7 +66,7 @@ Item {
             var r = readings[i]
             entries.push({
                 "chip": String(r.display_chip || r.chip || "").toLowerCase(),
-                "label": String(r.display_label || r.label || ""),
+                "label": Temperatures.labelOf(r),
                 "value": Temperatures.formatSystem(r.temp_c, 1),
                 "valueColor": String(colorFor(r.temp_c)),
                 "primary": r.primary === true

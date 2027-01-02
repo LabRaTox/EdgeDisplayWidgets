@@ -20,6 +20,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from .modules.sensors import label_in
+
 RECENT_STEP = 2.0
 RECENT_SPAN = 15 * 60
 MINUTE = 60.0
@@ -45,14 +47,17 @@ class Metric:
     #: percentage. None lets the widget scale to the data.
     max: float | None = None
     name: str = ""
+    #: The sensor on that chip, translated on its own where it is a word.
+    sensor: str = ""
 
     @property
     def label_key(self) -> str:
         return f"history.metric.{self.kind}"
 
     def label(self, strings: dict[str, str]) -> str:
-        text = strings.get(self.label_key) or (self.name or self.kind)
-        return text.replace("{name}", self.name)
+        text = strings.get(self.label_key) or ("{name}" if self.name or self.sensor else self.kind)
+        name = f"{self.name} {label_in(strings, self.sensor)}".strip() if self.sensor else self.name
+        return text.replace("{name}", name)
 
 
 def _number(value: Any) -> float | None:
@@ -106,10 +111,9 @@ def extract(module: str, data: Any) -> list[tuple[Metric, float]]:
         for reading in data.get("readings") or []:
             if not isinstance(reading, dict) or not reading.get("id"):
                 continue
-            label = " ".join(
-                str(part) for part in (reading.get("display_chip"), reading.get("display_label")) if part
-            ) or str(reading["id"])
-            add(Metric(f"sensors:{reading['id']}", "sensor", "°C", None, label), reading.get("temp_c"))
+            chip, sensor = str(reading.get("display_chip") or ""), str(reading.get("display_label") or "")
+            name = chip if chip or sensor else str(reading["id"])
+            add(Metric(f"sensors:{reading['id']}", "sensor", "°C", None, name, sensor), reading.get("temp_c"))
     elif module == "weather":
         current = data.get("current") or {}
         add(Metric("weather:temperature", "outside_temp", "°C"), current.get("temperature"))

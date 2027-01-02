@@ -47,6 +47,7 @@ from .desktop_sync import DesktopSync
 from .hub import Hub
 from .joplin import JoplinError
 from .modules.base import SettingField, get_registry
+from .modules.sensors import label_in
 from .modules.weather import search_places
 from .notes import MAX_BODY_LEN, MAX_TITLE_LEN, NotesStore, public_view
 from .notification import notify
@@ -623,7 +624,7 @@ def _history_choices(hub: Any, strings: dict[str, str]) -> tuple[list[str], list
     return [""] + [i for i, _ in entries], [""] + [label for _, label in entries]
 
 
-def _sensor_choices(hub: Any) -> tuple[list[str], list[str]]:
+def _sensor_choices(hub: Any, strings: dict[str, str]) -> tuple[list[str], list[str]]:
     """The sensor ids currently reported, and a readable name for each.
 
     An id (`k10temp@0000:00:18.3:1`) names the chip and the address it sits at,
@@ -640,7 +641,7 @@ def _sensor_choices(hub: Any) -> tuple[list[str], list[str]]:
     ids, labels = [""], [""]
     for reading in data.get("readings") or []:
         chip = str(reading.get("display_chip") or reading.get("chip") or "")
-        label = str(reading.get("display_label") or reading.get("label") or "")
+        label = label_in(strings, str(reading.get("display_label") or reading.get("label") or ""))
         ids.append(str(reading.get("id", "")))
         labels.append(f"{chip} {label}".strip() or str(reading.get("id", "")))
     return ids, labels
@@ -1157,7 +1158,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
 
         # The choices a field defers to the server are filled in here, so the
         # editor never has to know where a list like this comes from.
-        ids, labels = _sensor_choices(current_hub())
+        ids, labels = _sensor_choices(current_hub(), _ui_strings(current_cfg().default_language))
         for fields in options.values():
             for field in fields:
                 source = field.get("options_source")

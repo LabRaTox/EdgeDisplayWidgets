@@ -92,7 +92,7 @@ Item {
         if (custom) return custom
         if (!reading) return ""
         var chip = String(reading.display_chip || reading.chip || "")
-        var label = String(reading.display_label || reading.label || "")
+        var label = Temperatures.labelOf(reading)
         return chip && label ? chip + " " + label : (chip || label)
     }
 

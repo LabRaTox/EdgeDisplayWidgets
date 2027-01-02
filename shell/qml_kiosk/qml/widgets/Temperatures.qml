@@ -43,6 +43,15 @@ QtObject {
         return best
     }
 
+    /**
+     * The name of a reading's sensor. Most are the same in every language; the
+     * few that are words have a `sensor.label.<label>` text.
+     */
+    function labelOf(reading) {
+        var label = String(reading.display_label || reading.label || "")
+        return label ? bridge.tr("sensor.label." + label.toLowerCase(), label) : ""
+    }
+
     /** A Celsius value in the shown unit, as a number. */
     function convert(celsius) {
         return imperial ? celsius * 9 / 5 + 32 : celsius

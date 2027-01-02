@@ -23,6 +23,8 @@
 
 - **The heartbeat strip in a narrow column cut off its text.** It kept the
   inset of a strip that lies flat.
+- **A power supply's case temperature was called "Gehäuse" in English too.** It
+  now follows the language of the display.
 
 ## 1.9.3 · 28 December 2026
 

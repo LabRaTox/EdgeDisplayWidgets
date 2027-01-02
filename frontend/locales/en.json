@@ -118,6 +118,7 @@
   "widget.pomodoro.reset": "Reset",
   "widget.pomodoro.skip": "Skip",
   "widget.pomodoro.stopwatch_label": "Stopwatch",
+  "sensor.label.case": "Case",
   "widget.sensor_focus.title": "Sensor",
   "widget.sensor_focus.unset": "No sensor selected",
   "widget.sensor_focus.missing": "Sensor is no longer reported",

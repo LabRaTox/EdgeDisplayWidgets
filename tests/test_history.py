@@ -37,6 +37,13 @@ def test_labels_come_from_the_locale_with_the_name_filled_in():
     assert metric.label({}) == "RTX"
 
 
+def test_sensor_names_follow_the_language():
+    reading = {"id": "corsairpsu@1:2", "display_chip": "PSU", "display_label": "Case", "temp_c": 46.0}
+    metric = extract("sensors", {"available": True, "readings": [reading]})[0][0]
+    assert metric.label({"history.metric.sensor": "{name}", "sensor.label.case": "Gehäuse"}) == "PSU Gehäuse"
+    assert metric.label({}) == "PSU Case"
+
+
 def test_short_window_keeps_samples_long_window_averages_minutes():
     history = History()
     start = 1_000_000 * MINUTE

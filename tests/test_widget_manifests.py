@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from backend.main import _manifest_options, _sensor_choices, _widget_manifest
+from backend.main import _manifest_options, _sensor_choices, _ui_strings, _widget_manifest
 
 MANIFESTS = Path("widgets")
 
@@ -89,14 +89,23 @@ def test_sensor_choices_pair_ids_with_names():
             {"id": "hwmon3/k10temp:1", "display_chip": "CPU", "display_label": "Package"},
             {"id": "hwmon7/amdgpu:1", "chip": "amdgpu", "label": "edge"},
         ],
-    }))
+    }), {})
     # The empty first entry is how a field is cleared again.
     assert ids == ["", "hwmon3/k10temp:1", "hwmon7/amdgpu:1"]
     assert labels == ["", "CPU Package", "amdgpu edge"]
 
 
+def test_sensor_choices_follow_the_language():
+    hub = FakeHub({"available": True, "readings": [
+        {"id": "corsairpsu@1:2", "display_chip": "PSU", "display_label": "Case"},
+        {"id": "corsairpsu@1:1", "display_chip": "PSU", "display_label": "VRM"},
+    ]})
+    assert _sensor_choices(hub, _ui_strings("de"))[1] == ["", "PSU Gehäuse", "PSU VRM"]
+    assert _sensor_choices(hub, _ui_strings("en"))[1] == ["", "PSU Case", "PSU VRM"]
+
+
 def test_sensor_choices_when_unavailable():
-    ids, labels = _sensor_choices(FakeHub({"available": False, "reason": "no sensors"}))
+    ids, labels = _sensor_choices(FakeHub({"available": False, "reason": "no sensors"}), {})
     assert ids == [""] and labels == [""]
 
 
